@@ -45,3 +45,7 @@ Record device, interface language, independent completion, assistance needed, ti
 ## Engineering evidence
 
 Release checks, browser screenshots and live deployment results are recorded in the repository README. Automated scans cover selected states and do not establish full WCAG conformance. The release keeps five main navigation destinations; the learning path links to existing tools rather than copying their content.
+
+Editorial source-matching and technical release checks completed by Codex on 29 November 2026: 113 unit tests, 10 browser tests, browser/Functions type checks, build, policy checks and dependency audit passed. All nine learning actions were exercised; selected Arabic/mobile/light and English/desktop/dark states passed Axe scans, and keyboard disclosure activation was verified. Source HTTP probes found no confirmed 404/410 after replacing Zain; 24 bot/timeout responses remain recorded as manual-check notes, not successful validations. No qualified human approval or actual participant session is claimed.
+
+Production deployment [c41bec61](https://c41bec61.umrah-supervisor.pages.dev) uses application source commit `486e922` on `main`. The public site passed all 12 deployment checks. Live phone-width checks confirmed the correct hotel topic, zero horizontal overflow, 19/19 cached core files and offline navigation from the learning path to an Indonesian phrase. The owner may now conduct the deferred content review against the published version and direct sources above.
