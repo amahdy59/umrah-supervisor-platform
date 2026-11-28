@@ -6,3 +6,12 @@ dist/
 Thumbs.db
 test-results/
 playwright-report/
+.playwright-cli/
+output/
+.wrangler/
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.env
+.env.*
+!.env.example

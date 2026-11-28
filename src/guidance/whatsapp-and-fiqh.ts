@@ -306,7 +306,7 @@ export class FiqhAssistant {
           'غسله بالماء فور تذكره ولا فدية عليه، لقوله تعالى: ﴿رَبَّنَا لَا تُؤَاخِذْنَا إِنْ نَسِينَا أَوْ أَخْطَأْنَا﴾ (البقرة: 286).',
         evidenceSummary:
           'فتاوى الشيخ ابن باز والشيخ ابن عثيمين: محظورات الإحرام من باب التروك، فإذا وقعت نسياناً أو جهلاً سقط الإثم والفدية وزالت بالغسل فور التذكر.',
-        references: [REF_CATALOG.IBN_MAJAH_2043_FORGETTING, REF_CATALOG.UTAYR_DALIL_MUTAMIR],
+        references: [REF_CATALOG.IBNBAZ_SCENT_IHRAM, REF_CATALOG.IBN_MAJAH_2043_FORGETTING],
       },
     ],
     [
@@ -318,9 +318,9 @@ export class FiqhAssistant {
         questionAr: 'قصصت ظفراً أو سقط شعر من لحيتي أو رأسي دون قصد، فهل بطل إحرامي؟',
         rulingArabic:
           'الإحرام صحيح تماماً، وما سقط بغير قصد أو قُص ناسياً لا شيء فيه.',
-        actionRequired: 'لا فدية عليه عند جمهور العلماء للنسيان، ويستمر في إحرامه بشكل طبيعي (ولا يمس بقية أظافره أو شعره بعد التذكر حتى يتحلل).',
+        actionRequired: 'لا فدية عليه للنسيان في فتوى ابن باز المرفقة، ويستمر في إحرامه. يتوقف عن القص عند التذكر حتى يتحلل؛ ويسأل عالماً عن حالته إن التبس عليه القصد أو نوع المخالفة.',
         evidenceSummary: 'لقوله ﷺ: «إِنَّ اللَّهَ تَجَاوَزَ عَنْ أُمَّتِي الْخَطَأَ وَالنِّسْيَانَ وَمَا اسْتُكْرِهُوا عَلَيْهِ» (رواه ابن ماجه وصححه الألباني).',
-        references: [REF_CATALOG.IBN_MAJAH_2043_FORGETTING],
+        references: [REF_CATALOG.IBNBAZ_FORGETFUL_IHRAM, REF_CATALOG.IBN_MAJAH_2043_FORGETTING],
       },
     ],
     [
@@ -352,13 +352,13 @@ export class FiqhAssistant {
         rulingArabic:
           'يخرج المعتمر بهدوء ليتوضأ من دورات مياه الحرم القريبة ثم يعود لإتمام طوافه.',
         actionRequired:
-          'الأحوط والأكثر عملاً عند كثير من المعاصرين والجمهور مع التيسير (كما اختاره الشيخ ابن عثيمين في غير الفاصل الطويل، ومذهب الحنفية في أصل الطهارة) أن يتوضأ ويبني على ما مضى من أشواط دون إعادة من البداية إذا لم يطل الفصل؛ واختار بعض الفقهاء استئناف الطواف إن أمكن بيسر.',
-        evidenceSummary: 'قاعدة «المشقة تجلب التيسير»، والبناء على ما مضى أيسر للمعتمر في الزحام الشديد.',
+          'بعد الوضوء، تجيز دار الإفتاء المصرية الإكمال من موضع التوقف عند العودة مباشرة. ويرى ابن باز إعادة الطواف من أوله. اقرأ شروط القولين في المصدرين واتبع توجيه عالم موثوق لحالتك.',
+        evidenceSummary: 'تختلف الفتاوى في استئناف الطواف أو البناء على ما مضى؛ لا تنقل حكم حالة خاصة إلى كل الحالات.',
         madhhabNoteAr:
-          'الخلاف المعتبر: يرى الحنفية وابن تيمية أن الوضوء واجب لا شرط أو يبنى عند الحاجة؛ ويرى الشافعية والحنابلة اشتراط الطهارة فيبني (عند الحنابلة في رواية/تيسير ابن عثيمين) أو يعيد عند طول الفاصل.',
+          'خلاف فقهي: فتوى دار الإفتاء المرفقة تجيز الإكمال بعد الوضوء والعودة مباشرة، وفتوى ابن باز المرفقة توجب الإعادة من الأول.',
         madhhabNoteEn:
-          'Recognized school view: Shafi’i & Hanbali schools treat wudu as a condition; Ibn Uthaymeen and Hanafi jurists allow resuming from the same lap after renewing wudu cleanly without heavy hardship.',
-        references: [REF_CATALOG.UTAYR_DALIL_MUTAMIR, REF_CATALOG.BUKHARI_1613_BLACK_STONE_SIGN],
+          'Differing fatwas: the linked Dar al-Ifta ruling permits resuming after wudu and a prompt return; the linked Ibn Baz ruling requires restarting from the beginning.',
+        references: [REF_CATALOG.DARIFTA_WUDU_TAWAF, REF_CATALOG.IBNBAZ_WUDU_TAWAF],
       },
     ],
     [
@@ -386,9 +386,9 @@ export class FiqhAssistant {
         rulingArabic:
           'الاستحاضة لا تمنع من الصلاة ولا من دخول المسجد الحرام ولا من الطواف.',
         actionRequired:
-          'إذا تحقق أن الدم دم استحاضة (وليس حيضاً معتاداً) فإنها تتحفظ وتغسل أثر الدم وتتوضأ لكل صلاة أو عند إرادة الطواف، وتؤدي عمرتها كاملة دون انتظار.',
+          'إذا تحقق أن الدم دم استحاضة فإنها تتحفظ وتغسل أثر الدم وتتوضأ وفق التفصيل الشرعي. اختلاف الوقت وحده لا يكفي لتحديد نوع الدم؛ اسأل عالماً عن الحكم وطبيباً عند الحاجة الصحية.',
         evidenceSummary: 'لقوله ﷺ للمستحاضة: «إنما ذلك عرق وليس بالحيضة... توضئي لكل صلاة» (متفق عليه)، وفتوى اللجنة الدائمة وابن باز.',
-        references: [REF_CATALOG.AGREED_ISTIHADAH, REF_CATALOG.UTAYR_DALIL_MUTAMIR],
+        references: [REF_CATALOG.AGREED_ISTIHADAH],
       },
     ],
   ]);

@@ -4,14 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
-  <script>
-    try {
-      const savedScheme = localStorage.getItem('umrah_color_scheme');
-      if (savedScheme === 'dark' || savedScheme === 'light') {
-        document.querySelector('meta[name="color-scheme"]').content = savedScheme;
-      }
-    } catch (e) {}
-  </script>
+  <script src="/theme-init.js"></script>
   <title>أبشروا | غرفة عمليات المشرف — الشيخ مصطفى فليفل</title>
   <link rel="manifest" href="/manifest.json">
   <link rel="icon" type="image/png" href="/icons/icon-192.png">
@@ -47,8 +40,8 @@
     }
 
     .group-select {
-      min-height: 40px;
-      height: 40px;
+      min-height: var(--target-size);
+      height: var(--target-size);
       padding: 0.35rem 0.65rem;
       border-radius: 10px;
       border: 1px solid rgba(255, 255, 255, 0.28);
@@ -61,7 +54,7 @@
     .group-select option { background: #121a21; color: #edf2ef; }
 
     @media (max-width: 767px) {
-      .group-select { max-width: 185px; font-size: 0.78rem; }
+      .group-select { max-width: 175px; font-size: 0.78rem; }
     }
 
     .whatsapp-box, .whatsapp-textarea {
@@ -79,7 +72,7 @@
 
     /* Responsive Tables */
     .table-wrapper { overflow: auto; max-inline-size: 100%; max-block-size: min(560px, 75dvh); container-type: inline-size; border: 1px solid var(--border); border-radius: 12px; }
-    table { width: 100%; border-collapse: separate; border-spacing: 0; text-align: right; font-size: 0.9rem; }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; text-align: start; font-size: 0.9rem; }
     thead th { position: sticky; inset-block-start: 0; z-index: 2; background: var(--surface-muted); color: var(--text-muted); padding: 0.75rem 0.9rem; border-bottom: 1px solid var(--border); }
     tbody th, tbody td { padding: 0.75rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
     tbody th { position: sticky; inset-inline-start: 0; z-index: 1; background: var(--card-bg); font-weight: 800; }
@@ -117,15 +110,15 @@
 
       <div class="group-switcher-bar">
         <span id="network-status-pill" class="badge badge-success">جاهز ✅</span>
-        <label for="active-group-switcher" class="sr-only">اختر الفوج النشط</label>
-        <select id="active-group-switcher" class="group-select"></select>
-        <button type="button" id="btn-new-group" class="header-chip-btn header-chip-accent" data-i18n="tools.newGroup">➕ فوج جديد</button>
+        <button type="button" id="btn-sup-header-sos" class="header-chip-btn header-chip-danger" data-tab-target="sos">
+          <span aria-hidden="true">🆘</span> <span data-i18n="tools.sos">طوارئ</span>
+        </button>
         <button type="button" id="btn-cloud-sync-now" class="header-chip-btn desktop-only-tools" data-i18n="tools.sync">☁️ مزامنة</button>
         <button type="button" class="header-chip-btn desktop-only-tools" data-pin-lock-now data-i18n="tools.pinLock" hidden>🔒 قفل</button>
         <a href="/" class="header-chip-btn desktop-only-tools" data-i18n="tools.pilgrimApp">🤲 تطبيق المعتمر</a>
         <div class="header-utility-group" role="group" aria-label="الإعدادات وسهولة الوصول">
-          <button type="button" id="btn-open-accessibility" class="header-chip-btn header-chip-utility" aria-haspopup="dialog" aria-controls="accessibility-modal" data-i18n="tools.a11yBtn">♿ الوصول</button>
-          <button type="button" id="btn-open-settings" class="header-chip-btn header-chip-utility" data-open-settings aria-haspopup="dialog" aria-controls="settings-modal" data-i18n="tools.settingsBtn">⚙️ الإعدادات</button>
+          <button type="button" id="btn-open-accessibility" class="header-chip-btn header-chip-utility" aria-haspopup="dialog" aria-controls="accessibility-modal"><span aria-hidden="true">♿</span><span class="header-utility-label" data-i18n="tools.a11yBtn">الوصول</span></button>
+          <button type="button" id="btn-open-settings" class="header-chip-btn header-chip-utility" data-open-settings aria-haspopup="dialog" aria-controls="settings-modal"><span aria-hidden="true">⚙️</span><span class="header-utility-label" data-i18n="tools.settingsBtn">الإعدادات</span></button>
         </div>
       </div>
     </div>
@@ -143,6 +136,11 @@
   </header>
 
   <main id="main-content" tabindex="-1">
+    <div class="workspace-group-bar">
+      <label for="active-group-switcher" class="sr-only">اختر الفوج النشط</label>
+      <select id="active-group-switcher" class="field-input"></select>
+      <button type="button" id="btn-new-group" class="btn btn-secondary btn-compact" data-i18n="tools.newGroup">➕ فوج جديد</button>
+    </div>
     <datalist id="pilgrims-directory-datalist"></datalist>
     <!-- Live Metrics Bar -->
     <section class="metrics-grid" aria-label="ملخص حالة الفوج والأفواج">
@@ -191,7 +189,7 @@
             <span class="badge badge-primary" id="manifest-count-badge"></span>
             <button type="button" id="btn-open-add-pilgrim" class="btn btn-primary" style="font-size:0.84rem;" data-i18n="sup.btn.addPilgrim">➕ إضافة معتمر</button>
             <button type="button" id="btn-board-all" class="btn btn-secondary" style="font-size:0.84rem;" data-i18n="sup.manifest.boardAll">✅ تأكيد ركوب الجميع</button>
-            <button type="button" id="btn-export-csv" class="btn btn-secondary" style="font-size:0.84rem;" data-i18n="sup.manifest.exportCsv">📥 تصدير CSV</button>
+            <button type="button" id="btn-export-csv" class="btn btn-secondary" style="font-size:0.84rem;" data-i18n="sup.manifest.exportCsv">📊 تصدير سجل الفوج (Excel .xlsx)</button>
           </div>
         </div>
 
@@ -242,7 +240,7 @@
             <button type="button" id="btn-open-add-person" class="btn btn-primary" style="font-size:0.84rem;" data-i18n="sup.btn.addPerson">➕ إضافة شخص للسجل</button>
           </div>
         </div>
-        <p style="font-size:0.9rem;color:var(--text-muted);margin-bottom:1rem;">
+        <p style="font-size:0.9rem;color:var(--text-muted);margin-bottom:1rem;" data-i18n="sup.people.intro">
           احتفظ بملفات الأشخاص الدائمة (الجواز وتاريخ انتهائه، المرافق، الاحتياجات الطبية، وتاريخ عمراتهم السابقة)، وأدرجهم في أي فوج جديد بنقرة واحدة مع فحص تلقائي لصلاحية الجواز (6 أشهر).
         </p>
 
@@ -279,7 +277,7 @@
             <span class="badge badge-primary" data-i18n="sup.badge.gamSummary">6 خطط سداد + دفعات جزئية + سجل إيصالات</span>
             <button type="button" id="btn-open-add-gameya" class="btn btn-primary btn-compact" data-i18n="sup.btn.addMember">➕ إضافة مشترك</button>
             <button type="button" id="btn-gameya-print-agreement" class="btn btn-secondary btn-compact" data-i18n="sup.btn.printAgreement">🖨️ طباعة إقرار سداد</button>
-            <button type="button" id="btn-export-gameya-csv" class="btn btn-secondary btn-compact" data-i18n="sup.btn.exportGameyaCsv">📥 تصدير كشف الأقساط CSV</button>
+            <button type="button" id="btn-export-gameya-csv" class="btn btn-secondary btn-compact" data-i18n="sup.btn.exportGameyaCsv">📊 تصدير كشف الأقساط Excel (.xlsx)</button>
           </div>
         </div>
 
@@ -333,7 +331,7 @@
             <a href="/?tab=haram-atlas" target="_blank" rel="noopener" class="btn btn-secondary btn-compact" style="text-decoration:none;" data-i18n="sup.link.visitorAtlas">⛩️ دليل الحرمين والزوار (تطبيق المعتمر) ↗</a>
           </div>
         </div>
-        <p style="font-size:0.9rem;color:var(--text-muted);margin-bottom:0.85rem;">
+        <p style="font-size:0.9rem;color:var(--text-muted);margin-bottom:0.85rem;" data-i18n="sup.wa.intro">
           إرسال وتعديل رسائل الواتساب الجاهزة للفوج ومجموعة الأخوات بالبيانات الحية. (المعالم والأبواب والمناسك مخصصة في تطبيق المعتمر/الزائر).
         </p>
         <div class="atlas-filter-bar" role="group" aria-label="أقسام رسائل الواتساب" style="margin-bottom:0;">
@@ -358,22 +356,22 @@
         </div>
 
         <div class="card" style="margin-bottom:1.25rem;">
-          <div class="card-header"><h3 class="card-title">💬 منشورات التجمع والإحرام للأخوات</h3></div>
+          <div class="card-header"><h3 class="card-title" data-i18n="sup.wa.womenPostsTitle">💬 منشورات التجمع والإحرام للأخوات</h3></div>
           <div class="grid-2" style="margin-bottom:0;">
             <div>
               <div class="whatsapp-box" id="post-women-ihram"></div>
-              <button type="button" class="btn btn-secondary" style="margin-top:0.6rem;" data-copy-box="post-women-ihram">📋 نسخ المنشور</button>
+              <button type="button" class="btn btn-secondary" style="margin-top:0.6rem;" data-copy-box="post-women-ihram" data-i18n="sup.wa.copyPost">📋 نسخ المنشور</button>
             </div>
             <div>
               <div class="whatsapp-box" id="post-women-rawdah"></div>
-              <button type="button" class="btn btn-secondary" style="margin-top:0.6rem;" data-copy-box="post-women-rawdah">📋 نسخ المنشور</button>
+              <button type="button" class="btn btn-secondary" style="margin-top:0.6rem;" data-copy-box="post-women-rawdah" data-i18n="sup.wa.copyPost">📋 نسخ المنشور</button>
             </div>
           </div>
         </div>
 
         <div class="card">
           <div class="card-header">
-            <h3 class="card-title">📲 ردود واتساب فورية لاستفسارات الأخوات (نسخ أو إرسال)</h3>
+            <h3 class="card-title" data-i18n="sup.wa.womenQuickTitle">📲 ردود واتساب فورية لاستفسارات الأخوات (نسخ أو إرسال)</h3>
             <span class="badge badge-women">دون تكرار موسوعة المعتمرة</span>
           </div>
           <div id="women-quick-replies-grid" class="grid-2" style="margin-bottom:0;"></div>
@@ -396,7 +394,7 @@
         <div id="sos-alerts-list"></div>
 
         <div class="info-box-warn" style="margin-top:1rem;">
-          <strong>🚕 بطاقة الفندق السريعة للتاكسي:</strong>
+          <strong data-i18n="sup.sos.quickTaxiLbl">🚕 بطاقة الفندق السريعة للتاكسي:</strong>
           <div id="sup-taxi-hotel-box" style="margin-top:0.25rem;"></div>
         </div>
       </div>
@@ -416,17 +414,17 @@
         </div>
         <div class="grid-2" style="margin-bottom:0;">
           <div class="info-box-neutral">
-            <h3 style="font-size:1rem;margin-bottom:0.5rem;">🪪 معصم وبطاقة المعتمر الذكية (QR حقيقي)</h3>
-            <label for="print-wristband-pilgrim" class="field-label">اختر المعتمر:</label>
+            <h3 style="font-size:1rem;margin-bottom:0.5rem;" data-i18n="sup.print.wbCardTitle">🪪 معصم وبطاقة المعتمر الذكية (QR حقيقي)</h3>
+            <label for="print-wristband-pilgrim" class="field-label" data-i18n="sup.print.choosePilgrim">اختر المعتمر:</label>
             <select id="print-wristband-pilgrim" class="field-input" style="margin-bottom:0.75rem;"></select>
-            <button type="button" id="btn-open-wristband" class="btn btn-primary" style="width:100%;">معاينة وطباعة البطاقة</button>
+            <button type="button" id="btn-open-wristband" class="btn btn-primary" style="width:100%;" data-i18n="sup.print.previewWb">معاينة وطباعة البطاقة</button>
           </div>
 
           <div class="info-box-neutral">
-            <h3 style="font-size:1rem;margin-bottom:0.5rem;">📄 إقرار سداد والتزام خطة الرحلة</h3>
-            <label for="print-agreement-member" class="field-label">اختر المشترك:</label>
+            <h3 style="font-size:1rem;margin-bottom:0.5rem;" data-i18n="sup.print.agCardTitle">📄 إقرار سداد والتزام خطة الرحلة</h3>
+            <label for="print-agreement-member" class="field-label" data-i18n="sup.print.chooseMember">اختر المشترك:</label>
             <select id="print-agreement-member" class="field-input" style="margin-bottom:0.75rem;"></select>
-            <button type="button" id="btn-open-agreement" class="btn btn-primary" style="width:100%;">معاينة وطباعة الإقرار</button>
+            <button type="button" id="btn-open-agreement" class="btn btn-primary" style="width:100%;" data-i18n="sup.print.previewAg">معاينة وطباعة الإقرار</button>
           </div>
         </div>
       </div>
@@ -505,15 +503,22 @@
       <h2 id="a11y-modal-title" style="font-size:1.15rem;" data-i18n="prefs.a11yTitle">♿ خيارات سهولة الوصول والقراءة</h2>
       <button type="button" class="dialog-close-btn" data-close-dialog="accessibility-modal" aria-label="إغلاق">&times;</button>
     </div>
-    <p class="prefs-intro" data-i18n="prefs.a11yIntro">خيارات مخصصة لتكبير الخط وثبات الشاشة وتقليل الحركة، مفصولة بالكامل عن شريط الأدوات والتنقل.</p>
-    <section class="prefs-section" aria-labelledby="a11y-modal-title">
+    <p class="prefs-intro" data-i18n="prefs.supA11yIntro">خيارات مخصصة لتكبير الخط وزيادة التباين وتقليل الحركة في غرفة عمليات المشرف.</p>
+    <div class="prefs-section">
       <div class="prefs-option-list">
         <div class="prefs-option-row">
           <div class="prefs-option-copy">
             <span class="prefs-option-title" data-i18n="tools.senior">وضع كبار السن</span>
-            <span class="prefs-option-desc" data-i18n="prefs.seniorDesc">تكبير حجم النصوص والأزرار وأدعية الطواف لتسهيل القراءة داخل الحرم.</span>
+            <span class="prefs-option-desc" data-i18n="prefs.supSeniorDesc">تكبير حجم النصوص والجداول والأزرار لتسهيل إدارة الأفواج ميدانياً.</span>
           </div>
           <button type="button" class="btn btn-secondary prefs-action-btn senior-toggle-btn" data-senior-toggle aria-pressed="false">👵 وضع كبار السن</button>
+        </div>
+        <div class="prefs-option-row">
+          <div class="prefs-option-copy">
+            <span class="prefs-option-title" data-i18n="prefs.contrastLabel">وضع التباين العالي للشمس</span>
+            <span class="prefs-option-desc" data-i18n="prefs.contrastDesc">زيادة وضوح الحدود والنصوص لقراءة أوضح تحت أشعة الشمس في صحن المطاف.</span>
+          </div>
+          <button type="button" class="btn btn-secondary prefs-action-btn" data-contrast-toggle aria-pressed="false">☀️ وضع التباين العالي للشمس</button>
         </div>
         <div class="prefs-option-row">
           <div class="prefs-option-copy">
@@ -523,62 +528,62 @@
           <button type="button" class="btn btn-secondary prefs-action-btn" data-motion-toggle aria-pressed="false">🕊️ تقليل الحركة والتأثيرات</button>
         </div>
       </div>
-    </section>
+    </div>
   </dialog>
   <dialog id="new-group-modal" closedby="any" aria-labelledby="ng-modal-title">
     <div class="dialog-header">
-      <h2 id="ng-modal-title" style="font-size:1.15rem;">➕ إنشاء فوج جديد (متزامن أو تالي)</h2>
+      <h2 id="ng-modal-title" style="font-size:1.15rem;" data-i18n="sup.modal.newGroupTitle">➕ إنشاء فوج جديد (متزامن أو تالي)</h2>
       <button type="button" class="dialog-close-btn" data-close-dialog="new-group-modal" aria-label="إغلاق">&times;</button>
     </div>
     <form id="new-group-form" aria-labelledby="ng-modal-title" novalidate>
       <div class="form-error-summary" role="alert" hidden></div>
       <fieldset class="form-fieldset">
-        <legend>🚌 بيانات الفوج والفندق</legend>
+        <legend data-i18n="sup.modal.ngLegend1">🚌 بيانات الفوج والفندق</legend>
         <div class="form-inline-grid" style="margin-bottom:0.65rem;">
           <div>
-            <label for="ng-title" class="field-label">اسم الفوج:<span class="req-star" aria-hidden="true">*</span></label>
+            <label for="ng-title" class="field-label"><span data-i18n="sup.modal.ngTitleLbl">اسم الفوج:</span><span class="req-star" aria-hidden="true">*</span></label>
             <input id="ng-title" name="tripTitle" enterkeyhint="next" class="field-input" placeholder="مثال: فوج شوال 1447" data-error="ng-title-error" required>
             <div id="ng-title-error" class="field-error-msg">يرجى كتابة اسم الفوج.</div>
           </div>
           <div>
-            <label for="ng-code" class="field-label">كود الفوج:</label>
+            <label for="ng-code" class="field-label" data-i18n="sup.modal.ngCodeLbl">كود الفوج:</label>
             <input id="ng-code" name="tripCode" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next" class="field-input" placeholder="#SHW-1447">
           </div>
-          <div><label for="ng-start" class="field-label">تاريخ السفر:</label><input id="ng-start" name="startDate" type="date" class="field-input"></div>
+          <div><label for="ng-start" class="field-label" data-i18n="sup.modal.ngStartLbl">تاريخ السفر:</label><input id="ng-start" name="startDate" type="date" class="field-input"></div>
           <div>
-            <label for="ng-end" class="field-label">تاريخ العودة:</label>
+            <label for="ng-end" class="field-label" data-i18n="sup.modal.ngEndLbl">تاريخ العودة:</label>
             <input id="ng-end" name="endDate" type="date" class="field-input" data-error="ng-end-error">
             <div id="ng-end-error" class="field-error-msg">يجب أن يكون تاريخ العودة بعد تاريخ السفر.</div>
           </div>
         </div>
         <div>
-          <span class="field-label">فندق مكة المعتمد:</span>
+          <span class="field-label" data-i18n="profile.hotelLbl">فندق مكة المعتمد:</span>
           <div class="radio-card-grid" role="radiogroup" aria-label="فندق مكة">
-            <label class="radio-card-option" for="ng-hotel-kiswah"><input type="radio" id="ng-hotel-kiswah" name="ngHotel" value="kiswah" checked><span>أبراج الكسوة</span></label>
-            <label class="radio-card-option" for="ng-hotel-clock"><input type="radio" id="ng-hotel-clock" name="ngHotel" value="clock"><span>وقف الملك عبد العزيز</span></label>
-            <label class="radio-card-option" for="ng-hotel-jabal"><input type="radio" id="ng-hotel-jabal" name="ngHotel" value="jabal-omar"><span>جبل عمر / هيلتون</span></label>
-            <label class="radio-card-option" for="ng-hotel-ghazza"><input type="radio" id="ng-hotel-ghazza" name="ngHotel" value="ghazza"><span>الغزة وريع بخش</span></label>
+            <label class="radio-card-option" for="ng-hotel-kiswah"><input type="radio" id="ng-hotel-kiswah" name="ngHotel" value="kiswah" checked><span data-i18n="profile.hotelKiswah">أبراج الكسوة</span></label>
+            <label class="radio-card-option" for="ng-hotel-clock"><input type="radio" id="ng-hotel-clock" name="ngHotel" value="clock"><span data-i18n="profile.hotelClock">وقف الملك عبد العزيز</span></label>
+            <label class="radio-card-option" for="ng-hotel-jabal"><input type="radio" id="ng-hotel-jabal" name="ngHotel" value="jabal-omar"><span data-i18n="profile.hotelJabal">جبل عمر / هيلتون</span></label>
+            <label class="radio-card-option" for="ng-hotel-ghazza"><input type="radio" id="ng-hotel-ghazza" name="ngHotel" value="ghazza"><span data-i18n="profile.hotelGhazza">الغزة وريع بخش</span></label>
           </div>
         </div>
       </fieldset>
       <fieldset class="form-fieldset">
-        <legend>🧭 إشراف الفوج</legend>
+        <legend data-i18n="sup.modal.ngLegend2">🧭 إشراف الفوج</legend>
         <div class="form-inline-grid" style="margin-bottom:0;">
           <div>
-            <label for="ng-sup-name" class="field-label">مشرف الفوج:<span class="req-star" aria-hidden="true">*</span></label>
+            <label for="ng-sup-name" class="field-label"><span data-i18n="profile.supNameLbl">مشرف الفوج:</span><span class="req-star" aria-hidden="true">*</span></label>
             <input id="ng-sup-name" name="supervisorName" enterkeyhint="next" class="field-input" placeholder="الشيخ مصطفى فليفل (أبو رضوى)" value="الشيخ مصطفى فليفل (أبو رضوى)" data-error="ng-sup-name-error" required>
             <div id="ng-sup-name-error" class="field-error-msg">يرجى إدخال اسم المشرف.</div>
           </div>
           <div>
-            <label for="ng-sup-phone" class="field-label">هاتف المشرف:<span class="req-star" aria-hidden="true">*</span></label>
+            <label for="ng-sup-phone" class="field-label"><span data-i18n="profile.supPhoneLbl">هاتف المشرف:</span><span class="req-star" aria-hidden="true">*</span></label>
             <input id="ng-sup-phone" name="supervisorPhone" type="tel" autocomplete="tel" dir="ltr" autocorrect="off" pattern="\+?\d[\d\s\-]{7,18}" enterkeyhint="done" class="field-input" placeholder="+201040414659" value="+201040414659" data-error="ng-sup-phone-error" required>
-            <div id="ng-sup-phone-error" class="field-error-msg">يرجى إدخال رقم هاتف دولي صحيح.</div>
+            <div id="ng-sup-phone-error" class="field-error-msg" data-i18n="profile.supPhoneErr">يرجى إدخال رقم هاتف دولي صحيح.</div>
           </div>
         </div>
       </fieldset>
       <div class="dialog-sticky-actions">
-        <button type="submit" class="btn btn-primary" style="flex:1;">✅ إنشاء وفتح الفوج</button>
-        <button type="button" class="btn btn-secondary" data-close-dialog="new-group-modal">إلغاء</button>
+        <button type="submit" class="btn btn-primary" style="flex:1;" data-i18n="sup.modal.ngSubmit">✅ إنشاء وفتح الفوج</button>
+        <button type="button" class="btn btn-secondary" data-close-dialog="new-group-modal" data-i18n="common.cancel">إلغاء</button>
       </div>
     </form>
   </dialog>
@@ -589,7 +594,13 @@
       <button type="button" class="dialog-close-btn" data-close-dialog="settings-modal" aria-label="إغلاق">&times;</button>
     </div>
 
-    <section class="prefs-section" aria-labelledby="sup-display-sec-title">
+    <div class="settings-tabs-bar" role="group" aria-label="أقسام الإعدادات">
+      <button type="button" class="btn btn-secondary btn-compact atlas-filter-btn" data-sup-settings-filter="DISPLAY" aria-pressed="true" data-i18n="prefs.displaySec">المظهر واللغة</button>
+      <button type="button" class="btn btn-secondary btn-compact atlas-filter-btn" data-sup-settings-filter="GROUP" aria-pressed="false" data-i18n="sup.prefs.groupTabBtn">🚌 إعدادات الفوج</button>
+      <button type="button" class="btn btn-secondary btn-compact atlas-filter-btn" data-sup-settings-filter="SECURITY" aria-pressed="false" data-i18n="sup.prefs.securitySyncSec">الأمان والمزامنة</button>
+    </div>
+
+    <section class="prefs-section" data-sup-settings-sec="DISPLAY" aria-labelledby="sup-display-sec-title">
       <h3 id="sup-display-sec-title" class="prefs-section-title" data-i18n="prefs.displaySec">المظهر واللغة</h3>
       <div class="prefs-option-list">
         <div class="prefs-option-row">
@@ -597,7 +608,10 @@
             <span class="prefs-option-title" data-i18n="prefs.themeTitle">مظهر الشاشة (نهاري / ليلي)</span>
             <span class="prefs-option-desc" data-i18n="prefs.themeDesc">التبديل بين الوضع النهاري الواضح والوضع الليلي المريح للإضاءة المنخفضة.</span>
           </div>
-          <button type="button" class="btn btn-secondary prefs-action-btn" data-theme-toggle aria-pressed="false">🌙 الوضع الليلي</button>
+          <div style="display:flex;gap:0.35rem;flex-wrap:wrap;align-items:center;">
+            <button type="button" class="btn btn-secondary btn-compact atlas-filter-btn" data-theme-pref="auto" aria-pressed="true" data-i18n="prefs.themeAuto">🌓 تلقائي (النظام)</button>
+            <button type="button" class="btn btn-secondary prefs-action-btn" data-theme-toggle aria-pressed="false">🌙 الوضع الليلي</button>
+          </div>
         </div>
         <div class="prefs-option-row">
           <div class="prefs-option-copy">
@@ -609,8 +623,23 @@
       </div>
     </section>
 
-    <section class="prefs-section" aria-labelledby="sup-security-sync-title">
+    <section class="prefs-section" data-sup-settings-sec="DISPLAY" aria-labelledby="settings-offline-title">
+      <h3 id="settings-offline-title" class="prefs-section-title" data-i18n="prefs.offlineTitle">العمل بدون إنترنت والتخزين</h3>
+      <p id="settings-offline-status" role="status" data-i18n="prefs.offlineChecking">جارٍ التحقق من ملفات التطبيق...</p>
+      <p id="settings-storage-status" class="prefs-intro" role="status"></p>
+      <p class="prefs-intro" data-i18n="prefs.offlinePhotos">تتوفر الصور بدون إنترنت بعد فتحها أثناء الاتصال. احتفظ بنسخة احتياطية من بياناتك.</p>
+      <button type="button" id="btn-check-offline-status" class="btn btn-secondary btn-compact" data-i18n="prefs.offlineCheck">تحقّق مجدداً</button>
+    </section>
+    <section class="prefs-section" data-sup-settings-sec="SECURITY" aria-labelledby="sup-security-sync-title" hidden>
       <h3 id="sup-security-sync-title" class="prefs-section-title" data-i18n="sup.prefs.securitySyncSec">الأمان والمزامنة والنسخ الاحتياطي</h3>
+      <div style="margin-bottom:1rem;">
+        <label for="set-sync-token" class="field-label" data-i18n="sup.modal.syncTokenLbl">رمز مصادقة المزامنة السحابية D1 (SYNC_SECRET):</label>
+        <div class="input-with-toggle">
+          <input id="set-sync-token" name="syncToken" type="password" dir="ltr" autocorrect="off" autocapitalize="none" spellcheck="false" autocomplete="off" class="field-input">
+          <button type="button" class="visibility-toggle-btn" data-toggle-visibility="set-sync-token" aria-pressed="false" aria-label="إظهار الرمز">👁️</button>
+        </div>
+        <button type="button" id="btn-save-sync-token" class="btn btn-secondary btn-compact" data-i18n="sup.prefs.saveSyncToken">حفظ رمز المزامنة</button>
+      </div>
       <div class="prefs-quick-grid">
         <button type="button" class="btn btn-secondary" data-pin-setup-btn data-i18n="sup.popover.pinSetup">🔒 تفعيل قفل الخصوصية (PIN)</button>
         <button type="button" class="btn btn-secondary" data-pin-lock-now data-i18n="sup.popover.pinLockNow" hidden>🔐 قفل الشاشة الآن</button>
@@ -621,27 +650,30 @@
           <span data-i18n="sup.popover.restoreJson">📤 استعادة JSON</span>
           <input type="file" id="input-restore-backup-json" accept="application/json" class="sr-only">
         </label>
-        <button type="button" class="btn btn-secondary" data-reset-demo data-i18n="sup.popover.resetDemo" style="grid-column:1 / -1;">🔄 استعادة البيانات الافتراضية</button>
+      </div>
+      <div class="danger-zone-box">
+        <div style="font-size:0.82rem;font-weight:800;color:var(--danger);margin-bottom:0.4rem;" data-i18n="sup.prefs.dangerZone">⚠️ منطقة الخطر (إعادة الضبط)</div>
+        <button type="button" class="btn btn-secondary" data-reset-demo data-i18n="sup.popover.resetDemo" style="width:100%;border-color:var(--danger-border);color:var(--danger);">🔄 استعادة البيانات الافتراضية</button>
       </div>
     </section>
 
-    <section class="prefs-section" aria-labelledby="sup-group-settings-title" style="margin-bottom:0;">
+    <section class="prefs-section" data-sup-settings-sec="GROUP" aria-labelledby="sup-group-settings-title" style="margin-bottom:0;" hidden>
       <h3 id="sup-group-settings-title" class="prefs-section-title" data-i18n="sup.prefs.groupTabBtn">🚌 تعديل إعدادات الفوج النشط</h3>
       <form id="settings-form" aria-labelledby="sup-group-settings-title" novalidate>
         <div class="form-error-summary" role="alert" hidden></div>
         <div class="form-inline-grid">
           <div>
-            <label for="set-trip-title" class="field-label">اسم الرحلة:<span class="req-star" aria-hidden="true">*</span></label>
+            <label for="set-trip-title" class="field-label"><span data-i18n="sup.modal.ngTitleLbl">اسم الرحلة:</span><span class="req-star" aria-hidden="true">*</span></label>
             <input id="set-trip-title" name="tripTitle" enterkeyhint="next" class="field-input" data-error="set-trip-title-error" required>
             <div id="set-trip-title-error" class="field-error-msg">يرجى إدخال اسم الرحلة.</div>
           </div>
           <div>
-            <label for="set-trip-code" class="field-label">كود الفوج:<span class="req-star" aria-hidden="true">*</span></label>
+            <label for="set-trip-code" class="field-label"><span data-i18n="sup.modal.ngCodeLbl">كود الفوج:</span><span class="req-star" aria-hidden="true">*</span></label>
             <input id="set-trip-code" name="tripCode" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next" class="field-input" data-error="set-trip-code-error" required>
             <div id="set-trip-code-error" class="field-error-msg">يرجى إدخال كود الفوج.</div>
           </div>
           <div>
-            <label for="set-trip-stage" class="field-label">مرحلة الفوج الحالية:</label>
+            <label for="set-trip-stage" class="field-label" data-i18n="profile.stageLbl">مرحلة الفوج الحالية:</label>
             <select id="set-trip-stage" name="status" class="field-input">
               <option value="DRAFT">مسودة الإعداد</option>
               <option value="REGISTRATION_OPEN">باب التسجيل مفتوح</option>
@@ -653,46 +685,42 @@
               <option value="COMPLETED">رحلة مكتملة (أرشيف)</option>
             </select>
           </div>
-          <div><label for="set-bus-num" class="field-label">رقم الباص:</label><input id="set-bus-num" name="busNumber" enterkeyhint="next" class="field-input"></div>
+          <div><label for="set-bus-num" class="field-label" data-i18n="profile.busLbl">رقم الباص:</label><input id="set-bus-num" name="busNumber" enterkeyhint="next" class="field-input"></div>
           <div>
-            <label for="set-hotel-key" class="field-label">فندق مكة المعتمد:</label>
+            <label for="set-hotel-key" class="field-label" data-i18n="profile.hotelLbl">فندق مكة المعتمد:</label>
             <select id="set-hotel-key" name="hotelKey" class="field-input">
-              <option value="kiswah">فندق أبراج الكسوة (جرول)</option>
-              <option value="clock">وقف الملك عبد العزيز (أبراج البيت)</option>
-              <option value="jabal-omar">فنادق جبل عمر / هيلتون مكة</option>
-              <option value="ghazza">فنادق الغزة وريع بخش</option>
+              <option value="kiswah" data-i18n="profile.hotelKiswah">فندق أبراج الكسوة (جرول)</option>
+              <option value="clock" data-i18n="profile.hotelClock">وقف الملك عبد العزيز (أبراج البيت)</option>
+              <option value="jabal-omar" data-i18n="profile.hotelJabal">فنادق جبل عمر / هيلتون مكة</option>
+              <option value="ghazza" data-i18n="profile.hotelGhazza">فنادق الغزة وريع بخش</option>
             </select>
           </div>
           <div>
-            <label for="set-sup-name" class="field-label">اسم المشرف:<span class="req-star" aria-hidden="true">*</span></label>
+            <label for="set-sup-name" class="field-label"><span data-i18n="profile.supNameLbl">اسم المشرف:</span><span class="req-star" aria-hidden="true">*</span></label>
             <input id="set-sup-name" name="supervisorName" enterkeyhint="next" class="field-input" data-error="set-sup-name-error" required>
             <div id="set-sup-name-error" class="field-error-msg">يرجى إدخال اسم المشرف.</div>
           </div>
           <div>
-            <label for="set-sup-phone" class="field-label">واتساب المشرف:<span class="req-star" aria-hidden="true">*</span></label>
+            <label for="set-sup-phone" class="field-label"><span data-i18n="profile.supPhoneLbl">واتساب المشرف:</span><span class="req-star" aria-hidden="true">*</span></label>
             <input id="set-sup-phone" name="supervisorPhone" type="tel" dir="ltr" autocorrect="off" pattern="\+?\d[\d\s\-]{7,18}" enterkeyhint="next" class="field-input" data-error="set-sup-phone-error" required>
-            <div id="set-sup-phone-error" class="field-error-msg">يرجى إدخال رقم واتساب صحيح.</div>
+            <div id="set-sup-phone-error" class="field-error-msg" data-i18n="profile.supPhoneErr">يرجى إدخال رقم واتساب صحيح.</div>
           </div>
         </div>
         <div style="margin-bottom:0.85rem;">
-          <label for="set-meeting" class="field-label">نقطة التجمع المعتمدة بالحرم:</label>
+          <label for="set-meeting" class="field-label" data-i18n="profile.meetingLbl">نقطة التجمع المعتمدة بالحرم:</label>
           <input id="set-meeting" name="meetingPoint" enterkeyhint="next" class="field-input">
         </div>
-        <div style="margin-bottom:1rem;">
-          <label for="set-sync-token" class="field-label">رمز مصادقة المزامنة السحابية D1 (SYNC_SECRET - اختياري):</label>
-          <div class="input-with-toggle">
-            <input id="set-sync-token" name="syncToken" type="password" dir="ltr" autocorrect="off" autocapitalize="none" spellcheck="false" autocomplete="off" enterkeyhint="done" class="field-input" placeholder="Bearer token إذا كان مفعّلاً على Cloudflare Pages">
-            <button type="button" class="visibility-toggle-btn" data-toggle-visibility="set-sync-token" aria-pressed="false" aria-label="إظهار الرمز">👁️</button>
-          </div>
+        <div class="dialog-sticky-actions">
+          <button type="submit" class="btn btn-primary" style="flex:1;" data-i18n="sup.modal.saveApply">💾 حفظ وتطبيق</button>
+          <button type="button" class="btn btn-secondary" data-close-dialog="settings-modal" data-i18n="common.close">إغلاق</button>
         </div>
-        <button type="submit" class="btn btn-primary" style="width:100%;">💾 حفظ وتطبيق</button>
       </form>
     </section>
   </dialog>
 
   <dialog id="payment-modal" closedby="any" aria-labelledby="pay-modal-title">
     <div class="dialog-header">
-      <h2 id="pay-modal-title" style="font-size:1.15rem;">💳 تسجيل دفعة مالية مرنة</h2>
+      <h2 id="pay-modal-title" style="font-size:1.15rem;" data-i18n="sup.modal.payTitle">💳 تسجيل دفعة مالية مرنة</h2>
       <button type="button" class="dialog-close-btn" data-close-dialog="payment-modal" aria-label="إغلاق">&times;</button>
     </div>
     <div id="pay-modal-member" class="info-box-neutral" style="margin-bottom:0.75rem;font-weight:700;"></div>
@@ -700,34 +728,34 @@
     <form id="payment-form" aria-labelledby="pay-modal-title" novalidate>
       <div class="form-error-summary" role="alert" hidden></div>
       <fieldset class="form-fieldset">
-        <legend>💰 قيمة وتفاصيل التحصيل</legend>
+        <legend data-i18n="sup.modal.payLegend">💰 قيمة وتفاصيل التحصيل</legend>
         <div class="form-inline-grid" style="margin-bottom:0.7rem;">
           <div>
-            <label for="pay-amount" class="field-label">المبلغ المدفوع (ج.م):<span class="req-star" aria-hidden="true">*</span></label>
+            <label for="pay-amount" class="field-label"><span data-i18n="sup.modal.payAmountLbl">المبلغ المدفوع (ج.م):</span><span class="req-star" aria-hidden="true">*</span></label>
             <input id="pay-amount" name="payAmount" type="number" inputmode="decimal" min="1" step="0.01" enterkeyhint="next" class="field-input" aria-describedby="pay-projection-preview" data-error="pay-amount-error" required>
             <div id="pay-amount-error" class="field-error-msg">❌ أدخل مبلغاً صحيحاً أكبر من الصفر (ولا يتجاوز المتبقي).</div>
           </div>
-          <div><label for="pay-date" class="field-label">تاريخ السداد:</label><input id="pay-date" name="payDate" type="date" class="field-input"></div>
+          <div><label for="pay-date" class="field-label" data-i18n="sup.modal.payDateLbl">تاريخ السداد:</label><input id="pay-date" name="payDate" type="date" class="field-input"></div>
           <div class="field-span-wide">
-            <label for="pay-ref" class="field-label">رقم المرجع / التحويل (اختياري):</label>
+            <label for="pay-ref" class="field-label" data-i18n="sup.modal.payRefLbl">رقم المرجع / التحويل (اختياري):</label>
             <input id="pay-ref" name="payRef" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" class="field-input" placeholder="مثال: IPN-12345">
           </div>
         </div>
         <div>
-          <span class="field-label">وسيلة الدفع المعتمدة:</span>
+          <span class="field-label" data-i18n="sup.modal.payMethodLbl">وسيلة الدفع المعتمدة:</span>
           <div class="radio-card-grid" role="radiogroup" aria-label="وسيلة الدفع">
-            <label class="radio-card-option" for="pay-method-instapay"><input type="radio" id="pay-method-instapay" name="payMethod" value="INSTAPAY" checked><span>⚡ إنستاباي</span></label>
-            <label class="radio-card-option" for="pay-method-cash"><input type="radio" id="pay-method-cash" name="payMethod" value="CASH"><span>💵 نقدي</span></label>
-            <label class="radio-card-option" for="pay-method-wallet"><input type="radio" id="pay-method-wallet" name="payMethod" value="VODAFONE_CASH"><span>📱 محفظة</span></label>
-            <label class="radio-card-option" for="pay-method-bank"><input type="radio" id="pay-method-bank" name="payMethod" value="BANK_TRANSFER"><span>🏦 تحويل بنكي</span></label>
-            <label class="radio-card-option" for="pay-method-card"><input type="radio" id="pay-method-card" name="payMethod" value="CARD"><span>💳 بطاقة</span></label>
+            <label class="radio-card-option" for="pay-method-instapay"><input type="radio" id="pay-method-instapay" name="payMethod" value="INSTAPAY" checked><span data-i18n="sup.modal.methodInstapay">⚡ إنستاباي</span></label>
+            <label class="radio-card-option" for="pay-method-cash"><input type="radio" id="pay-method-cash" name="payMethod" value="CASH"><span data-i18n="sup.modal.methodCash">💵 نقدي</span></label>
+            <label class="radio-card-option" for="pay-method-wallet"><input type="radio" id="pay-method-wallet" name="payMethod" value="VODAFONE_CASH"><span data-i18n="sup.modal.methodWallet">📱 محفظة</span></label>
+            <label class="radio-card-option" for="pay-method-bank"><input type="radio" id="pay-method-bank" name="payMethod" value="BANK_TRANSFER"><span data-i18n="sup.modal.methodBank">🏦 تحويل بنكي</span></label>
+            <label class="radio-card-option" for="pay-method-card"><input type="radio" id="pay-method-card" name="payMethod" value="CARD"><span data-i18n="sup.modal.methodCard">💳 بطاقة</span></label>
           </div>
         </div>
       </fieldset>
       <div id="pay-projection-preview" class="info-box-neutral" role="status" aria-live="polite" style="margin-bottom:0.85rem;font-size:0.86rem;padding:0.6rem 0.85rem;"></div>
       <div class="dialog-sticky-actions">
         <button type="submit" id="btn-pay-submit" class="btn btn-primary" style="flex:1;">✅ تأكيد استلام الدفعة</button>
-        <button type="button" class="btn btn-secondary" data-close-dialog="payment-modal">إلغاء</button>
+        <button type="button" class="btn btn-secondary" data-close-dialog="payment-modal" data-i18n="common.cancel">إلغاء</button>
       </div>
     </form>
   </dialog>
@@ -738,7 +766,9 @@
       <button type="button" class="dialog-close-btn" data-close-dialog="schedule-modal" aria-label="إغلاق">&times;</button>
     </div>
     <div id="schedule-modal-body" style="margin-bottom:1rem;"></div>
-    <button type="button" class="btn btn-primary" style="width:100%;" data-close-dialog="schedule-modal">إغلاق</button>
+    <div class="dialog-sticky-actions">
+      <button type="button" class="btn btn-primary" style="width:100%;" data-close-dialog="schedule-modal" data-i18n="common.close">إغلاق</button>
+    </div>
   </dialog>
 
   <dialog id="share-pilgrim-modal" closedby="any" aria-labelledby="share-pilgrim-title">
@@ -880,49 +910,52 @@
 
   <dialog id="add-room-modal" closedby="any" aria-labelledby="add-room-modal-title">
     <div class="dialog-header">
-      <h2 id="add-room-modal-title" style="font-size:1.15rem;">➕ فتح غرفة فندقية جديدة</h2>
+      <h2 id="add-room-modal-title" style="font-size:1.15rem;" data-i18n="sup.modal.addRoomTitle">➕ فتح غرفة فندقية جديدة</h2>
       <button type="button" class="dialog-close-btn" data-close-dialog="add-room-modal" aria-label="إغلاق">&times;</button>
     </div>
     <form id="add-room-form" aria-labelledby="add-room-modal-title" novalidate>
       <div class="form-error-summary" role="alert" hidden></div>
       <div style="margin-bottom:0.75rem;">
-        <label for="new-room-num" class="field-label">رقم الغرفة:<span class="req-star" aria-hidden="true">*</span></label>
+        <label for="new-room-num" class="field-label"><span data-i18n="profile.roomLbl">رقم الغرفة:</span><span class="req-star" aria-hidden="true">*</span></label>
         <input id="new-room-num" name="roomNumber" inputmode="numeric" enterkeyhint="done" class="field-input" placeholder="508" data-error="new-room-num-error" required>
         <div id="new-room-num-error" class="field-error-msg">يرجى إدخال رقم الغرفة.</div>
       </div>
       <div style="margin-bottom:0.75rem;">
-        <span class="field-label">نوع الغرفة والسعة:</span>
+        <span class="field-label" data-i18n="sup.modal.roomTypeLbl">نوع الغرفة والسعة:</span>
         <div class="radio-card-grid" role="radiogroup" aria-label="نوع الغرفة">
-          <label class="radio-card-option" for="room-type-double"><input type="radio" id="room-type-double" name="newRoomType" value="DOUBLE" checked><span>🛏️ ثنائية (2)</span></label>
-          <label class="radio-card-option" for="room-type-triple"><input type="radio" id="room-type-triple" name="newRoomType" value="TRIPLE"><span>🛏️ ثلاثية (3)</span></label>
-          <label class="radio-card-option" for="room-type-quad"><input type="radio" id="room-type-quad" name="newRoomType" value="QUAD"><span>🛏️ رباعية (4)</span></label>
-          <label class="radio-card-option" for="room-type-suite"><input type="radio" id="room-type-suite" name="newRoomType" value="SUITE"><span>🏨 جناح (4)</span></label>
+          <label class="radio-card-option" for="room-type-double"><input type="radio" id="room-type-double" name="newRoomType" value="DOUBLE" checked><span data-i18n="sup.modal.roomDouble">🛏️ ثنائية (2)</span></label>
+          <label class="radio-card-option" for="room-type-triple"><input type="radio" id="room-type-triple" name="newRoomType" value="TRIPLE"><span data-i18n="sup.modal.roomTriple">🛏️ ثلاثية (3)</span></label>
+          <label class="radio-card-option" for="room-type-quad"><input type="radio" id="room-type-quad" name="newRoomType" value="QUAD"><span data-i18n="sup.modal.roomQuad">🛏️ رباعية (4)</span></label>
+          <label class="radio-card-option" for="room-type-suite"><input type="radio" id="room-type-suite" name="newRoomType" value="SUITE"><span data-i18n="sup.modal.roomSuite">🏨 جناح (4)</span></label>
         </div>
       </div>
       <label for="new-room-family" style="display:flex;align-items:center;gap:0.5rem;margin-bottom:1rem;cursor:pointer;min-height:44px;">
         <input type="checkbox" id="new-room-family" style="width:20px;height:20px;">
-        <span>غرفة عائلية (يُسمح بسكن المحارم معاً)</span>
+        <span data-i18n="sup.modal.roomFamilyLbl">غرفة عائلية (يُسمح بسكن المحارم معاً)</span>
       </label>
       <div class="dialog-sticky-actions">
-        <button type="submit" class="btn btn-primary" style="flex:1;">✅ حفظ وفتح الغرفة</button>
-        <button type="button" class="btn btn-secondary" data-close-dialog="add-room-modal">إلغاء</button>
+        <button type="submit" class="btn btn-primary" style="flex:1;" data-i18n="sup.modal.roomSubmit">✅ حفظ وفتح الغرفة</button>
+        <button type="button" class="btn btn-secondary" data-close-dialog="add-room-modal" data-i18n="common.cancel">إلغاء</button>
       </div>
     </form>
   </dialog>
 
   <dialog id="assign-room-modal" closedby="any" aria-labelledby="assign-room-modal-title">
     <div class="dialog-header">
-      <h2 id="assign-room-modal-title" style="font-size:1.15rem;">🏨 تسكين معتمر في غرفة (بالضوابط)</h2>
+      <h2 id="assign-room-modal-title" style="font-size:1.15rem;" data-i18n="sup.modal.assignRoomTitle">🏨 تسكين معتمر في غرفة (بالضوابط)</h2>
       <button type="button" class="dialog-close-btn" data-close-dialog="assign-room-modal" aria-label="إغلاق">&times;</button>
     </div>
-    <div class="form-inline-grid" style="margin-bottom:1rem;">
-      <div><label for="assign-pilgrim-select" class="field-label">المعتمر:</label><select id="assign-pilgrim-select" class="field-input"></select></div>
-      <div><label for="assign-room-select" class="field-label">الغرفة:</label><select id="assign-room-select" class="field-input"></select></div>
-    </div>
-    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
-      <button type="button" id="btn-assign-room" class="btn btn-primary" style="flex:1;">🏨 تأكيد التسكين بالضوابط الشرعية</button>
-      <button type="button" class="btn btn-secondary" data-close-dialog="assign-room-modal">إلغاء</button>
-    </div>
+    <form id="assign-room-form" aria-labelledby="assign-room-modal-title" novalidate>
+      <div id="assign-room-error-summary" class="form-error-summary" role="alert" hidden></div>
+      <div class="form-inline-grid" style="margin-bottom:1rem;">
+        <div><label for="assign-pilgrim-select" class="field-label" data-i18n="sup.col.pilgrim">المعتمر:</label><select id="assign-pilgrim-select" class="field-input"></select></div>
+        <div><label for="assign-room-select" class="field-label" data-i18n="sup.col.room">الغرفة:</label><select id="assign-room-select" class="field-input"></select></div>
+      </div>
+      <div class="dialog-sticky-actions">
+        <button type="submit" id="btn-assign-room" class="btn btn-primary" style="flex:1;" data-i18n="sup.modal.assignSubmit">🏨 تأكيد التسكين بالضوابط الشرعية</button>
+        <button type="button" class="btn btn-secondary" data-close-dialog="assign-room-modal" data-i18n="common.cancel">إلغاء</button>
+      </div>
+    </form>
   </dialog>
 
   <dialog id="add-person-modal" closedby="any" aria-labelledby="add-person-modal-title">
@@ -934,84 +967,88 @@
       <div class="form-error-summary" role="alert" hidden></div>
       <input type="hidden" id="crm-edit-id" value="">
       <fieldset class="form-fieldset">
-        <legend>🪪 الهوية والجواز</legend>
+        <legend data-i18n="profile.personalLegend">🪪 الهوية والجواز</legend>
         <div class="form-inline-grid" style="margin-bottom:0.65rem;">
           <div>
-            <label for="crm-name" class="field-label">الاسم الكامل:<span class="req-star" aria-hidden="true">*</span></label>
+            <label for="crm-name" class="field-label"><span data-i18n="profile.nameLbl">الاسم الكامل:</span><span class="req-star" aria-hidden="true">*</span></label>
             <input id="crm-name" name="fullName" autocomplete="name" enterkeyhint="next" class="field-input" data-error="crm-name-error" required>
-            <div id="crm-name-error" class="field-error-msg"><span role="img" aria-label="خطأ">❌</span> يرجى إدخال الاسم الكامل.</div>
+            <div id="crm-name-error" class="field-error-msg" data-i18n="profile.nameErr"><span role="img" aria-label="خطأ">❌</span> يرجى إدخال الاسم الكامل.</div>
           </div>
           <div>
-            <label for="crm-passport" class="field-label">رقم الجواز:<span class="req-star" aria-hidden="true">*</span></label>
-            <span id="crm-passport-hint" class="field-hint">5 إلى 15 حرفاً ورقماً</span>
+            <label for="crm-passport" class="field-label"><span data-i18n="profile.passLbl">رقم الجواز:</span><span class="req-star" aria-hidden="true">*</span></label>
+            <span id="crm-passport-hint" class="field-hint" data-i18n="profile.passHint">5 إلى 15 حرفاً ورقماً</span>
             <input id="crm-passport" name="passportNumber" autocorrect="off" autocapitalize="characters" spellcheck="false" minlength="5" maxlength="15" pattern="[A-Za-z0-9\-]{5,15}" enterkeyhint="next" aria-describedby="crm-passport-hint" data-error="crm-passport-error" class="field-input" required>
-            <div id="crm-passport-error" class="field-error-msg"><span role="img" aria-label="خطأ">❌</span> أدخل رقم جواز صحيحاً (5+ أحرف/أرقام).</div>
+            <div id="crm-passport-error" class="field-error-msg" data-i18n="profile.passErr"><span role="img" aria-label="خطأ">❌</span> أدخل رقم جواز صحيحاً (5+ أحرف/أرقام).</div>
           </div>
           <div><label for="crm-expiry" class="field-label">انتهاء الجواز:</label><input id="crm-expiry" name="passportExpiryDate" type="date" class="field-input"></div>
           <div>
             <label for="crm-phone" class="field-label">الهاتف / واتساب:<span class="req-star" aria-hidden="true">*</span></label>
             <span id="crm-phone-hint" class="field-hint">بالصيغة الدولية (+20 أو +966)</span>
             <input id="crm-phone" name="phone" type="tel" autocomplete="tel" dir="ltr" autocorrect="off" pattern="\+?\d[\d\s\-]{7,18}" enterkeyhint="next" aria-describedby="crm-phone-hint" data-error="crm-phone-error" class="field-input" required>
-            <div id="crm-phone-error" class="field-error-msg"><span role="img" aria-label="خطأ">❌</span> يرجى إدخال رقم هاتف/واتساب صحيح.</div>
+            <div id="crm-phone-error" class="field-error-msg" data-i18n="profile.supPhoneErr"><span role="img" aria-label="خطأ">❌</span> يرجى إدخال رقم هاتف/واتساب صحيح.</div>
           </div>
         </div>
         <div>
-          <span class="field-label">النوع:</span>
+          <span class="field-label" data-i18n="profile.genderLbl">النوع:</span>
           <div class="radio-card-grid" role="radiogroup" aria-label="النوع">
-            <label class="radio-card-option" for="crm-gender-male"><input type="radio" id="crm-gender-male" name="crmGender" value="MALE" checked><span>👨 رجل</span></label>
-            <label class="radio-card-option" for="crm-gender-female"><input type="radio" id="crm-gender-female" name="crmGender" value="FEMALE"><span>🧕 امرأة</span></label>
+            <label class="radio-card-option" for="crm-gender-male"><input type="radio" id="crm-gender-male" name="crmGender" value="MALE" checked><span data-i18n="profile.maleOpt">👨 رجل</span></label>
+            <label class="radio-card-option" for="crm-gender-female"><input type="radio" id="crm-gender-female" name="crmGender" value="FEMALE"><span data-i18n="profile.femaleOpt">🧕 امرأة</span></label>
           </div>
         </div>
       </fieldset>
       <fieldset class="form-fieldset">
-        <legend>🩺 الطوارئ والاحتياجات الطبية</legend>
+        <legend data-i18n="sup.modal.medCareLegend">🩺 الطوارئ والاحتياجات الطبية</legend>
         <div class="form-inline-grid" style="margin-bottom:0;">
           <div>
-            <label for="crm-ec-phone" class="field-label">هاتف طوارئ قريب:</label>
+            <label for="crm-ec-name" class="field-label" data-i18n="sup.modal.medCompanionLbl">اسم المرافق / قريب الطوارئ:</label>
+            <input id="crm-ec-name" name="emergencyName" enterkeyhint="next" class="field-input">
+          </div>
+          <div>
+            <label for="crm-ec-phone" class="field-label" data-i18n="sup.modal.medCompanionPhoneLbl">هاتف طوارئ قريب:</label>
             <input id="crm-ec-phone" name="emergencyPhone" type="tel" autocomplete="tel" dir="ltr" autocorrect="off" pattern="(\+?\d[\d\s\-]{7,18})?" enterkeyhint="next" class="field-input" data-error="crm-ec-phone-error">
             <div id="crm-ec-phone-error" class="field-error-msg">أدخل رقم هاتف طوارئ صحيح أو اتركه فارغاً.</div>
           </div>
-          <div><label for="crm-notes" class="field-label">ملاحظات طبية / سكنية:</label><input id="crm-notes" name="notes" enterkeyhint="done" class="field-input"></div>
+          <div class="field-span-wide"><label for="crm-notes" class="field-label" data-i18n="profile.medLbl">ملاحظات طبية / سكنية:</label><input id="crm-notes" name="notes" enterkeyhint="done" class="field-input"></div>
           <div class="field-span-wide" style="display:flex;gap:1rem;flex-wrap:wrap;align-items:center;min-height:44px;font-size:0.86rem;">
-            <label for="crm-wheelchair"><input type="checkbox" id="crm-wheelchair"> كرسي متحرك</label>
-            <label for="crm-insulin"><input type="checkbox" id="crm-insulin"> ثلاجة إنسولين</label>
+            <label for="crm-wheelchair"><input type="checkbox" id="crm-wheelchair"> <span data-i18n="sup.modal.medWheelchair">كرسي متحرك</span></label>
+            <label for="crm-insulin"><input type="checkbox" id="crm-insulin"> <span data-i18n="sup.modal.medInsulin">ثلاجة إنسولين</span></label>
           </div>
         </div>
       </fieldset>
       <div class="dialog-sticky-actions">
         <button type="submit" id="btn-save-person-submit" class="btn btn-primary" style="flex:1;">💾 حفظ بالسجل الدائم</button>
-        <button type="button" class="btn btn-secondary" data-close-dialog="add-person-modal">إلغاء</button>
+        <button type="button" class="btn btn-secondary" data-close-dialog="add-person-modal" data-i18n="common.cancel">إلغاء</button>
       </div>
     </form>
   </dialog>
 
   <dialog id="add-gameya-modal" closedby="any" aria-labelledby="add-gameya-modal-title">
     <div class="dialog-header">
-      <h2 id="add-gameya-modal-title" style="font-size:1.15rem;">💰 إضافة مشترك لخطة سداد / جمعية</h2>
+      <h2 id="add-gameya-modal-title" style="font-size:1.15rem;" data-i18n="sup.modal.addGamTitle">💰 إضافة مشترك لخطة سداد / جمعية</h2>
       <button type="button" class="dialog-close-btn" data-close-dialog="add-gameya-modal" aria-label="إغلاق">&times;</button>
     </div>
     <form id="add-gameya-form" name="addInstallmentMember" aria-labelledby="add-gameya-modal-title" novalidate>
       <div class="form-error-summary" role="alert" hidden></div>
       <fieldset class="form-fieldset">
-        <legend>👤 بيانات المشترك</legend>
+        <legend data-i18n="sup.modal.gamMemberLegend">👤 بيانات المشترك</legend>
         <div class="form-inline-grid" style="margin-bottom:0;">
           <div>
-            <label for="new-gam-name" class="field-label">اسم المشترك:<span class="req-star" aria-hidden="true">*</span></label>
+            <label for="new-gam-name" class="field-label"><span data-i18n="sup.modal.gamNameLbl">اسم المشترك:</span><span class="req-star" aria-hidden="true">*</span></label>
             <input id="new-gam-name" name="memberName" autocomplete="name" list="pilgrims-directory-datalist" enterkeyhint="next" class="field-input" data-error="new-gam-name-error" required>
             <div id="new-gam-name-error" class="field-error-msg">يرجى اختيار أو كتابة اسم المشترك.</div>
           </div>
           <div>
-            <label for="new-gam-phone" class="field-label">رقم الواتساب:</label>
+            <label for="new-gam-phone" class="field-label" data-i18n="sup.col.phone">رقم الواتساب:</label>
             <input id="new-gam-phone" name="memberPhone" type="tel" autocomplete="tel" dir="ltr" autocorrect="off" pattern="(\+?\d[\d\s\-]{7,18})?" enterkeyhint="next" class="field-input" placeholder="+2010..." data-error="new-gam-phone-error">
             <div id="new-gam-phone-error" class="field-error-msg">أدخل رقم واتساب دولي صحيح أو اتركه فارغاً.</div>
           </div>
         </div>
       </fieldset>
       <fieldset class="form-fieldset">
-        <legend>📅 نظام السداد والجدول</legend>
+        <legend data-i18n="sup.modal.gamPlanLegend">📅 نظام السداد والجدول</legend>
         <div class="form-inline-grid" style="margin-bottom:0;">
           <div class="field-span-wide">
-            <label for="new-gam-plan" class="field-label">نظام السداد:</label>
+            <label for="new-gam-plan" class="field-label" data-i18n="sup.modal.gamPlanLbl">نظام السداد:</label>
             <select id="new-gam-plan" name="planType" class="field-input">
               <option value="DEPOSIT_PLUS_MONTHLY">مقدم حجز + أقساط شهرية</option>
               <option value="DIRECT_INSTALLMENT">تقسيط شهري متساوٍ</option>
@@ -1022,138 +1059,138 @@
             </select>
           </div>
           <div>
-            <label for="new-gam-target" class="field-label">الإجمالي (ج.م):<span class="req-star" aria-hidden="true">*</span></label>
+            <label for="new-gam-target" class="field-label"><span data-i18n="sup.modal.gamTargetLbl">الإجمالي (ج.م):</span><span class="req-star" aria-hidden="true">*</span></label>
             <input id="new-gam-target" name="totalTarget" type="number" inputmode="decimal" value="40000" min="100" class="field-input" data-error="new-gam-target-error" required>
             <div id="new-gam-target-error" class="field-error-msg">الحد الأدنى للإجمالي 100 ج.م.</div>
           </div>
           <div id="gam-down-wrap">
-            <label for="new-gam-down" class="field-label">المقدم (إن وجد):</label>
+            <label for="new-gam-down" class="field-label" data-i18n="sup.modal.gamDownLbl">المقدم (إن وجد):</label>
             <input id="new-gam-down" name="downPayment" type="number" inputmode="decimal" value="10000" min="0" class="field-input" data-error="new-gam-down-error">
             <div id="new-gam-down-error" class="field-error-msg">يجب أن يكون المقدم أقل من الإجمالي.</div>
           </div>
           <div id="gam-count-wrap">
-            <label for="new-gam-count" class="field-label">عدد الدفعات:</label>
+            <label for="new-gam-count" class="field-label" data-i18n="sup.modal.gamCountLbl">عدد الدفعات:</label>
             <input id="new-gam-count" name="installmentCount" type="number" inputmode="numeric" value="6" min="1" max="48" class="field-input" data-error="new-gam-count-error">
             <div id="new-gam-count-error" class="field-error-msg">أدخل عدداً بين 1 و 48 دفعة.</div>
           </div>
-          <div id="gam-turn-wrap" hidden><label for="new-gam-turn" class="field-label">الدور (للجمعية):</label><input id="new-gam-turn" name="turnMonth" type="number" inputmode="numeric" value="1" min="1" max="48" class="field-input" disabled></div>
-          <div><label for="new-gam-start" class="field-label">تاريخ بدء الخطة:</label><input id="new-gam-start" name="startDate" type="date" class="field-input"></div>
+          <div id="gam-turn-wrap" hidden><label for="new-gam-turn" class="field-label" data-i18n="sup.modal.gamTurnLbl">الدور (للجمعية):</label><input id="new-gam-turn" name="turnMonth" type="number" inputmode="numeric" value="1" min="1" max="48" class="field-input" disabled></div>
+          <div><label for="new-gam-start" class="field-label" data-i18n="sup.modal.gamStartLbl">تاريخ بدء الخطة:</label><input id="new-gam-start" name="startDate" type="date" class="field-input"></div>
           <div id="gam-mark-paid-wrap" style="display:flex;align-items:center;gap:0.45rem;min-height:44px;font-size:0.84rem;">
             <input type="checkbox" id="new-gam-mark-paid">
-            <label for="new-gam-mark-paid" style="cursor:pointer;font-weight:700;">تحصيل المقدم/النقدي الآن</label>
+            <label for="new-gam-mark-paid" style="cursor:pointer;font-weight:700;" data-i18n="sup.modal.gamMarkPaidLbl">تحصيل المقدم/النقدي الآن</label>
           </div>
         </div>
       </fieldset>
       <div id="gameya-plan-preview" class="info-box-neutral" role="status" aria-live="polite" style="margin-bottom:0.9rem;font-size:0.85rem;padding:0.65rem 0.9rem;"></div>
       <div class="dialog-sticky-actions">
-        <button type="submit" class="btn btn-primary" style="flex:1;">✅ حفظ وإضافة المشترك</button>
-        <button type="button" class="btn btn-secondary" data-close-dialog="add-gameya-modal">إلغاء</button>
+        <button type="submit" class="btn btn-primary" style="flex:1;" data-i18n="sup.modal.gamSubmit">✅ حفظ وإضافة المشترك</button>
+        <button type="button" class="btn btn-secondary" data-close-dialog="add-gameya-modal" data-i18n="common.cancel">إلغاء</button>
       </div>
     </form>
   </dialog>
 
   <dialog id="add-sos-modal" closedby="any" aria-labelledby="add-sos-modal-title">
     <div class="dialog-header">
-      <h2 id="add-sos-modal-title" style="font-size:1.15rem;color:var(--danger);">🆘 تسجيل بلاغ معتمر تائه</h2>
+      <h2 id="add-sos-modal-title" style="font-size:1.15rem;color:var(--danger);" data-i18n="sup.modal.addSosTitle">🆘 تسجيل بلاغ معتمر تائه</h2>
       <button type="button" class="dialog-close-btn" data-close-dialog="add-sos-modal" aria-label="إغلاق">&times;</button>
     </div>
     <form id="add-sos-form" aria-labelledby="add-sos-modal-title" novalidate>
       <div class="form-error-summary" role="alert" hidden></div>
       <div class="form-inline-grid">
         <div>
-          <label for="sos-pilgrim-name" class="field-label">اسم المعتمر التائه:<span class="req-star" aria-hidden="true">*</span></label>
+          <label for="sos-pilgrim-name" class="field-label"><span data-i18n="sup.modal.sosNameLbl">اسم المعتمر التائه:</span><span class="req-star" aria-hidden="true">*</span></label>
           <input id="sos-pilgrim-name" name="sosPilgrimName" list="pilgrims-directory-datalist" enterkeyhint="next" class="field-input" placeholder="مثال: سعيد إبراهيم" data-error="sos-pilgrim-name-error" required>
           <div id="sos-pilgrim-name-error" class="field-error-msg">يرجى إدخال اسم المعتمر التائه.</div>
         </div>
         <div>
-          <label for="sos-coords" class="field-label">الإحداثيات (lat, lng):</label>
+          <label for="sos-coords" class="field-label" data-i18n="sup.modal.sosCoordsLbl">الإحداثيات (lat, lng - اختياري):</label>
           <span id="sos-coords-hint" class="field-hint">اختياري — مثال: 21.4195, 39.8236</span>
-          <input id="sos-coords" name="sosCoords" dir="ltr" autocorrect="off" pattern="(-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?)?" enterkeyhint="next" aria-describedby="sos-coords-hint" class="field-input" placeholder="21.4195, 39.8236" data-error="sos-coords-error">
+          <input id="sos-coords" name="sosCoords" dir="ltr" autocorrect="off" enterkeyhint="next" aria-describedby="sos-coords-hint" class="field-input" placeholder="21.4195, 39.8236" data-error="sos-coords-error">
           <div id="sos-coords-error" class="field-error-msg">صيغة غير صحيحة (اكتب: 21.4195, 39.8236 أو اتركه فارغاً).</div>
         </div>
-        <div class="field-span-wide"><label for="sos-notes" class="field-label">رقم البوابة / وصف المكان:</label><input id="sos-notes" name="sosNotes" enterkeyhint="done" class="field-input" placeholder="بجوار باب الملك فهد 79"></div>
+        <div class="field-span-wide"><label for="sos-notes" class="field-label" data-i18n="sup.modal.sosNotesLbl">رقم البوابة / وصف المكان:</label><input id="sos-notes" name="sosNotes" enterkeyhint="done" class="field-input" placeholder="بجوار باب الملك فهد 79"></div>
       </div>
       <div class="dialog-sticky-actions">
-        <button type="submit" class="btn btn-danger" style="flex:1;">🆘 تسجيل وحساب المسافة للفندق</button>
-        <button type="button" class="btn btn-secondary" data-close-dialog="add-sos-modal">إلغاء</button>
+        <button type="submit" class="btn btn-danger" style="flex:1;" data-i18n="sup.modal.sosSubmit">🆘 تسجيل وحساب المسافة للفندق</button>
+        <button type="button" class="btn btn-secondary" data-close-dialog="add-sos-modal" data-i18n="common.cancel">إلغاء</button>
       </div>
     </form>
   </dialog>
 
   <dialog id="add-bag-modal" closedby="any" aria-labelledby="add-bag-modal-title">
     <div class="dialog-header">
-      <h2 id="add-bag-modal-title" style="font-size:1.15rem;">🧳 إضافة حقيبة لنظام الفرز</h2>
+      <h2 id="add-bag-modal-title" style="font-size:1.15rem;" data-i18n="sup.modal.addBagTitle">🧳 إضافة حقيبة لنظام الفرز</h2>
       <button type="button" class="dialog-close-btn" data-close-dialog="add-bag-modal" aria-label="إغلاق">&times;</button>
     </div>
     <form id="add-bag-form" aria-labelledby="add-bag-modal-title" novalidate>
       <div class="form-error-summary" role="alert" hidden></div>
       <div class="form-inline-grid" style="margin-bottom:0.75rem;">
         <div>
-          <label for="new-bag-name" class="field-label">اسم المعتمر:<span class="req-star" aria-hidden="true">*</span></label>
+          <label for="new-bag-name" class="field-label"><span data-i18n="sup.col.pilgrim">اسم المعتمر:</span><span class="req-star" aria-hidden="true">*</span></label>
           <input id="new-bag-name" name="bagPilgrimName" list="pilgrims-directory-datalist" enterkeyhint="next" class="field-input" data-error="new-bag-name-error" required>
           <div id="new-bag-name-error" class="field-error-msg">يرجى إدخال اسم صاحب الحقيبة.</div>
         </div>
         <div>
-          <label for="new-bag-room" class="field-label">رقم الغرفة:<span class="req-star" aria-hidden="true">*</span></label>
+          <label for="new-bag-room" class="field-label"><span data-i18n="profile.roomLbl">رقم الغرفة:</span><span class="req-star" aria-hidden="true">*</span></label>
           <input id="new-bag-room" name="bagRoom" inputmode="numeric" enterkeyhint="done" class="field-input" placeholder="502" data-error="new-bag-room-error" required>
           <div id="new-bag-room-error" class="field-error-msg">يرجى إدخال رقم الغرفة.</div>
         </div>
       </div>
       <div style="margin-bottom:1rem;">
-        <span class="field-label">نوع الحقيبة:</span>
+        <span class="field-label" data-i18n="sup.modal.bagTypeLbl">نوع الحقيبة:</span>
         <div class="radio-card-grid" role="radiogroup" aria-label="نوع الحقيبة">
-          <label class="radio-card-option" for="bag-type-suitcase"><input type="radio" id="bag-type-suitcase" name="newBagType" value="SUITCASE" checked><span>🧳 حقيبة سفر</span></label>
-          <label class="radio-card-option" for="bag-type-handbag"><input type="radio" id="bag-type-handbag" name="newBagType" value="HANDBAG"><span>🎒 حقيبة يد</span></label>
-          <label class="radio-card-option" for="bag-type-zamzam"><input type="radio" id="bag-type-zamzam" name="newBagType" value="ZAMZAM"><span>💧 عبوة زمزم</span></label>
+          <label class="radio-card-option" for="bag-type-suitcase"><input type="radio" id="bag-type-suitcase" name="newBagType" value="SUITCASE" checked><span data-i18n="sup.modal.bagSuitcase">🧳 حقيبة سفر</span></label>
+          <label class="radio-card-option" for="bag-type-handbag"><input type="radio" id="bag-type-handbag" name="newBagType" value="HANDBAG"><span data-i18n="sup.modal.bagHandbag">🎒 حقيبة يد</span></label>
+          <label class="radio-card-option" for="bag-type-zamzam"><input type="radio" id="bag-type-zamzam" name="newBagType" value="ZAMZAM"><span data-i18n="sup.modal.bagZamzam">💧 عبوة زمزم</span></label>
         </div>
       </div>
       <div class="dialog-sticky-actions">
-        <button type="submit" class="btn btn-primary" style="flex:1;">✅ إضافة وتوليد كود الحقيبة</button>
-        <button type="button" class="btn btn-secondary" data-close-dialog="add-bag-modal">إلغاء</button>
+        <button type="submit" class="btn btn-primary" style="flex:1;" data-i18n="sup.modal.bagSubmit">✅ إضافة وتوليد كود الحقيبة</button>
+        <button type="button" class="btn btn-secondary" data-close-dialog="add-bag-modal" data-i18n="common.cancel">إلغاء</button>
       </div>
     </form>
   </dialog>
 
   <dialog id="add-med-modal" closedby="any" aria-labelledby="add-med-modal-title">
     <div class="dialog-header">
-      <h2 id="add-med-modal-title" style="font-size:1.15rem;">♿ إضافة حالة للسجل الطبي</h2>
+      <h2 id="add-med-modal-title" style="font-size:1.15rem;" data-i18n="sup.modal.addMedTitle">♿ إضافة حالة للسجل الطبي</h2>
       <button type="button" class="dialog-close-btn" data-close-dialog="add-med-modal" aria-label="إغلاق">&times;</button>
     </div>
     <form id="add-med-form" aria-labelledby="add-med-modal-title" novalidate>
       <div class="form-error-summary" role="alert" hidden></div>
       <div class="form-inline-grid" style="margin-bottom:0.75rem;">
         <div>
-          <label for="new-med-name" class="field-label">اسم المعتمر:<span class="req-star" aria-hidden="true">*</span></label>
+          <label for="new-med-name" class="field-label"><span data-i18n="sup.col.pilgrim">اسم المعتمر:</span><span class="req-star" aria-hidden="true">*</span></label>
           <input id="new-med-name" name="medPilgrimName" list="pilgrims-directory-datalist" enterkeyhint="next" class="field-input" data-error="new-med-name-error" required>
           <div id="new-med-name-error" class="field-error-msg">يرجى إدخال اسم المعتمر.</div>
         </div>
-        <div><label for="new-med-room" class="field-label">الغرفة:</label><input id="new-med-room" name="medRoom" inputmode="numeric" enterkeyhint="next" class="field-input" placeholder="504"></div>
-        <div><label for="new-med-ec-name" class="field-label">اسم المرافق:</label><input id="new-med-ec-name" name="medCompanionName" enterkeyhint="next" class="field-input"></div>
+        <div><label for="new-med-room" class="field-label" data-i18n="sup.col.room">الغرفة:</label><input id="new-med-room" name="medRoom" inputmode="numeric" enterkeyhint="next" class="field-input" placeholder="504"></div>
+        <div><label for="new-med-ec-name" class="field-label" data-i18n="sup.modal.medCompanionLbl">اسم المرافق:</label><input id="new-med-ec-name" name="medCompanionName" enterkeyhint="next" class="field-input"></div>
         <div>
-          <label for="new-med-ec-phone" class="field-label">هاتف المرافق:</label>
+          <label for="new-med-ec-phone" class="field-label" data-i18n="sup.modal.medCompanionPhoneLbl">هاتف المرافق:</label>
           <input id="new-med-ec-phone" name="medCompanionPhone" type="tel" dir="ltr" autocorrect="off" pattern="(\+?\d[\d\s\-]{7,18})?" enterkeyhint="next" class="field-input" data-error="new-med-ec-phone-error">
           <div id="new-med-ec-phone-error" class="field-error-msg">أدخل رقم هاتف صحيح أو اتركه فارغاً.</div>
         </div>
-        <div class="field-span-wide"><label for="new-med-notes" class="field-label">ملاحظة طبية:</label><input id="new-med-notes" name="medNotes" enterkeyhint="done" class="field-input" placeholder="ضغط / سكري / عربة"></div>
+        <div class="field-span-wide"><label for="new-med-notes" class="field-label" data-i18n="profile.medLbl">ملاحظة طبية:</label><input id="new-med-notes" name="medNotes" enterkeyhint="done" class="field-input" placeholder="ضغط / سكري / عربة"></div>
       </div>
       <fieldset class="form-fieldset">
-        <legend>🦽 متطلبات الرعاية والمرافق</legend>
+        <legend data-i18n="sup.modal.medCareLegend">🦽 متطلبات الرعاية والمرافق</legend>
         <div style="display:flex;gap:1rem;flex-wrap:wrap;align-items:center;min-height:44px;font-size:0.86rem;">
-          <label for="new-med-wheelchair"><input type="checkbox" id="new-med-wheelchair"> كرسي متحرك</label>
-          <label for="new-med-cart"><input type="checkbox" id="new-med-cart"> عربة غولف (نُسك)</label>
-          <label for="new-med-insulin"><input type="checkbox" id="new-med-insulin"> ثلاجة إنسولين</label>
+          <label for="new-med-wheelchair"><input type="checkbox" id="new-med-wheelchair"> <span data-i18n="sup.modal.medWheelchair">كرسي متحرك</span></label>
+          <label for="new-med-cart"><input type="checkbox" id="new-med-cart"> <span data-i18n="sup.modal.medCart">عربة غولف (نُسك)</span></label>
+          <label for="new-med-insulin"><input type="checkbox" id="new-med-insulin"> <span data-i18n="sup.modal.medInsulin">ثلاجة إنسولين</span></label>
         </div>
       </fieldset>
       <div class="dialog-sticky-actions">
-        <button type="submit" class="btn btn-primary" style="flex:1;">💾 حفظ الحالة الطبية</button>
-        <button type="button" class="btn btn-secondary" data-close-dialog="add-med-modal">إلغاء</button>
+        <button type="submit" class="btn btn-primary" style="flex:1;" data-i18n="sup.modal.medSubmit">💾 حفظ الحالة الطبية</button>
+        <button type="button" class="btn btn-secondary" data-close-dialog="add-med-modal" data-i18n="common.cancel">إلغاء</button>
       </div>
     </form>
   </dialog>
 
   <div id="a11y-polite-region" class="sr-only" aria-live="polite" aria-atomic="true"></div>
   <div id="a11y-assertive-region" class="sr-only" aria-live="assertive" aria-atomic="true"></div>
-  <div class="toast" id="toast-msg" aria-hidden="true"></div>
+  <div class="toast" id="toast-msg" popover="manual" aria-hidden="true"></div>
 
   <script type="module" src="/src/ui/supervisor-app.ts"></script>
 </body>

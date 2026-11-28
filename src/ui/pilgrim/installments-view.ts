@@ -1,5 +1,6 @@
 import { Money } from '../../financial/money.js';
 import { GameyaGroup, GameyaType, InstallmentStatus, PaymentMethod } from '../../financial/gameya.js';
+import { PLAN_LABELS_AR, PLAN_LABELS_EN } from '../../domain/shared-domain.js';
 import { buildWhatsAppUrl, escapeHtml, openDialogById } from '../shared.js';
 import { getCurrentLanguage } from '../i18n.js';
 
@@ -17,24 +18,6 @@ export interface PilgrimInstallmentSummary {
 }
 
 const STORAGE_PAY_KEY = 'umrah_pilgrim_installment_v1';
-
-const PLAN_LABELS_AR: Record<GameyaType, string> = {
-  [GameyaType.DEPOSIT_PLUS_MONTHLY]: 'مقدم حجز + أقساط شهرية',
-  [GameyaType.DIRECT_INSTALLMENT]: 'تقسيط شهري متساوٍ',
-  [GameyaType.ROTATING_ROSCA]: 'جمعية دورية بالأدوار',
-  [GameyaType.DEPOSIT_PLUS_FINAL]: 'مقدم + الباقي قبل السفر',
-  [GameyaType.BIWEEKLY_INSTALLMENT]: 'تقسيط كل أسبوعين',
-  [GameyaType.FULL_CASH]: 'سداد نقدي كامل',
-};
-
-const PLAN_LABELS_EN: Record<GameyaType, string> = {
-  [GameyaType.DEPOSIT_PLUS_MONTHLY]: 'Booking Deposit + Monthly',
-  [GameyaType.DIRECT_INSTALLMENT]: 'Equal Monthly Installments',
-  [GameyaType.ROTATING_ROSCA]: 'Rotating ROSCA (Gam’eya)',
-  [GameyaType.DEPOSIT_PLUS_FINAL]: 'Deposit + Balance Before Travel',
-  [GameyaType.BIWEEKLY_INSTALLMENT]: 'Biweekly Installments',
-  [GameyaType.FULL_CASH]: 'Full Cash Settlement',
-};
 
 const DEFAULT_SUMMARY: PilgrimInstallmentSummary = {
   memberName: 'أحمد محمود الشريف',
@@ -210,7 +193,7 @@ export function openMyInstallmentsModal(): void {
                  ? `Assalamu Alaykum, ${personalPlan.memberName} here regarding (${personalPlan.tripTitle}). Inquiring about / confirming payment of ${nextDue.remainingBalance.toDecimal()} EGP.`
                  : `السلام عليكم مشرفنا الفاضل، معكم ${personalPlan.memberName} بخصوص أقساط (${personalPlan.tripTitle}) — الاستفسار أو إرسال تحويل بمبلغ ${nextDue.remainingBalance.toDecimal().toLocaleString('ar-EG')} ج.م.`,
                personalPlan.supervisorPhone
-             )}" target="_blank" rel="noopener" class="btn btn-gold" style="min-height:40px;font-size:0.8rem;text-decoration:none;">
+             )}" target="_blank" rel="noopener" class="btn btn-gold" style="min-height:var(--target-size);font-size:0.82rem;text-decoration:none;">
                📲 ${isEn ? 'Notify Supervisor' : 'إشعار سداد للمشرف'}
              </a>
            </div>`

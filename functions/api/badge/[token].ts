@@ -15,8 +15,9 @@ export async function onRequestGet(context: {
   env: PagesEnv;
 }): Promise<Response> {
   const token = context.params?.token?.trim();
-  if (!token) {
-    return Response.json({ error: 'Missing badge token' }, { status: 400 });
+  // Reject legacy enumerable group/pilgrim IDs, including records left in D1.
+  if (!token || !/^[A-Za-z0-9_-]{22}$/.test(token)) {
+    return Response.json({ error: 'Invalid badge token' }, { status: 400 });
   }
   if (!context.env.DB) {
     return Response.json({ mode: 'local-only', found: false });

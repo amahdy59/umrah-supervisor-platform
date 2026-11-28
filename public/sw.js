@@ -1,9 +1,11 @@
-const CACHE_NAME = 'umrah-companion-v18';
+const CACHE_NAME = 'umrah-companion-v18-__BUILD_REVISION__';
 const PRECACHE_URLS = [
   '/',
-  '/index.html',
-  '/supervisor.html',
+  // Cloudflare canonicalizes *.html with a redirect. Cache the final URLs so
+  // redirected Responses are never returned for service-worker navigations.
+  '/supervisor',
   '/manifest.json',
+  '/theme-init.js',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/icon-maskable-512.png',
@@ -16,75 +18,54 @@ const PRECACHE_URLS = [
   '/audio/talbiyah.mp3',
   '/audio/rukn-yamani.mp3',
   '/audio/safa-marwah.mp3',
-  // Makkah images
-  '/images/makkah/kaaba-door.webp',
-  '/images/makkah/kaaba-courtyard.webp',
-  '/images/makkah/gate-abdulaziz.webp',
-  '/images/makkah/gate-fahd.webp',
-  '/images/makkah/king-abdullah-gate.webp',
-  '/images/makkah/bab-al-umrah.webp',
-  '/images/makkah/gate-main-entrance.webp',
-  '/images/makkah/safa-marwah-masa.webp',
-  '/images/makkah/zamzam-stations.webp',
-  '/images/makkah/jabal-al-nour.webp',
-  '/images/makkah/jabal-thawr.webp',
-  '/images/makkah/jabal-arafat.webp',
-  // Madinah images
-  '/images/madinah/nabawi-bab-salam.webp',
-  '/images/madinah/nabawi-bab-uthman-25.webp',
-  '/images/madinah/nabawi-rawdah.webp',
-  '/images/madinah/nabawi-umbrellas.webp',
-  '/images/madinah/quba-mosque.webp',
-  '/images/madinah/mount-uhud.webp',
-  '/images/madinah/qiblatayn-mosque.webp',
-  '/images/madinah/baqi-cemetery.webp',
-  '/images/brand/sheikh-mostafa-avatar.jpg',
-  '/images/brand/sheikh-kaaba-dua.jpg',
-  '/images/brand/sheikh-nabawi-rawdah.jpg',
+  // Photos are cached on demand; they never block installation of the app shell.
+  /* __VITE_BUILD_ASSETS__ */
 ];
+
+self.addEventListener('message', (event) => {
+  if (event.data?.type !== 'OFFLINE_STATUS' || !event.ports[0]) return;
+  event.waitUntil(caches.open(CACHE_NAME).then(async (cache) => {
+    const matches = await Promise.all(PRECACHE_URLS.map((url) => cache.match(url)));
+    const cached = matches.filter(Boolean).length;
+    event.ports[0].postMessage({ ready: cached === PRECACHE_URLS.length, cached, required: PRECACHE_URLS.length });
+  }));
+});
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) =>
-      Promise.allSettled(PRECACHE_URLS.map((url) => cache.add(url)))
-    )
+    // A failed required download must fail installation, preserving the previous release.
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(
+      PRECACHE_URLS.map((url) => new Request(url, { cache: 'reload' }))
+    ))
   );
-  self.skipWaiting();
+  // Let updates wait for open tabs to close, avoiding mixed HTML/chunk versions.
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
       Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+        keys.filter((key) => key.startsWith('umrah-companion-') && key !== CACHE_NAME).map((key) => caches.delete(key))
       )
     )
   );
-  self.clients.claim();
+  event.waitUntil(self.clients.claim());
 });
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
   const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
 
-  // Navigation requests: network first with offline fallback
+  // Serve each release's HTML with its matching precached bundles. Never cache
+  // navigation URLs containing profile information or bearer badge tokens.
   if (event.request.mode === 'navigate') {
+    const shell = url.pathname === '/supervisor' || url.pathname === '/supervisor.html'
+      ? '/supervisor' : '/';
     event.respondWith(
-      fetch(event.request)
-        .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-          return response;
-        })
-        .catch(async () => {
-          const cached = await caches.match(event.request);
-          if (cached) return cached;
-          if (url.pathname.includes('supervisor')) {
-            return caches.match('/supervisor.html');
-          }
-          return caches.match('/index.html') || caches.match('/');
-        })
+      caches.open(CACHE_NAME).then(async (cache) =>
+        (await cache.match(shell)) || fetch(event.request))
     );
     return;
   }
@@ -100,10 +81,13 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Immutable hashed production bundles (/assets/*) and local images (/images/*): cache-first
+  // Immutable hashed production bundles (/assets/*), fonts, audio, and local images (/images/*): cache-first
   if (
     url.origin === self.location.origin &&
-    (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/images/'))
+    (url.pathname.startsWith('/assets/') ||
+      url.pathname.startsWith('/images/') ||
+      url.pathname.startsWith('/fonts/') ||
+      url.pathname.startsWith('/audio/'))
   ) {
     event.respondWith(
       caches.match(event.request).then((cached) => {

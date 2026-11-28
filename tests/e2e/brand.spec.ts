@@ -5,6 +5,7 @@ test.describe('Sheikh Mostafa Flefel & Abshirou Branding E2E', () => {
   test('renders upgraded spotlight, direct WhatsApp studio, zero-women curated gallery, EN toggle, and WCAG AA', async ({
     page,
   }) => {
+    test.slow(); // Multiple full-page and modal accessibility scans in this flow.
     const pageErrors: string[] = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
 

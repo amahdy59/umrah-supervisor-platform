@@ -58,6 +58,16 @@ function createMockD1() {
     prepare(query: string) {
       const makeRunner = (...values: unknown[]) => ({
         async first<T = Record<string, unknown>>(): Promise<T | null> {
+          if (query.includes('INTO group_workspaces') && query.includes('RETURNING version')) {
+            const existing = workspaces.get(String(values[0]));
+            if (existing && existing.version !== values[6]) return null;
+            const version = (existing?.version || 0) + 1;
+            workspaces.set(String(values[0]), {
+              id: String(values[0]), trip_code: String(values[1]), trip_title: String(values[2]),
+              stage: String(values[3]), payload_json: String(values[4]), updated_at: String(values[5]), version,
+            });
+            return { version } as T;
+          }
           if (query.includes('FROM group_workspaces')) {
             return (workspaces.get(String(values[0])) as unknown as T) || null;
           }
@@ -191,6 +201,7 @@ describe('Cloudflare D1 Auth & Endpoints', () => {
         headers: authHeaders,
         body: JSON.stringify({
           groupId: 'grp-1',
+          expectedVersion: 0,
           workspace: { settings: { tripCode: '#T1', tripTitle: 'Test Trip', status: 'IN_MAKKAH' } },
         }),
       }),
@@ -221,7 +232,7 @@ describe('Cloudflare D1 Auth & Endpoints', () => {
         body: JSON.stringify({
           groupId: 'grp-1',
           pilgrimId: 'p-1',
-          badgeToken: 'grp1-p1',
+          badgeToken: 'XKU6Ow_lukfO9NQY-sFo0A',
           badgeData: { fullName: 'Tariq Hassan', roomNumber: '405' },
         }),
       }),
@@ -229,7 +240,7 @@ describe('Cloudflare D1 Auth & Endpoints', () => {
     });
     expect(writeRes.status).toBe(200);
 
-    const readRes = await badgeReadGet({ params: { token: 'grp1-p1' }, env });
+    const readRes = await badgeReadGet({ params: { token: 'XKU6Ow_lukfO9NQY-sFo0A' }, env });
     expect(readRes.status).toBe(200);
     const readJson = (await readRes.json()) as { found: boolean; badge: { fullName: string } };
     expect(readJson.found).toBe(true);
@@ -288,6 +299,7 @@ describe('Cloudflare D1 Auth & Endpoints', () => {
         headers: authHeaders,
         body: JSON.stringify({
           groupId: 'grp-opt',
+          expectedVersion: 0,
           workspace: {
             settings: { tripCode: '#OPT', tripTitle: 'Locked Trip', status: 'IN_MAKKAH' },
             gameya: [

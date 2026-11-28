@@ -1,0 +1,20 @@
+{
+  "publisher": "Site publisher (automated editorial checks by Codex; owner reviews after deployment)",
+  "policy": {
+    "beforeEveryDeparture": true,
+    "maximumPriceReviewDays": 30,
+    "maximumServiceReviewDays": 30,
+    "maximumReligiousLinkReviewDays": 90,
+    "rule": "A successful HTTP response confirms reachability only. Read the source before renewing a factual verification date. Expired numerical quotes remain hidden until reverified."
+  },
+  "reviews": [
+    { "id": "visitor-prices", "files": ["src/guidance/everyday-essentials.ts"], "reviewedOn": "2026-11-28", "dueOn": "2026-12-27", "owner": "Site publisher", "scope": "SIM and retail price examples, explicit editorial allowances; confirm prices at purchase and before every trip." },
+    { "id": "visitor-services", "files": ["src/guidance/everyday-essentials.ts"], "reviewedOn": "2026-11-28", "dueOn": "2026-12-28", "owner": "Site publisher", "scope": "Help numbers, branch finder links and operational advice. Maps are searches, not field-verified branch pins." },
+    { "id": "religious-sources", "files": ["src/guidance/references.ts", "src/guidance/women-fiqh.ts", "src/guidance/whatsapp-and-fiqh.ts", "src/ui/guidance-en.ts"], "reviewedOn": "2026-11-29", "dueOn": "2027-02-27", "owner": "Site publisher", "scope": "Editorial source matching and direct links; not independent qualified scholarly certification." }
+  ],
+  "humanReview": {
+    "ownerReview": "Deferred until after deployment at the owner's request.",
+    "scholarlyApproval": "Pending qualified human review; automated source verification is recorded separately.",
+    "pilgrimUsabilityTesting": "Pending actual participants; browser and accessibility checks are recorded separately."
+  }
+}

@@ -7,6 +7,7 @@ import { GameyaType, PaymentMethod } from '../../financial/gameya.js';
 export interface PilgrimRecord {
   id: string;
   personId?: string;
+  badgeToken?: string;
   fullName: string;
   gender: Gender;
   passportNumber: string;
@@ -70,6 +71,7 @@ export interface MedicalRecord {
 }
 
 export interface SOSRecord {
+  coordsProvided?: boolean;
   id: string;
   pilgrimName: string;
   phone: string;
@@ -104,6 +106,8 @@ export interface GroupSettings {
 export interface GroupWorkspace {
   id: string;
   version?: number;
+  /** Last server revision acknowledged by this device; local edits never increment it. */
+  cloudVersion?: number;
   updatedAt?: string;
   settings: GroupSettings;
   pilgrims: PilgrimRecord[];

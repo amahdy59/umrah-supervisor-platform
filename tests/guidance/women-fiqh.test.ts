@@ -32,7 +32,8 @@ describe('WomenFiqhCatalog - احكام المرأة في العمرة', () => {
     expect(clothes?.rulingAr).toContain('النقاب (البُرقُع) والقفازان');
 
     const bidahColor = catalog.getItemByTopic(WomenFiqhTopic.WHITE_GREEN_BIDAH);
-    expect(bidahColor?.rulingAr).toContain('تخصيص ثوب أبيض أو أخضر لإحرام المرأة لا أصل له');
+    expect(bidahColor?.rulingAr).toContain('لا يلزم المرأة لون محدد');
+    expect(bidahColor?.references.some((ref) => ref.url?.includes('/5222/'))).toBe(true);
   });
 
   it('should allow Sadl (draping cloth) when men are present without forehead sponges/turbans', () => {
@@ -52,17 +53,18 @@ describe('WomenFiqhCatalog - احكام المرأة في العمرة', () => {
     expect(mAfterTawaf?.rulingAr).toContain('تسعى بين الصفا والمروة وهي حائض وتتم عمرتها');
   });
 
-  it('should instruct Taqseer (fingertip length ~1.5-2cm) and forbid shaving head', () => {
+  it('links trimming guidance to the dedicated fatwa without inventing an exact centimetre requirement', () => {
     const taqseer = catalog.getItemByTopic(WomenFiqhTopic.TAQSEER_HAIR_CUT);
     expect(taqseer?.rulingAr).toContain('الواجب عليها التقصير فقط');
     expect(taqseer?.practicalGuidance).toContain('أنملة الأصبع');
-    expect(taqseer?.practicalGuidance).toContain('في غرفتها بالفندق');
+    expect(taqseer?.practicalGuidance).toContain('مكان خاص');
+    expect(taqseer?.references.some((ref) => ref.url?.includes('/12413/'))).toBe(true);
   });
 
-  it('should enumerate the 8 conditions for Sharia Hijab in Haramain', () => {
+  it('attributes clothing guidance to its published scholarly view', () => {
     const hijab = catalog.getItemByTopic(WomenFiqhTopic.SHARIA_HIJAB_CONDITIONS);
-    expect(hijab?.practicalGuidance).toContain('1. ساتر لجميع البدن');
-    expect(hijab?.practicalGuidance).toContain('8. ليس ثوب شهرة');
+    expect(hijab?.rulingAr).toContain('رأي ابن باز');
+    expect(hijab?.references.some((ref) => ref.url?.includes('/11283/'))).toBe(true);
   });
 
   it('should allow socks and ordinary sewn shoes for women in Ihram', () => {

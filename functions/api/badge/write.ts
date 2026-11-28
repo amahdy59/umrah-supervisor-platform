@@ -4,6 +4,7 @@ import {
   unauthorizedResponse,
   type PagesEnv,
 } from '../../_lib/auth.js';
+import { readJsonObject } from '../../_lib/request.js';
 
 /**
  * POST /api/badge/write
@@ -22,28 +23,23 @@ export async function onRequestPost(context: { request: Request; env: PagesEnv }
     return Response.json({ mode: 'local-only', written: false });
   }
 
-  const contentLength = Number(request.headers.get('content-length') || '0');
-  if (contentLength > MAX_BADGE_BODY_BYTES) {
-    return Response.json({ error: 'Badge payload exceeds 64 KB limit' }, { status: 413 });
-  }
-
-  let body: {
+  const parsed = await readJsonObject<{
     groupId?: string;
     pilgrimId?: string;
     badgeToken?: string;
     badgeData?: Record<string, unknown>;
-  };
-  try {
-    body = (await request.json()) as typeof body;
-  } catch {
-    return Response.json({ error: 'Invalid JSON body' }, { status: 400 });
-  }
+  }>(request, MAX_BADGE_BODY_BYTES);
+  if (parsed.error) return parsed.error;
+  const body = parsed.value;
 
-  const groupId = body.groupId?.trim();
-  const pilgrimId = body.pilgrimId?.trim();
-  const badgeToken = body.badgeToken?.trim();
-  if (!groupId || !pilgrimId || !badgeToken || badgeToken.length > 120) {
+  const groupId = typeof body?.groupId === 'string' ? body.groupId.trim() : '';
+  const pilgrimId = typeof body?.pilgrimId === 'string' ? body.pilgrimId.trim() : '';
+  const badgeToken = typeof body?.badgeToken === 'string' ? body.badgeToken.trim() : '';
+  if (!groupId || !pilgrimId || !badgeToken || !/^[A-Za-z0-9_-]{22}$/.test(badgeToken)) {
     return Response.json({ error: 'Missing or invalid groupId, pilgrimId, or badgeToken' }, { status: 400 });
+  }
+  if (!body.badgeData || typeof body.badgeData !== 'object' || Array.isArray(body.badgeData)) {
+    return Response.json({ error: 'badgeData must be an object' }, { status: 400 });
   }
 
   const payload = JSON.stringify(body.badgeData || {});

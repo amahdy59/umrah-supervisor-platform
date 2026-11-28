@@ -8,6 +8,7 @@ import {
   EmergencySOSDispatcher,
 } from '../operations/trip-logistics.js';
 import { LuggageStatus, BagType } from '../operations/luggage-tracker.js';
+import { updateTabHistory } from './tab-history.js';
 import { ChronicCondition } from '../operations/medical-profile.js';
 import { PeopleDirectory, PersonRecord } from '../operations/people-directory.js';
 import { UmrahGroupRegistry } from '../operations/multi-group-manager.js';
@@ -40,6 +41,7 @@ import {
   copyToClipboard,
   setupDialogs,
   openDialogById,
+  openDialogElement,
   closeDialogById,
   initAccessibleFormValidation,
   getRadioGroupValue,
@@ -51,6 +53,8 @@ import {
   initSeniorMode,
   toggleSeniorMode,
   updateSeniorButtonLabel,
+  initHighContrast,
+  updateContrastButtonLabel,
   initReduceMotion,
   toggleReduceMotion,
   updateMotionButtonLabel,
@@ -58,6 +62,16 @@ import {
   updateNetworkStatusBadge,
   registerServiceWorkerAndNetworkStatus,
 } from './shared.js';
+import {
+  HOTEL_PRESETS,
+  PLAN_LABELS_AR,
+  PLAN_LABELS_EN,
+  PAYMENT_METHOD_LABELS_AR,
+  PAYMENT_METHOD_LABELS_EN,
+  createId,
+  generateOpaqueBadgeToken,
+  buildSharedScheduleSummary,
+} from '../domain/shared-domain.js';
 import { createSyncChannel, idbAppendLedgerAudit, idbGetJson, idbSetJson } from './storage.js';
 import { getCurrentLanguage, initLanguage, t, toggleLanguage } from './i18n.js';
 import { renderReferencePillsHtml } from './references-ui.js';
@@ -66,6 +80,7 @@ import {
   pullGroupWorkspaceFromCloud,
   pushPeopleDirectoryToCloud,
   flushSyncOutbox,
+  discardGroupOutbox,
   getSyncAuthToken,
   setSyncAuthToken,
   writeBadgeToCloud,
@@ -86,39 +101,8 @@ const STORAGE_KEY = 'umrah_supervisor_multi_v3';
 const broadcastManager = new WhatsAppBroadcastManager();
 const roomingEngine = new RoomingEngine();
 
-const PLAN_LABELS: Record<GameyaType, string> = {
-  [GameyaType.ROTATING_ROSCA]: 'جمعية دورية بالأدوار',
-  [GameyaType.DIRECT_INSTALLMENT]: 'تقسيط شهري مباشر',
-  [GameyaType.DEPOSIT_PLUS_MONTHLY]: 'مقدم حجز + أقساط شهرية',
-  [GameyaType.DEPOSIT_PLUS_FINAL]: 'مقدم + سداد الباقي قبل السفر',
-  [GameyaType.BIWEEKLY_INSTALLMENT]: 'تقسيط كل أسبوعين',
-  [GameyaType.FULL_CASH]: 'سداد نقدي كامل',
-};
-
-const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
-  [PaymentMethod.CASH]: 'نقدي (كاش)',
-  [PaymentMethod.INSTAPAY]: 'إنستاباي (InstaPay)',
-  [PaymentMethod.VODAFONE_CASH]: 'محفظة إلكترونية',
-  [PaymentMethod.BANK_TRANSFER]: 'تحويل بنكي',
-  [PaymentMethod.CARD]: 'بطاقة بنكية',
-};
-
-const PLAN_LABELS_EN: Record<GameyaType, string> = {
-  [GameyaType.ROTATING_ROSCA]: 'Rotating ROSCA (Turns)',
-  [GameyaType.DIRECT_INSTALLMENT]: 'Monthly Installments',
-  [GameyaType.DEPOSIT_PLUS_MONTHLY]: 'Deposit + Monthly',
-  [GameyaType.DEPOSIT_PLUS_FINAL]: 'Deposit + Pre-Trip Balance',
-  [GameyaType.BIWEEKLY_INSTALLMENT]: 'Biweekly Installments',
-  [GameyaType.FULL_CASH]: 'Full Cash Settlement',
-};
-
-const PAYMENT_METHOD_LABELS_EN: Record<PaymentMethod, string> = {
-  [PaymentMethod.CASH]: 'Cash',
-  [PaymentMethod.INSTAPAY]: 'InstaPay',
-  [PaymentMethod.VODAFONE_CASH]: 'Mobile Wallet',
-  [PaymentMethod.BANK_TRANSFER]: 'Bank Transfer',
-  [PaymentMethod.CARD]: 'Bank Card',
-};
+const PLAN_LABELS = PLAN_LABELS_AR;
+const PAYMENT_METHOD_LABELS = PAYMENT_METHOD_LABELS_AR;
 
 function getPlanLabel(type: GameyaType): string {
   return getCurrentLanguage() === 'en' ? PLAN_LABELS_EN[type] : PLAN_LABELS[type];
@@ -127,44 +111,6 @@ function getPlanLabel(type: GameyaType): string {
 function getMethodLabel(method: PaymentMethod): string {
   return getCurrentLanguage() === 'en' ? PAYMENT_METHOD_LABELS_EN[method] : PAYMENT_METHOD_LABELS[method];
 }
-
-const HOTEL_PRESETS: Record<
-  string,
-  { nameAr: string; nameEn: string; addressAr: string; phone: string; lat: number; lng: number }
-> = {
-  kiswah: {
-    nameAr: 'فندق أبراج الكسوة',
-    nameEn: 'Al Kiswah Towers Hotel',
-    addressAr: 'التيسير، جرول، مكة المكرمة',
-    phone: '+966125300000',
-    lat: 21.4312,
-    lng: 39.8165,
-  },
-  clock: {
-    nameAr: 'وقف الملك عبد العزيز (أبراج البيت)',
-    nameEn: 'Abraj Al Bait / Clock Tower',
-    addressAr: 'أجياد، أمام بوابة الملك عبد العزيز (1)',
-    phone: '+966125718888',
-    lat: 21.4189,
-    lng: 39.8257,
-  },
-  'jabal-omar': {
-    nameAr: 'فنادق جبل عمر / هيلتون مكة',
-    nameEn: 'Jabal Omar / Hilton Makkah',
-    addressAr: 'شارع إبراهيم الخليل، الشبيكة، مكة المكرمة',
-    phone: '+966125340000',
-    lat: 21.4212,
-    lng: 39.8209,
-  },
-  ghazza: {
-    nameAr: 'فنادق الغزة وريع بخش',
-    nameEn: 'Al Ghazza / Rea Bakhash Hotels',
-    addressAr: 'حي الغزة، الجهة الشمالية الشرقية للحرم',
-    phone: '+966125730000',
-    lat: 21.4285,
-    lng: 39.8295,
-  },
-};
 
 function createInitialState(): MultiGroupRootState {
   const peopleDir = new PeopleDirectory();
@@ -698,6 +644,12 @@ function renderTopMetrics(): void {
   }
 
   set('manifest-count-badge', isEn ? `${boardedP} Boarded / ${remainingP} Pending` : `${boardedP} صعدوا / ${remainingP} متبقين`);
+  set('sup-header-sos-count', String(agg.totalActiveSos));
+  const headerSosBtn = document.getElementById('btn-sup-header-sos');
+  if (headerSosBtn) {
+    headerSosBtn.style.borderColor = agg.totalActiveSos > 0 ? 'var(--danger)' : '';
+    headerSosBtn.style.color = agg.totalActiveSos > 0 ? 'var(--danger)' : '';
+  }
 }
 
 // =========================================================================
@@ -764,7 +716,7 @@ function renderGroupsOverviewBoard(): void {
       if (!src) return;
       const num = rootState.groups.length + 1;
       const newGrp: GroupWorkspace = {
-        id: `grp-${Date.now()}`,
+        id: createId('grp'),
         settings: {
           ...src.settings,
           tripTitle: `${src.settings.tripTitle} (دفعة تالية #${num})`,
@@ -792,11 +744,20 @@ function renderGroupsOverviewBoard(): void {
 // =========================================================================
 // TAB 1: MANIFEST, ROOMING & QR SHARE LINK
 // =========================================================================
-function buildBadgeToken(groupId: string, pilgrimId: string): string {
-  return `${groupId}-${pilgrimId}`.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80);
+function buildBadgeToken(_groupId: string, pilgrimId: string): string {
+  const active = getActiveGroup();
+  const pilgrim = active.pilgrims.find((p) => p.id === pilgrimId);
+  if (pilgrim) {
+    if (!pilgrim.badgeToken || !/^[A-Za-z0-9_-]{22}$/.test(pilgrim.badgeToken)) {
+      pilgrim.badgeToken = generateOpaqueBadgeToken();
+      saveState(false, false);
+    }
+    return pilgrim.badgeToken;
+  }
+  return generateOpaqueBadgeToken();
 }
 
-function buildPilgrimShareUrl(p: PilgrimRecord, badgeToken?: string): string {
+function buildPilgrimShareUrl(p: PilgrimRecord): string {
   const active = getActiveGroup();
   const s = active.settings;
   const base = `${window.location.origin}/`;
@@ -820,9 +781,6 @@ function buildPilgrimShareUrl(p: PilgrimRecord, badgeToken?: string): string {
     stage: s.status,
     meeting: s.meetingPoint,
   });
-  if (badgeToken) {
-    qs.set('token', badgeToken);
-  }
   if (matchGameya) {
     qs.set('payPlan', matchGameya.planType);
     qs.set('payTarget', String(matchGameya.totalTarget));
@@ -831,7 +789,33 @@ function buildPilgrimShareUrl(p: PilgrimRecord, badgeToken?: string): string {
     qs.set('payCount', String(matchGameya.installmentCount));
     qs.set('payStart', matchGameya.startDateIso);
   }
-  return `${base}?${qs.toString()}`;
+  return `${base}#${qs.toString()}`;
+}
+
+async function publishPilgrimShareUrl(p: PilgrimRecord): Promise<string> {
+  const active = getActiveGroup();
+  const badgeToken = buildBadgeToken(active.id, p.id);
+  const offlineUrl = buildPilgrimShareUrl(p);
+  const s = active.settings;
+  const payment = active.gameya.find((g) => g.name.trim() === p.fullName.trim() || (p.phone && g.phone === p.phone));
+  const result = await writeBadgeToCloud({
+    groupId: active.id, pilgrimId: p.id, badgeToken,
+    badgeData: {
+      fullName: p.fullName, passportNumber: p.passportNumber, gender: p.gender,
+      roomNumber: p.roomNumber || '---', busNumber: s.busNumber,
+      hotelKey: s.hotelKey, hotelNameAr: s.hotelNameAr, hotelNameEn: s.hotelNameEn,
+      hotelAddressAr: s.hotelAddressAr, hotelPhone: s.hotelPhone,
+      supervisorName: s.supervisorName, supervisorPhone: s.supervisorPhone,
+      tripTitle: s.tripTitle, tripCode: s.tripCode, tripStage: s.status, meetingPoint: s.meetingPoint,
+      ...(payment ? { installments: {
+        memberName: payment.name, tripTitle: s.tripTitle, planType: payment.planType,
+        totalTarget: payment.totalTarget, totalPaid: payment.totalPaid, downPayment: payment.downPayment,
+        installmentCount: payment.installmentCount, startDateIso: payment.startDateIso,
+        supervisorName: s.supervisorName, supervisorPhone: s.supervisorPhone,
+      } } : {}),
+    },
+  });
+  return result.written ? `${window.location.origin}/?token=${encodeURIComponent(badgeToken)}` : offlineUrl;
 }
 
 function openPilgrimModal(p?: PilgrimRecord): void {
@@ -978,34 +962,10 @@ function renderManifestTable(): void {
   });
 
   tbody.querySelectorAll<HTMLElement>('[data-share-pilgrim]').forEach((btn) => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
       const p = active.pilgrims.find((x) => x.id === btn.dataset.sharePilgrim);
       if (!p) return;
-      const badgeToken = buildBadgeToken(active.id, p.id);
-      const url = buildPilgrimShareUrl(p, badgeToken);
-      const s = active.settings;
-      void writeBadgeToCloud({
-        groupId: active.id,
-        pilgrimId: p.id,
-        badgeToken,
-        badgeData: {
-          fullName: p.fullName,
-          passportNumber: p.passportNumber,
-          roomNumber: p.roomNumber || '---',
-          busNumber: s.busNumber,
-          hotelKey: s.hotelKey,
-          hotelNameAr: s.hotelNameAr,
-          hotelNameEn: s.hotelNameEn,
-          hotelAddressAr: s.hotelAddressAr,
-          hotelPhone: s.hotelPhone,
-          supervisorName: s.supervisorName,
-          supervisorPhone: s.supervisorPhone,
-          tripTitle: s.tripTitle,
-          tripCode: s.tripCode,
-          tripStage: s.status,
-          meetingPoint: s.meetingPoint,
-        },
-      });
+      const url = await publishPilgrimShareUrl(p);
       const qrBox = document.getElementById('share-pilgrim-qr');
       const linkBox = document.getElementById('share-pilgrim-url') as HTMLInputElement | null;
       const titleBox = document.getElementById('share-pilgrim-name');
@@ -1108,11 +1068,11 @@ function renderRoomsBoard(): void {
                 ${
                   occupants.length === 0
                     ? '<div style="font-size:0.84rem;color:var(--text-muted);">الغرفة شاغرة</div>'
-                    : `<ul style="margin-right:1.2rem;font-size:0.86rem;line-height:1.85;">
+                    : `<ul style="margin-inline-start:1.2rem;font-size:0.86rem;line-height:1.85;display:flex;flex-direction:column;gap:0.35rem;">
                         ${occupants
                           .map(
                             (o) =>
-                              `<li>${escapeHtml(o.fullName)} (${o.gender === Gender.MALE ? 'رجل' : 'امرأة'}) <button type="button" data-unassign-room="${escapeHtml(r.id)}" data-unassign-pilgrim="${escapeHtml(o.id)}" style="background:none;border:none;color:var(--danger);cursor:pointer;font-weight:700;">[إخراج]</button></li>`
+                              `<li style="display:flex;align-items:center;justify-content:space-between;gap:0.4rem;flex-wrap:wrap;"><span>${escapeHtml(o.fullName)} (${o.gender === Gender.MALE ? 'رجل' : 'امرأة'})</span> <button type="button" class="btn btn-secondary btn-compact" data-unassign-room="${escapeHtml(r.id)}" data-unassign-pilgrim="${escapeHtml(o.id)}" style="color:var(--danger);">إخراج</button></li>`
                           )
                           .join('')}
                       </ul>`
@@ -1127,30 +1087,55 @@ function renderRoomsBoard(): void {
         const room = active.rooms.find((r) => r.id === btn.dataset.unassignRoom);
         const pid = btn.dataset.unassignPilgrim;
         if (!room || !pid) return;
+        const isEn = getCurrentLanguage() === 'en';
         room.occupantIds = room.occupantIds.filter((x) => x !== pid);
         const p = active.pilgrims.find((x) => x.id === pid);
+        const prevRoomNumber = room.roomNumber;
         if (p) p.roomNumber = '';
         saveState();
         renderAll();
-        showToast('تم إخراج المعتمر من الغرفة');
+        showUndoToast(
+          isEn ? `Unassigned ${p?.fullName || ''} from Room ${prevRoomNumber}` : `تم إخراج ${p?.fullName || 'المعتمر'} من غرفة ${prevRoomNumber}`,
+          isEn ? '↩️ Undo' : '↩️ تراجع',
+          () => {
+            if (!room.occupantIds.includes(pid)) room.occupantIds.push(pid);
+            if (p) p.roomNumber = prevRoomNumber;
+            saveState();
+            renderAll();
+          }
+        );
       });
     });
   }
 }
 
-function handleAssignRoom(): void {
+function handleAssignRoom(e?: Event): void {
+  e?.preventDefault();
   const active = getActiveGroup();
+  const isEn = getCurrentLanguage() === 'en';
+  const errSummary = document.getElementById('assign-room-error-summary');
+  if (errSummary) {
+    errSummary.hidden = true;
+    errSummary.textContent = '';
+  }
+  const showRoomError = (text: string) => {
+    if (errSummary) {
+      errSummary.textContent = text;
+      errSummary.hidden = false;
+    }
+    showToast(text, true);
+  };
   const roomId = (document.getElementById('assign-room-select') as HTMLSelectElement).value;
   const pilgrimId = (document.getElementById('assign-pilgrim-select') as HTMLSelectElement).value;
   const roomRec = active.rooms.find((r) => r.id === roomId);
   const pilgrimRec = active.pilgrims.find((p) => p.id === pilgrimId);
   if (!roomRec || !pilgrimRec) {
-    showToast('يرجى إضافة غرفة ومعتمر أولاً', true);
+    showRoomError(isEn ? 'Please add a room and pilgrim first.' : 'يرجى إضافة غرفة ومعتمر أولاً');
     return;
   }
 
   if (roomRec.occupantIds.includes(pilgrimRec.id)) {
-    showToast('المعتمر مسكّن بالفعل في هذه الغرفة');
+    showToast(isEn ? 'Pilgrim is already assigned to this room.' : 'المعتمر مسكّن بالفعل في هذه الغرفة');
     return;
   }
 
@@ -1194,15 +1179,27 @@ function handleAssignRoom(): void {
     saveState();
     renderAll();
     closeDialogById('assign-room-modal');
-    showToast(`✅ تم تسكين ${pilgrimRec.fullName} في غرفة ${roomRec.roomNumber}`);
+    showToast(
+      isEn
+        ? `✅ Assigned ${pilgrimRec.fullName} to Room ${roomRec.roomNumber}`
+        : `✅ تم تسكين ${pilgrimRec.fullName} في غرفة ${roomRec.roomNumber}`
+    );
   } catch (err) {
     const msg = err instanceof Error ? err.message : '';
     if (msg.includes('Gender separation')) {
-      showToast('⛔ مخالفة تسكين: لا يمكن دمج الرجال والنساء في غرفة غير عائلية!', true);
+      showRoomError(
+        isEn
+          ? '⛔ Gender Separation Policy: Cannot mix men and women in a non-family room!'
+          : '⛔ مخالفة تسكين: لا يمكن دمج الرجال والنساء في غرفة غير عائلية!'
+      );
     } else if (msg.includes('capacity')) {
-      showToast(`⛔ الغرفة ${roomRec.roomNumber} ممتلئة بالكامل (${roomRec.capacity} أسرّة)`, true);
+      showRoomError(
+        isEn
+          ? `⛔ Room ${roomRec.roomNumber} is at full capacity (${roomRec.capacity} beds)`
+          : `⛔ الغرفة ${roomRec.roomNumber} ممتلئة بالكامل (${roomRec.capacity} أسرّة)`
+      );
     } else {
-      showToast(`⚠️ تعذر التسكين: ${msg}`, true);
+      showRoomError(isEn ? `⚠️ Could not assign room: ${msg}` : `⚠️ تعذر التسكين: ${msg}`);
     }
   }
 }
@@ -1480,52 +1477,7 @@ function setCommsSubTab(sub: 'BROADCASTS' | 'WOMEN'): void {
 // TAB 3: ENHANCED INSTALLMENT PLANS & FLEXIBLE PAYMENTS
 // =========================================================================
 function buildScheduleSummaryForMember(m: GameyaRecord, departureDateStr: string) {
-  const group = new GameyaGroup({
-    id: m.id,
-    name: getActiveGroup().settings.tripTitle,
-    type: m.planType,
-    targetAmountPerMember: Money.fromDecimal(m.totalTarget, 'EGP'),
-    downPayment: m.downPayment > 0 ? Money.fromDecimal(m.downPayment, 'EGP') : undefined,
-    durationMonths: Math.max(1, m.installmentCount),
-    startDate: new Date(m.startDateIso || Date.now()),
-    departureDate: departureDateStr ? new Date(departureDateStr) : undefined,
-    currency: 'EGP',
-  });
-  group.registerMember({
-    id: m.id,
-    pilgrimId: m.id,
-    fullName: m.name,
-    phone: m.phone,
-    turnNumber: m.turnMonth,
-    customPlanType: m.planType,
-    downPayment: m.downPayment > 0 ? Money.fromDecimal(m.downPayment, 'EGP') : undefined,
-  });
-  const items = group.generateMemberSchedule(m.id, {
-    planType: m.planType,
-    installmentCount: Math.max(1, m.installmentCount),
-  });
-  if (m.payments.length > 0) {
-    for (const p of m.payments) {
-      if (p.amount > 0) {
-        group.recordFlexiblePayment({
-          memberId: m.id,
-          amount: Money.fromDecimal(p.amount, 'EGP'),
-          method: p.method,
-          supervisorId: 'sup',
-          transactionRef: p.ref,
-        });
-      }
-    }
-  } else if (m.totalPaid > 0) {
-    group.recordFlexiblePayment({
-      memberId: m.id,
-      amount: Money.fromDecimal(Math.min(m.totalPaid, m.totalTarget), 'EGP'),
-      method: PaymentMethod.CASH,
-      supervisorId: 'sup',
-    });
-  }
-  const summary = group.getMemberSummary(m.id);
-  return { group, items, summary };
+  return buildSharedScheduleSummary(m, departureDateStr, getActiveGroup().settings.tripTitle);
 }
 
 function buildReceiptMessage(tripTitle: string, supervisorName: string, m: GameyaRecord, amountPaid?: number): string {
@@ -2186,8 +2138,9 @@ function renderGameyaTable(): void {
       const pct = Math.min(100, Math.round((m.totalPaid / Math.max(1, m.totalTarget)) * 100));
       const nextDueAmount = summary.nextDueItem ? summary.nextDueItem.remainingBalance.toDecimal() : 0;
       const nextDueDateStr = summary.nextDueItem ? summary.nextDueItem.dueDate.toLocaleDateString(loc) : '';
+      const rawItemLabel = (summary.nextDueItem?.labelAr || 'قسط').replace(/^\((.*)\)$/, '$1').trim();
       const nextDueLabel = summary.nextDueItem
-        ? `${nextDueAmount.toLocaleString(loc)} ${curr}${isEn ? '' : ` (${summary.nextDueItem.labelAr || 'قسط'})`}`
+        ? `${nextDueAmount.toLocaleString(loc)} ${curr}${isEn ? '' : ` • ${rawItemLabel}`}`
         : `0 ${curr}`;
 
       const receiptText = buildReceiptMessage(active.settings.tripTitle, active.settings.supervisorName, m);
@@ -2248,15 +2201,15 @@ function renderGameyaTable(): void {
   });
 
   tbody.querySelectorAll<HTMLElement>('[data-copy-installment-link]').forEach((btn) => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
       const m = active.gameya.find((x) => x.id === btn.dataset.copyInstallmentLink);
       if (!m) return;
       const linkedPilgrim = active.pilgrims.find(
         (p) => p.fullName.trim() === m.name.trim() || (m.phone && p.phone === m.phone)
       );
       const url = linkedPilgrim
-        ? buildPilgrimShareUrl(linkedPilgrim, buildBadgeToken(active.id, linkedPilgrim.id))
-        : `${window.location.origin}/?payPlan=${encodeURIComponent(m.planType)}&payTarget=${m.totalTarget}&payPaid=${m.totalPaid}&payDown=${m.downPayment}&payCount=${m.installmentCount}&payStart=${encodeURIComponent(m.startDateIso)}&name=${encodeURIComponent(m.name)}&trip=${encodeURIComponent(active.settings.tripTitle)}&code=${encodeURIComponent(active.settings.tripCode)}`;
+        ? await publishPilgrimShareUrl(linkedPilgrim)
+        : `${window.location.origin}/#payPlan=${encodeURIComponent(m.planType)}&payTarget=${m.totalTarget}&payPaid=${m.totalPaid}&payDown=${m.downPayment}&payCount=${m.installmentCount}&payStart=${encodeURIComponent(m.startDateIso)}&name=${encodeURIComponent(m.name)}&trip=${encodeURIComponent(active.settings.tripTitle)}&code=${encodeURIComponent(active.settings.tripCode)}`;
       void copyToClipboard(
         url,
         isEn ? `🔗 Copied payment portal link for ${m.name}` : `🔗 تم نسخ رابط متابعة الأقساط لـ ${m.name}`
@@ -2373,11 +2326,11 @@ function renderSOSTab(): void {
     <div class="${a.resolved ? 'info-box-neutral' : 'info-box-danger'}" style="margin-bottom:0.75rem;">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.35rem;">
         <strong>🆘 ${escapeHtml(a.pilgrimName)}</strong>
-        <span class="badge ${a.resolved ? 'badge-success' : 'badge-danger'}">${a.resolved ? 'تم الوصول للفوج ✅' : `نشط • يبعد ${(a.distanceMeters / 1000).toFixed(2)} كم`}</span>
+        <span class="badge ${a.resolved ? 'badge-success' : 'badge-danger'}">${a.resolved ? 'تم الوصول للفوج ✅' : a.coordsProvided === false ? (getCurrentLanguage() === 'en' ? 'Active • Location not provided' : 'نشط • الموقع غير محدد') : `نشط • يبعد ${(a.distanceMeters / 1000).toFixed(2)} كم`}</span>
       </div>
       <div style="font-size:0.85rem;margin-bottom:0.45rem;">${escapeHtml(a.notes)} • ${escapeHtml(a.createdAt)}</div>
       <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
-        <a href="https://maps.google.com/?q=${a.latitude},${a.longitude}" target="_blank" rel="noopener" class="btn btn-secondary btn-compact" style="text-decoration:none;">📍 الخريطة</a>
+        ${a.coordsProvided !== false ? `<a href="https://maps.google.com/?q=${a.latitude},${a.longitude}" target="_blank" rel="noopener" class="btn btn-secondary btn-compact" style="text-decoration:none;">📍 الخريطة</a>` : ''}
         ${!a.resolved ? `<button type="button" class="btn btn-primary btn-compact" data-resolve-sos="${escapeHtml(a.id)}">✅ تم العثور عليه</button>` : ''}
       </div>
     </div>
@@ -2669,7 +2622,7 @@ function renderMedicalSection(): void {
 // =========================================================================
 // TAB SWITCHING & CSV EXPORT
 // =========================================================================
-function switchTab(rawTab: string): void {
+function switchTab(rawTab: string, pushHistory: boolean = true): void {
   let tab = rawTab;
   let commsSub: 'BROADCASTS' | 'WOMEN' | null = null;
   if (rawTab === 'women-guide') {
@@ -2684,6 +2637,7 @@ function switchTab(rawTab: string): void {
 
   const tabs = ['manifest', 'people', 'gameya', 'whatsapp', 'sos', 'logistics-health'];
   if (!tabs.includes(tab)) return;
+  updateTabHistory(tab, pushHistory);
   if (commsSub) {
     setCommsSubTab(commsSub);
   }
@@ -2903,20 +2857,23 @@ async function pullActiveGroupFromCloud(): Promise<void> {
     </div>
   `;
   document.body.appendChild(modal);
-  modal.showModal();
+  openDialogElement(modal);
 
   const cleanup = () => {
+    if (modal.open) modal.close();
     if (modal.isConnected) modal.remove();
   };
 
   modal.querySelectorAll('[data-pull-cancel]').forEach((el) => el.addEventListener('click', cleanup));
   modal.addEventListener('cancel', cleanup);
-  modal.querySelector('#btn-pull-confirm-yes')?.addEventListener('click', () => {
+  modal.querySelector('#btn-pull-confirm-yes')?.addEventListener('click', async () => {
+    await discardGroupOutbox(active.id);
     const mergedGroup: GroupWorkspace = {
       ...active,
       ...candidate,
       id: active.id,
       version: typeof res.version === 'number' ? res.version : active.version || 1,
+      cloudVersion: res.version || 0,
       updatedAt: res.updatedAt || new Date().toISOString(),
       settings: { ...active.settings, ...(candidate.settings || {}) },
       pilgrims: Array.isArray(candidate.pilgrims) ? candidate.pilgrims : active.pilgrims,
@@ -2936,10 +2893,10 @@ async function pullActiveGroupFromCloud(): Promise<void> {
 
 async function syncActiveGroupToCloud(notifyUser: boolean): Promise<void> {
   const active = getActiveGroup();
-  const res = await pushGroupWorkspaceToCloud(active.id, active, active.version);
+  const res = await pushGroupWorkspaceToCloud(active.id, active, active.cloudVersion || 0);
   if (res.mode === 'd1') {
     if (typeof res.version === 'number') {
-      active.version = res.version;
+      active.cloudVersion = res.version;
       saveState(false, false);
     }
     await pushPeopleDirectoryToCloud(rootState.people);
@@ -2962,11 +2919,12 @@ async function syncActiveGroupToCloud(notifyUser: boolean): Promise<void> {
   }
 }
 
-window.addEventListener('DOMContentLoaded', () => {
+window.addEventListener('DOMContentLoaded', async () => {
   initThemeSync();
   initLanguage();
   updateThemeButtonLabel();
   initSeniorMode();
+  initHighContrast();
   initReduceMotion();
   setupDialogs();
   initAccessibleFormValidation();
@@ -2975,19 +2933,48 @@ window.addEventListener('DOMContentLoaded', () => {
   registerServiceWorkerAndNetworkStatus();
 
   loadState();
+  await hydrateFromIndexedDb();
   renderAll();
   updateGameyaFormFields();
   enforcePrivacyLockIfConfigured();
   wirePrivacyLockHandlers();
-  void hydrateFromIndexedDb();
+  switchTab(new URLSearchParams(location.search).get('tab') || 'manifest', false);
+  window.addEventListener('popstate', () => switchTab(new URLSearchParams(location.search).get('tab') || 'manifest', false));
 
   window.addEventListener('online', () => {
-    void flushSyncOutbox();
+    void flushSyncOutbox().then((result) => {
+      for (const [groupId, version] of Object.entries(result.syncedVersions || {})) {
+        const group = rootState.groups.find((g) => g.id === groupId);
+        if (group) group.cloudVersion = version;
+      }
+      if (Object.keys(result.syncedVersions || {}).length) saveState(false, false);
+      if (result.mode === 'conflict') {
+        showToast(getCurrentLanguage() === 'en'
+          ? '⚠️ Cloud sync conflict. Export a JSON backup, then pull the latest cloud group before merging your edits.'
+          : '⚠️ تعارض مزامنة: صدّر نسخة JSON ثم اسحب أحدث نسخة من السحابة قبل دمج تعديلاتك.', true);
+      }
+    });
   });
 
   document.querySelectorAll<HTMLButtonElement>('[data-tab-target]').forEach((btn) => {
     btn.addEventListener('click', () => {
       if (btn.dataset.tabTarget) switchTab(btn.dataset.tabTarget);
+    });
+  });
+
+  document.getElementById('btn-sup-header-sos')?.addEventListener('click', () => {
+    switchTab('sos');
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-sup-settings-filter]').forEach((tabBtn) => {
+    tabBtn.addEventListener('click', () => {
+      const targetSec = tabBtn.dataset.supSettingsFilter || 'DISPLAY';
+      document.querySelectorAll<HTMLButtonElement>('[data-sup-settings-filter]').forEach((b) => {
+        b.setAttribute('aria-pressed', String(b === tabBtn));
+      });
+      document.querySelectorAll<HTMLElement>('[data-sup-settings-sec]').forEach((sec) => {
+        sec.hidden = sec.dataset.supSettingsSec !== targetSec;
+      });
     });
   });
 
@@ -3009,6 +2996,7 @@ window.addEventListener('DOMContentLoaded', () => {
       const next = toggleLanguage();
       updateThemeButtonLabel();
       updateSeniorButtonLabel();
+      updateContrastButtonLabel();
       updateMotionButtonLabel();
       updateNetworkStatusBadge();
       renderAll();
@@ -3065,7 +3053,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if (!title) return;
     const preset = HOTEL_PRESETS[hotelKey] || HOTEL_PRESETS.kiswah;
     const newGrp: GroupWorkspace = {
-      id: `grp-${Date.now()}`,
+      id: createId('grp'),
       settings: {
         tripTitle: title,
         tripCode: code,
@@ -3102,6 +3090,10 @@ window.addEventListener('DOMContentLoaded', () => {
   });
 
   // Settings Modal (for active group)
+  document.getElementById('btn-save-sync-token')?.addEventListener('click', () => {
+    setSyncAuthToken((document.getElementById('set-sync-token') as HTMLInputElement).value);
+    showToast(getCurrentLanguage() === 'en' ? '✅ Saved cloud sync token on this device' : '✅ تم حفظ رمز المزامنة على هذا الجهاز');
+  });
   document.querySelectorAll<HTMLElement>('[data-open-settings]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const s = getActiveGroup().settings;
@@ -3212,7 +3204,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const existingPerson = rootState.people.find((x) => x.passportNumber === passportNumber);
     let personId = existingPerson?.id;
     if (!existingPerson) {
-      personId = `per-${Date.now()}`;
+      personId = createId('per');
       rootState.people.push({
         id: personId,
         fullName,
@@ -3232,7 +3224,7 @@ window.addEventListener('DOMContentLoaded', () => {
     }
 
     active.pilgrims.push({
-      id: `p-${Date.now()}`,
+      id: createId('p'),
       personId,
       fullName,
       gender,
@@ -3241,6 +3233,7 @@ window.addEventListener('DOMContentLoaded', () => {
       roomNumber: '',
       boarded: false,
       nusukReady,
+      badgeToken: generateOpaqueBadgeToken(),
     });
     saveState();
     renderAll();
@@ -3281,6 +3274,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const passportExpiryDate = (document.getElementById('crm-expiry') as HTMLInputElement).value;
     const phone = (document.getElementById('crm-phone') as HTMLInputElement).value.trim();
     const gender = getRadioGroupValue(form, 'crmGender', Gender.MALE) as Gender;
+    const ecName = (document.getElementById('crm-ec-name') as HTMLInputElement | null)?.value.trim() || '';
     const ecPhone = (document.getElementById('crm-ec-phone') as HTMLInputElement).value.trim();
     const wheelchair = (document.getElementById('crm-wheelchair') as HTMLInputElement).checked;
     const insulin = (document.getElementById('crm-insulin') as HTMLInputElement).checked;
@@ -3289,20 +3283,22 @@ window.addEventListener('DOMContentLoaded', () => {
 
     const dir = buildPeopleDirectoryFromState();
     const tripStart = new Date(active.settings.startDate || Date.now());
-    const savedId = editId || `per-${Date.now()}`;
+    const existing = editId ? rootState.people.find((x) => x.id === editId) : undefined;
+    const savedId = editId || createId('per');
     const record: PersonRecord = {
       id: savedId,
       fullName,
       gender,
+      nationalId: existing?.nationalId,
       passportNumber,
       passportExpiryDate: passportExpiryDate || undefined,
       phone,
-      emergencyContactName: 'مرافق / طوارئ',
-      emergencyContactPhone: ecPhone || phone,
-      conditions: [ChronicCondition.NONE],
+      emergencyContactName: ecName || existing?.emergencyContactName || 'مرافق / طوارئ',
+      emergencyContactPhone: ecPhone || existing?.emergencyContactPhone || phone,
+      conditions: existing?.conditions && existing.conditions.length > 0 ? existing.conditions : [ChronicCondition.NONE],
       requiresWheelchair: wheelchair,
       requiresInsulinRefrigeration: insulin,
-      pastTrips: editId ? rootState.people.find((x) => x.id === editId)?.pastTrips || [] : [],
+      pastTrips: existing?.pastTrips || [],
       notes: notes || undefined,
       updatedAt: new Date().toISOString(),
     };
@@ -3353,10 +3349,19 @@ window.addEventListener('DOMContentLoaded', () => {
     e.preventDefault();
     const form = e.target as HTMLFormElement;
     const active = getActiveGroup();
-    const num = (document.getElementById('new-room-num') as HTMLInputElement).value.trim();
+    const isEn = getCurrentLanguage() === 'en';
+    const numInput = document.getElementById('new-room-num') as HTMLInputElement;
+    const num = numInput.value.trim();
     const type = getRadioGroupValue(form, 'newRoomType', RoomType.QUAD) as RoomType;
     const isFamily = (document.getElementById('new-room-family') as HTMLInputElement).checked;
     if (!num) return;
+    if (active.rooms.some((r) => r.roomNumber.trim().toLowerCase() === num.toLowerCase())) {
+      numInput.setAttribute('aria-invalid', 'true');
+      numInput.focus();
+      showToast(isEn ? `⚠️ Room ${num} already exists in this group` : `⚠️ الغرفة رقم ${num} مسجلة بالفعل في هذا الفوج`, true);
+      return;
+    }
+    numInput.setAttribute('aria-invalid', 'false');
     const capMap: Record<RoomType, number> = {
       [RoomType.DOUBLE]: 2,
       [RoomType.TRIPLE]: 3,
@@ -3364,7 +3369,7 @@ window.addEventListener('DOMContentLoaded', () => {
       [RoomType.SUITE]: 4,
     };
     active.rooms.push({
-      id: `r-${Date.now()}`,
+      id: createId('r'),
       roomNumber: num,
       type,
       capacity: capMap[type],
@@ -3375,9 +3380,13 @@ window.addEventListener('DOMContentLoaded', () => {
     renderRoomsBoard();
     (e.target as HTMLFormElement).reset();
     closeDialogById('add-room-modal');
-    showToast(`✅ تمت إضافة غرفة ${num}`);
+    showToast(isEn ? `✅ Added Room ${num}` : `✅ تمت إضافة غرفة ${num}`);
   });
-  document.getElementById('btn-assign-room')?.addEventListener('click', handleAssignRoom);
+  document.getElementById('assign-room-form')?.addEventListener('submit', handleAssignRoom);
+  document.getElementById('btn-assign-room')?.addEventListener('click', (e) => {
+    const form = document.getElementById('assign-room-form') as HTMLFormElement | null;
+    if (!form) handleAssignRoom(e);
+  });
 
   // Gam'eya Enhanced Plan Form + Progressive Disclosure + Live Calculator + Filter + Payment Modal
   document.getElementById('new-gam-plan')?.addEventListener('change', updateGameyaFormFields);
@@ -3460,7 +3469,7 @@ window.addEventListener('DOMContentLoaded', () => {
       initialPaid > 0
         ? [
             {
-              id: `pay-${Date.now()}`,
+              id: createId('pay'),
               amount: initialPaid,
               method: PaymentMethod.CASH,
               ref: 'ENROLL-DEP',
@@ -3470,7 +3479,7 @@ window.addEventListener('DOMContentLoaded', () => {
         : [];
 
     active.gameya.push({
-      id: `g-${Date.now()}`,
+      id: createId('g'),
       name,
       phone,
       planType,
@@ -3535,7 +3544,7 @@ window.addEventListener('DOMContentLoaded', () => {
     });
     const nextSummary = group.getMemberSummary(m.id);
     m.totalPaid = nextSummary.totalPaid.toDecimal();
-    const paymentId = `pay-${Date.now()}`;
+    const paymentId = createId('pay');
     m.payments.push({
       id: paymentId,
       amount: effectiveAmount,
@@ -3579,7 +3588,7 @@ window.addEventListener('DOMContentLoaded', () => {
           <button type="button" class="btn btn-secondary btn-compact" id="btn-copy-last-receipt">${
             isEn ? '📋 Copy Receipt' : '📋 نسخ الإيصال'
           }</button>
-          <button type="button" class="dialog-close-btn" id="btn-dismiss-last-receipt" aria-label="${isEn ? 'Dismiss' : 'إخفاء'}" style="width:28px;height:28px;font-size:1rem;">&times;</button>
+          <button type="button" class="dialog-close-btn" id="btn-dismiss-last-receipt" aria-label="${isEn ? 'Dismiss' : 'إخفاء'}">&times;</button>
         </div>
       `;
       banner.querySelector('#btn-copy-last-receipt')?.addEventListener('click', () => {
@@ -3619,25 +3628,31 @@ window.addEventListener('DOMContentLoaded', () => {
     const coordsInput = document.getElementById('sos-coords') as HTMLInputElement;
     const coordsRaw = coordsInput.value.trim();
     const notes = (document.getElementById('sos-notes') as HTMLInputElement).value.trim() || 'بلاغ تائه';
-    const [latStr, lngStr] = coordsRaw.split(',').map((s) => s.trim());
-    const parsedLat = Number(latStr);
-    const parsedLng = Number(lngStr);
-    if (
-      !Number.isFinite(parsedLat) ||
-      !Number.isFinite(parsedLng) ||
-      parsedLat < -90 ||
-      parsedLat > 90 ||
-      parsedLng < -180 ||
-      parsedLng > 180
-    ) {
-      coordsInput.setAttribute('aria-invalid', 'true');
-      coordsInput.focus();
-      showToast('⚠️ يرجى إدخال إحداثيات صحيحة بصيغة: lat, lng', true);
-      return;
+    let lat = active.settings.hotelLat;
+    let lng = active.settings.hotelLng;
+    if (coordsRaw.length > 0) {
+      const [latStr, lngStr] = coordsRaw.split(',').map((s) => s.trim());
+      const parsedLat = Number(latStr);
+      const parsedLng = Number(lngStr);
+      if (
+        !latStr ||
+        !lngStr ||
+        !Number.isFinite(parsedLat) ||
+        !Number.isFinite(parsedLng) ||
+        parsedLat < -90 ||
+        parsedLat > 90 ||
+        parsedLng < -180 ||
+        parsedLng > 180
+      ) {
+        coordsInput.setAttribute('aria-invalid', 'true');
+        coordsInput.focus();
+        showToast('⚠️ يرجى إدخال إحداثيات صحيحة بصيغة: lat, lng أو ترك الحقل فارغاً', true);
+        return;
+      }
+      lat = parsedLat;
+      lng = parsedLng;
     }
     coordsInput.setAttribute('aria-invalid', 'false');
-    const lat = parsedLat;
-    const lng = parsedLng;
 
     const dispatcher = new EmergencySOSDispatcher(
       new Hotel({
@@ -3653,7 +3668,7 @@ window.addEventListener('DOMContentLoaded', () => {
       })
     );
     const alert = dispatcher.createSOSAlert({
-      pilgrimId: `sos-${Date.now()}`,
+      pilgrimId: createId('sos'),
       pilgrimName: name || 'معتمر بالفوج',
       latitude: lat,
       longitude: lng,
@@ -3668,6 +3683,7 @@ window.addEventListener('DOMContentLoaded', () => {
       latitude: lat,
       longitude: lng,
       distanceMeters: alert.distanceToHotelMeters,
+      coordsProvided: coordsRaw.length > 0,
       notes,
       resolved: false,
       createdAt: new Date().toLocaleTimeString('ar-SA', { timeZone: 'Asia/Riyadh' }),
@@ -3676,7 +3692,7 @@ window.addEventListener('DOMContentLoaded', () => {
     renderAll();
     (e.target as HTMLFormElement).reset();
     closeDialogById('add-sos-modal');
-    showToast(`🚨 تم تسجيل بلاغ ${alert.pilgrimName} وحساب المسافة للفندق`, true);
+    showToast(getCurrentLanguage() === 'en' ? `🚨 Saved SOS: ${alert.pilgrimName}` : `🚨 تم تسجيل بلاغ ${alert.pilgrimName}`, true);
   });
 
   // Women WhatsApp Copy & Send
@@ -3698,7 +3714,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if (!name || !room) return;
     const count = active.luggage.filter((b) => b.roomNumber === room).length + 1;
     active.luggage.push({
-      id: `l-${Date.now()}`,
+      id: createId('l'),
       tagCode: `BAG-${room}-${String(count).padStart(2, '0')}`,
       pilgrimName: name,
       roomNumber: room,
@@ -3727,7 +3743,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if (!name) return;
 
     active.medical.push({
-      id: `m-${Date.now()}`,
+      id: createId('m'),
       pilgrimName: name,
       roomNumber: room || '---',
       conditions: [ChronicCondition.NONE],
@@ -3792,7 +3808,7 @@ window.addEventListener('DOMContentLoaded', () => {
         showToast('🔄 تمت استعادة البيانات الافتراضية لكافة الأفواج');
       });
     }
-    if (!resetConfirmDialog.open) resetConfirmDialog.showModal();
+    if (!resetConfirmDialog.open) openDialogElement(resetConfirmDialog);
   };
 
   document.querySelectorAll<HTMLElement>('[data-reset-demo]').forEach((btn) => {

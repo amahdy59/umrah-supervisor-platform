@@ -3,6 +3,7 @@ import { HaramainBestPracticesCatalog } from '../../guidance/rituals-and-best-pr
 import { HaramGatesGuide } from '../../guidance/haram-gates-guide.js';
 import { HaramainAtlasCatalog } from '../../guidance/haramain-gates-and-services.js';
 import { MIQAT_ROUTE_GUIDES } from '../../guidance/official-resources.js';
+import { matchesAtlasSearch, normalizeAtlasSearch } from '../../guidance/atlas-search.js';
 import { escapeHtml, showToast } from '../shared.js';
 import { getCurrentLanguage } from '../i18n.js';
 import { renderReferencePillsHtml } from '../references-ui.js';
@@ -30,7 +31,7 @@ export interface CompassHotelTarget {
   city?: 'MAKKAH' | 'MADINAH';
 }
 
-export function renderZiyaratAndFieldGuides(): void {
+export function renderZiyaratAndFieldGuides(searchQuery: string = ''): void {
   const isEn = getCurrentLanguage() === 'en';
   const madinahContainer = document.getElementById('ziyarat-madinah-grid');
   const makkahContainer = document.getElementById('ziyarat-makkah-grid');
@@ -77,15 +78,18 @@ export function renderZiyaratAndFieldGuides(): void {
   };
 
   if (madinahContainer) {
-    madinahContainer.innerHTML = ziyaratCatalog.getSitesByCity(ZiyaratCity.MADINAH).map(renderCard).join('');
+    madinahContainer.innerHTML = ziyaratCatalog.getSitesByCity(ZiyaratCity.MADINAH)
+      .filter((site) => matchesAtlasSearch(searchQuery, site, ZIYARAT_SITES_EN[site.id])).map(renderCard).join('');
   }
   if (makkahContainer) {
-    makkahContainer.innerHTML = ziyaratCatalog.getSitesByCity(ZiyaratCity.MAKKAH).map(renderCard).join('');
+    makkahContainer.innerHTML = ziyaratCatalog.getSitesByCity(ZiyaratCity.MAKKAH)
+      .filter((site) => matchesAtlasSearch(searchQuery, site, ZIYARAT_SITES_EN[site.id])).map(renderCard).join('');
   }
 
   const miqatContainer = document.getElementById('miqat-routes-grid');
   if (miqatContainer) {
-    miqatContainer.innerHTML = MIQAT_ROUTE_GUIDES.map((m) => {
+    miqatContainer.innerHTML = MIQAT_ROUTE_GUIDES
+      .filter((route) => matchesAtlasSearch(searchQuery, route, MIQAT_ROUTES_EN[route.id])).map((m) => {
       const en = MIQAT_ROUTES_EN[m.id];
       return `
       <div class="info-box-neutral">
@@ -102,6 +106,7 @@ export function renderZiyaratAndFieldGuides(): void {
   if (fieldContainer) {
     fieldContainer.innerHTML = haramainCatalog
       .getAllGuides()
+      .filter((guide) => matchesAtlasSearch(searchQuery, guide, FIELD_GUIDES_EN[guide.id]))
       .map((g) => {
         const en = FIELD_GUIDES_EN[g.id];
         return `
@@ -118,16 +123,18 @@ export function renderZiyaratAndFieldGuides(): void {
   }
 }
 
-export function renderHaramAtlasSection(filter: string = 'ALL'): void {
+export function renderHaramAtlasSection(filter: string = 'ALL', searchQuery: string = ''): void {
   const isEn = getCurrentLanguage() === 'en';
+  const q = normalizeAtlasSearch(searchQuery);
+  renderZiyaratAndFieldGuides(q);
   const cardsContainer = document.getElementById('haram-atlas-cards');
   const benefitsContainer = document.getElementById('haram-benefits-grid');
   const ziyaratWrap = document.getElementById('atlas-ziyarat-wrap');
   const servicesWrap = document.getElementById('atlas-services-wrap');
 
-  const showAtlasCards = filter === 'ALL' || filter === 'KAABA_CORE' || filter === 'MAKKAH_GATE' || filter === 'MADINAH_ALL';
-  const showZiyarat = filter === 'ALL' || filter === 'ZIYARAT';
-  const showServices = filter === 'ALL' || filter === 'SERVICES';
+  const showAtlasCards = Boolean(q) || filter === 'ALL' || filter === 'KAABA_CORE' || filter === 'MAKKAH_GATE' || filter === 'MADINAH_ALL';
+  const showZiyarat = Boolean(q) || filter === 'ALL' || filter === 'ZIYARAT';
+  const showServices = Boolean(q) || filter === 'ALL' || filter === 'SERVICES';
 
   if (ziyaratWrap) ziyaratWrap.hidden = !showZiyarat;
   if (servicesWrap) servicesWrap.hidden = !showServices;
@@ -137,11 +144,15 @@ export function renderHaramAtlasSection(filter: string = 'ALL'): void {
     if (showAtlasCards) {
       const all = haramainAtlas.getAllLandmarksAndGates();
       const filtered = all.filter((item) => {
-        if (filter === 'ALL') return true;
-        if (filter === 'KAABA_CORE') return item.category === 'KAABA_CORE' || item.category === 'MAKKAH_FACILITY';
-        if (filter === 'MAKKAH_GATE') return item.category === 'MAKKAH_GATE';
-        if (filter === 'MADINAH_ALL') return item.city === 'MADINAH';
-        return true;
+        if (!q) {
+          if (filter === 'KAABA_CORE') return item.category === 'KAABA_CORE' || item.category === 'MAKKAH_FACILITY';
+          if (filter === 'MAKKAH_GATE') return item.category === 'MAKKAH_GATE';
+          if (filter === 'MADINAH_ALL') return item.city === 'MADINAH';
+          return true;
+        }
+        const en = HARAM_ATLAS_EN[item.id];
+        return matchesAtlasSearch(q, item.nameAr, item.nameEn, item.gateNumber, item.summaryAr,
+          en?.summaryEn, item.areaOrLandmarkAr, en?.areaEn, item.benefitsAndServicesAr);
       });
 
       cardsContainer.innerHTML = filtered
@@ -203,6 +214,7 @@ export function renderHaramAtlasSection(filter: string = 'ALL'): void {
   if (benefitsContainer && showServices) {
     benefitsContainer.innerHTML = haramainAtlas
       .getAllBenefits()
+      .filter((benefit) => matchesAtlasSearch(q, benefit, HARAM_BENEFITS_EN[benefit.id]))
       .map((b) => {
         const en = HARAM_BENEFITS_EN[b.id];
         const title = isEn && en ? en.titleEn : b.titleAr;
@@ -227,6 +239,32 @@ export function renderHaramAtlasSection(filter: string = 'ALL'): void {
     `;
       })
       .join('');
+  }
+
+  const sectionCount = (id: string): number => document.getElementById(id)?.children.length || 0;
+  const ziyaratCount = ['ziyarat-madinah-grid', 'ziyarat-makkah-grid', 'miqat-routes-grid'].reduce((sum, id) => sum + sectionCount(id), 0);
+  const serviceCount = sectionCount('haram-benefits-grid') + sectionCount('haramain-field-guides');
+  if (ziyaratWrap) ziyaratWrap.hidden = !showZiyarat || ziyaratCount === 0;
+  if (servicesWrap) servicesWrap.hidden = !showServices || serviceCount === 0;
+  for (const id of ['ziyarat-madinah-grid', 'ziyarat-makkah-grid']) {
+    const grid = document.getElementById(id);
+    if (grid) {
+      grid.hidden = grid.children.length === 0;
+      if (grid.previousElementSibling instanceof HTMLElement) grid.previousElementSibling.hidden = grid.hidden;
+    }
+  }
+  for (const id of ['miqat-routes-grid', 'haram-benefits-grid', 'haramain-field-guides']) {
+    const grid = document.getElementById(id);
+    const card = grid?.closest<HTMLElement>('.card');
+    if (card && grid) card.hidden = grid.children.length === 0;
+  }
+  const status = document.getElementById('atlas-search-status');
+  if (status) {
+    const total = (showAtlasCards ? sectionCount('haram-atlas-cards') : 0) + (showZiyarat ? ziyaratCount : 0) + (showServices ? serviceCount : 0);
+    status.hidden = !q;
+    status.textContent = total
+      ? (isEn ? `${total} matching results` : `${total} نتيجة مطابقة`)
+      : (isEn ? 'No results. Try another gate number, landmark or service.' : 'لا توجد نتائج. جرّب رقم بوابة أو اسم معلم أو خدمة أخرى.');
   }
 }
 

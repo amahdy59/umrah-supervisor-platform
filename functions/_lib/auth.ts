@@ -1,4 +1,5 @@
 export interface D1PreparedStatement {
+  all<T = Record<string, unknown>>(): Promise<{ results: T[] }>;
   bind(...values: unknown[]): {
     first<T = Record<string, unknown>>(): Promise<T | null>;
     all<T = Record<string, unknown>>(): Promise<{ results: T[] }>;
@@ -14,6 +15,8 @@ export interface PagesEnv {
   DB?: D1Like;
   /** Set in Cloudflare Pages dashboard environment variables — never commit a secret value. */
   SYNC_SECRET?: string;
+  /** Explicit opt-in flag for local unauthenticated dev when D1 is bound without SYNC_SECRET. */
+  ALLOW_INSECURE_LOCAL_DEV?: string;
 }
 
 export const MAX_SYNC_BODY_BYTES = 512 * 1024;
@@ -33,11 +36,22 @@ function constantTimeEqual(a: string, b: string): boolean {
 
 /**
  * Verifies Authorization: Bearer <token> against env.SYNC_SECRET using constant-time comparison.
- * When SYNC_SECRET is unset (local development), requests are permitted so local tests work cleanly.
+ * Fails closed when a D1 database is bound unless SYNC_SECRET is matched (or explicit local dev flag on localhost).
  */
 export function isAuthorized(request: Request, env: PagesEnv): boolean {
   const secret = env.SYNC_SECRET?.trim();
-  if (!secret) return true;
+  if (!secret) {
+    if (!env.DB) return true;
+    try {
+      const host = new URL(request.url).hostname;
+      if ((host === 'localhost' || host === '127.0.0.1') && env.ALLOW_INSECURE_LOCAL_DEV === '1') {
+        return true;
+      }
+    } catch {
+      // fall through to fail-closed
+    }
+    return false;
+  }
   const auth = request.headers.get('Authorization') || '';
   if (!auth.startsWith('Bearer ')) return false;
   const token = auth.slice(7).trim();

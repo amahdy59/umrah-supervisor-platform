@@ -4,6 +4,7 @@ import {
   unauthorizedResponse,
   type PagesEnv,
 } from '../_lib/auth.js';
+import { readJsonObject } from '../_lib/request.js';
 
 /** GET /api/sos?tripCode=&resolved=0
  *  Returns open or resolved SOS alerts for the authenticated supervisor dashboard. */
@@ -48,28 +49,22 @@ export async function onRequestPost(context: { request: Request; env: PagesEnv }
     return Response.json({ mode: 'local-only', stored: false });
   }
 
-  const contentLength = Number(context.request.headers.get('content-length') || '0');
-  if (contentLength > MAX_SOS_BODY_BYTES) {
-    return Response.json({ error: 'Payload exceeds 16 KB limit' }, { status: 413 });
-  }
-
-  let body: {
+  const parsed = await readJsonObject<{
     tripCode?: string;
     pilgrimName?: string;
     latitude?: number;
     longitude?: number;
     notes?: string;
-  };
-  try {
-    body = (await context.request.json()) as typeof body;
-  } catch {
-    return Response.json({ error: 'Invalid JSON body' }, { status: 400 });
-  }
+  }>(context.request, MAX_SOS_BODY_BYTES);
+  if (parsed.error) return parsed.error;
+  const body = parsed.value;
 
-  const rawLat = Number(body.latitude);
-  const rawLng = Number(body.longitude);
-  const latitude = Number.isFinite(rawLat) && rawLat >= -90 && rawLat <= 90 ? rawLat : 21.4225;
-  const longitude = Number.isFinite(rawLng) && rawLng >= -180 && rawLng <= 180 ? rawLng : 39.8262;
+  const latitude = body?.latitude;
+  const longitude = body?.longitude;
+  if (typeof latitude !== 'number' || !Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
+      typeof longitude !== 'number' || !Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+    return Response.json({ error: 'Valid numeric latitude and longitude are required' }, { status: 400 });
+  }
 
   const id =
     typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `sos-${Date.now()}`;
@@ -104,14 +99,11 @@ export async function onRequestPatch(context: { request: Request; env: PagesEnv 
     return Response.json({ mode: 'local-only', updated: false });
   }
 
-  let body: { id?: string; resolved?: boolean };
-  try {
-    body = (await request.json()) as typeof body;
-  } catch {
-    return Response.json({ error: 'Invalid JSON body' }, { status: 400 });
-  }
+  const parsed = await readJsonObject<{ id?: string; resolved?: boolean }>(request, MAX_SOS_BODY_BYTES);
+  if (parsed.error) return parsed.error;
+  const body = parsed.value;
 
-  const id = body.id?.trim();
+  const id = typeof body?.id === 'string' ? body.id.trim() : '';
   if (!id || id.length > 120) {
     return Response.json({ error: 'Missing or invalid id' }, { status: 400 });
   }

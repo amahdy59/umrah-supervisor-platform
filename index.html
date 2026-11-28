@@ -4,14 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
-  <script>
-    try {
-      const savedScheme = localStorage.getItem('umrah_color_scheme');
-      if (savedScheme === 'dark' || savedScheme === 'light') {
-        document.querySelector('meta[name="color-scheme"]').content = savedScheme;
-      }
-    } catch (e) {}
-  </script>
+  <script src="/theme-init.js"></script>
   <title>أبشروا | رفيق المعتمر — الشيخ مصطفى فليفل</title>
   <link rel="manifest" href="/manifest.json">
   <link rel="icon" type="image/png" href="/icons/icon-192.png">
@@ -47,7 +40,7 @@
       background: linear-gradient(135deg, #022c22 0%, #064e3b 60%, #065f46 100%);
       color: #ffffff;
       border-radius: var(--radius);
-      padding: 1.2rem 1.4rem 1rem;
+      padding: 0.85rem 1.15rem 0.75rem;
       box-shadow: var(--shadow);
       position: relative;
       overflow: hidden;
@@ -62,11 +55,11 @@
     .prayer-hero-top-row {
       display: flex;
       justify-content: space-between;
-      align-items: flex-start;
+      align-items: center;
       flex-wrap: wrap;
-      gap: 0.6rem;
-      margin-bottom: 0.9rem;
-      padding-bottom: 0.75rem;
+      gap: 0.5rem;
+      margin-bottom: 0.55rem;
+      padding-bottom: 0.45rem;
       border-bottom: 1px solid rgba(255,255,255,0.14);
     }
     .prayer-hero-date-block { display: flex; flex-direction: column; gap: 0.15rem; }
@@ -342,7 +335,7 @@
       padding: 1.05rem;
       margin: 0.9rem 0;
       border-inline-start: 4px solid var(--primary);
-      text-align: right;
+      text-align: start;
     }
     .dua-arabic { font-size: 1.18rem; font-weight: 700; line-height: 2; margin-bottom: 0.4rem; }
 
@@ -426,8 +419,8 @@
         </button>
         <a href="https://wa.me/201040414659" target="_blank" rel="noopener noreferrer" id="header-wa-sheikh-btn" class="header-chip-btn desktop-only-tools" style="background:#166534;border-color:rgba(134,239,172,0.7);" data-i18n="tools.whatsappSheikh">💬 واتساب الشيخ</a>
         <div class="header-utility-group" role="group" aria-label="الإعدادات وسهولة الوصول">
-          <button type="button" id="btn-open-accessibility" class="header-chip-btn header-chip-utility" aria-haspopup="dialog" aria-controls="accessibility-modal" data-i18n="tools.a11yBtn">♿ الوصول</button>
-          <button type="button" id="btn-open-settings" class="header-chip-btn header-chip-utility" aria-haspopup="dialog" aria-controls="settings-modal" data-i18n="tools.settingsBtn">⚙️ الإعدادات</button>
+          <button type="button" id="btn-open-accessibility" class="header-chip-btn header-chip-utility" aria-haspopup="dialog" aria-controls="accessibility-modal"><span aria-hidden="true">♿</span><span class="header-utility-label" data-i18n="tools.a11yBtn">الوصول</span></button>
+          <button type="button" id="btn-open-settings" class="header-chip-btn header-chip-utility" aria-haspopup="dialog" aria-controls="settings-modal"><span aria-hidden="true">⚙️</span><span class="header-utility-label" data-i18n="tools.settingsBtn">الإعدادات</span></button>
         </div>
       </div>
     </div>
@@ -467,7 +460,7 @@
         </div>
       </div>
 
-      <details id="prayer-cards-disclosure" class="prayer-cards-disclosure" open>
+      <details id="prayer-cards-disclosure" class="prayer-cards-disclosure">
         <summary data-i18n="prayer.scheduleToggle">📅 جدول المواقيت الـ 6 لليوم</summary>
         <div class="prayer-cards-grid" id="prayer-cards-grid" role="list" aria-label="مواقيت الصلوات والشروق">
           <div class="prayer-card" role="listitem" data-prayer="fajr"   data-name-ar="الفجر"   data-icon="🌅"><div class="prayer-card-icon" aria-hidden="true">🌅</div><div class="prayer-card-name">الفجر</div>  <div class="prayer-card-time" dir="ltr">--:--</div><div class="prayer-card-badge">--</div><div class="prayer-card-progress-wrap" aria-hidden="true"><div class="prayer-card-progress-bar"></div></div></div>
@@ -485,7 +478,22 @@
 
     <!-- TAB 1: MY UMRAH (RITUALS, STAGE HUB, QUICK SITUATIONS & BADGE) -->
     <section id="tab-rituals" class="tab-view active">
-      <div id="stage-priority-card" class="card" style="margin-bottom:1.1rem;border-inline-start:5px solid var(--primary);"></div>
+      <div id="learning-path"></div>
+      <div id="stage-priority-card" class="card" style="margin-bottom:0.9rem;border-inline-start:5px solid var(--primary);"></div>
+
+      <section class="card journey-stepper-card" aria-labelledby="journey-stepper-heading">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+          <h2 id="journey-stepper-heading" style="font-size:0.9rem;font-weight:800;color:var(--primary-ink);margin:0;" data-i18n="stepper.title">🧭 مسار إتمام مناسك العمرة (5 خطوات)</h2>
+          <span id="journey-stepper-pct" class="badge badge-primary">0 / 5</span>
+        </div>
+        <div id="journey-stepper-grid" class="journey-stepper-grid" role="group" aria-labelledby="journey-stepper-heading">
+          <button type="button" class="journey-step-btn" data-journey-step="ihram" aria-pressed="false"><span data-i18n="stepper.s1">1. الإحرام والميقات</span><span aria-hidden="true">⬜</span></button>
+          <button type="button" class="journey-step-btn" data-journey-step="tawaf" aria-pressed="false"><span data-i18n="stepper.s2">2. الطواف (7 أشواط)</span><span aria-hidden="true">⬜</span></button>
+          <button type="button" class="journey-step-btn" data-journey-step="maqam" aria-pressed="false"><span data-i18n="stepper.s3">3. ركعتا المقام وزمزم</span><span aria-hidden="true">⬜</span></button>
+          <button type="button" class="journey-step-btn" data-journey-step="sai" aria-pressed="false"><span data-i18n="stepper.s4">4. السعي (7 أشواط)</span><span aria-hidden="true">⬜</span></button>
+          <button type="button" class="journey-step-btn" data-journey-step="tahallul" aria-pressed="false"><span data-i18n="stepper.s5">5. الحلق/التقصير والشهادة</span><span aria-hidden="true">⬜</span></button>
+        </div>
+      </section>
 
       <section aria-labelledby="quick-help-heading" style="margin-bottom:1rem;">
         <h2 id="quick-help-heading" style="font-size:0.86rem;font-weight:800;color:var(--primary-ink);margin-bottom:0.45rem;" data-i18n="quick.title">⚡ مواقف فورية داخل الحرم</h2>
@@ -580,14 +588,14 @@
             <div class="dua-box">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.45rem;">
                 <span style="font-size:0.86rem;font-weight:800;color:var(--primary-ink);" id="tawaf-dua-title"></span>
-                <button type="button" class="audio-btn" id="play-tawaf-audio-btn">🔊 استمع</button>
+                <button type="button" class="audio-btn" id="play-tawaf-audio-btn" data-i18n="common.listen">🔊 استمع</button>
               </div>
               <div class="dua-arabic" id="tawaf-dua-ar"></div>
               <div style="font-size:0.82rem;color:var(--text-muted);font-style:italic;" id="tawaf-dua-tr"></div>
               <div style="font-size:0.8rem;color:var(--primary-ink);font-weight:700;margin-top:0.35rem;" id="tawaf-dua-src"></div>
             </div>
 
-            <div class="info-box-warn" id="tawaf-sunnah-note" style="text-align:right;font-size:0.84rem;margin-bottom:0.9rem;"></div>
+            <div class="info-box-warn" id="tawaf-sunnah-note" style="text-align:start;font-size:0.84rem;margin-bottom:0.9rem;"></div>
 
             <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
               <button type="button" class="btn btn-primary" id="btn-tawaf-next" style="flex:2;" data-i18n="tawaf.nextBtn">✅ إتمام الشوط للتالي</button>
@@ -612,12 +620,12 @@
             <div style="font-size:0.95rem;font-weight:700;color:var(--gold-dark);" id="sai-direction-text">الاتجاه: من الصفا ⬅️ إلى المروة</div>
             <div class="lap-display" style="color:var(--gold-dark);" id="sai-lap-num">1 <span class="lap-total">/ 7</span></div>
 
-            <div class="info-box-neutral" style="text-align:right;margin:1rem 0;">
+            <div class="info-box-neutral" style="text-align:start;margin:1rem 0;">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.35rem;">
-                <strong style="color:var(--primary-ink);">🟢 الهرولة بين العلمين الأخضرين:</strong>
-                <button type="button" class="audio-btn" id="play-herwala-audio-btn">🔊 استمع</button>
+                <strong style="color:var(--primary-ink);" data-i18n="sai.herwalaTitle">🟢 الهرولة بين العلمين الأخضرين:</strong>
+                <button type="button" class="audio-btn" id="play-herwala-audio-btn" data-i18n="common.listen">🔊 استمع</button>
               </div>
-              <p style="font-size:0.88rem;line-height:1.65;">يُسن للرجال فقط الإسراع الخفيف بين العمودين المضيئين بالأخضر، أما النساء فيمشين بسكينة كالمعتاد.</p>
+              <p style="font-size:0.88rem;line-height:1.65;" data-i18n="sai.herwalaDesc">يُسن للرجال فقط الإسراع الخفيف بين العمودين المضيئين بالأخضر، أما النساء فيمشين بسكينة كالمعتاد.</p>
             </div>
 
             <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
@@ -672,6 +680,11 @@
           <button type="button" class="btn btn-secondary atlas-filter-btn" data-atlas-filter="ZIYARAT" aria-pressed="false" data-i18n="atlas.filter.ziyarat">🕌 المزارات والميقات</button>
           <button type="button" class="btn btn-secondary atlas-filter-btn" data-atlas-filter="SERVICES" aria-pressed="false" data-i18n="atlas.filter.services">🎁 المنافع والأنظمة الرسمية</button>
         </div>
+        <search style="display:block;margin-top:0.55rem;">
+          <label for="atlas-search-input" class="field-label" data-i18n="atlas.searchLabel">ابحث برقم البوابة أو اسم المعلم أو الخدمة:</label>
+          <input type="search" id="atlas-search-input" name="atlasSearch" enterkeyhint="search" autocorrect="off" spellcheck="false" class="field-input" placeholder="مثال: بوابة 79، بوابة 25، الروضة، قباء، كرسي، زمزم..." data-i18n-placeholder="atlas.searchPh">
+          <p id="atlas-search-status" role="status" hidden></p>
+        </search>
       </div>
 
       <div id="haram-atlas-cards" class="grid-2"></div>
@@ -713,10 +726,19 @@
 
     <!-- TAB 3: UNIFIED FIQH, WOMEN'S FIQH & VERIFIED SOURCES -->
     <section id="tab-fiqh" class="tab-view" hidden>
+      <div id="umrah-readiness-quiz-container"></div>
+
       <div class="card" style="margin-bottom:1.25rem;">
         <div class="card-header">
           <h2 class="card-title" style="color:var(--gold-dark);" data-i18n="fiqh.doubtTitle">⚖️ حاسبة الشك في عدد أشواط الطواف والسعي</h2>
           <span class="badge badge-warning" data-i18n="fiqh.doubtBadge">قاعدة: البناء على اليقين</span>
+        </div>
+        <div class="doubt-pill-grid" role="group" aria-label="اختيار سريع للأشواط المشكوك فيها">
+          <button type="button" class="btn btn-secondary btn-compact" data-doubt-pair="2,3">2 ↔ 3</button>
+          <button type="button" class="btn btn-secondary btn-compact" data-doubt-pair="3,4">3 ↔ 4</button>
+          <button type="button" class="btn btn-secondary btn-compact" data-doubt-pair="4,5">4 ↔ 5</button>
+          <button type="button" class="btn btn-secondary btn-compact" data-doubt-pair="5,6">5 ↔ 6</button>
+          <button type="button" class="btn btn-secondary btn-compact" data-doubt-pair="6,7">6 ↔ 7</button>
         </div>
         <div style="display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap;">
           <label for="lap-doubt-1" style="font-weight:700;" data-i18n="fiqh.doubtLabel1">شككت هل طفت:</label>
@@ -764,10 +786,10 @@
           <span class="badge badge-primary" data-i18n="fiqh.roommateBadge">آداب الصحبة في العمرة</span>
         </div>
         <div class="grid-2" style="margin-bottom:0;">
-          <div class="info-box-neutral"><strong>🛌 النوم والراحة:</strong> خفض الصوت واستخدام السماعات، وعدم إشعال الإضاءة الساطعة فجأة على النائمين.</div>
-          <div class="info-box-neutral"><strong>🚿 الحمام المشترك:</strong> عدم الإطالة قبل مواعيد الصلاة وتجفيف الأرضية وتركه نظيفاً لمن بعدك.</div>
-          <div class="info-box-neutral"><strong>🔌 الكهرباء والمقابس:</strong> مشاركة المشتركات الكهربائية بود وعدم احتكار المقابس قبل النزول للحرم.</div>
-          <div class="info-box-neutral"><strong>🤐 الستر والعفو:</strong> حفظ خصوصيات الرفيق وكظم الغيظ والابتسامة؛ فالعمرة مدرسة الأخلاق.</div>
+          <div class="info-box-neutral" data-i18n="fiqh.room1">🛌 النوم والراحة: خفض الصوت واستخدام السماعات، وعدم إشعال الإضاءة الساطعة فجأة على النائمين.</div>
+          <div class="info-box-neutral" data-i18n="fiqh.room2">🚿 الحمام المشترك: عدم الإطالة قبل مواعيد الصلاة وتجفيف الأرضية وتركه نظيفاً لمن بعدك.</div>
+          <div class="info-box-neutral" data-i18n="fiqh.room3">🔌 الكهرباء والمقابس: مشاركة المشتركات الكهربائية بود وعدم احتكار المقابس قبل النزول للحرم.</div>
+          <div class="info-box-neutral" data-i18n="fiqh.room4">🤐 الستر والعفو: حفظ خصوصيات الرفيق وكظم الغيظ والابتسامة؛ فالعمرة مدرسة الأخلاق.</div>
         </div>
       </div>
 
@@ -776,6 +798,7 @@
 
     <!-- TAB 4: TRIP WALLET (PACKING, NUSUK WALLET, TAXI, CURRENCY & HOTLINES) -->
     <section id="tab-wallet" class="tab-view" hidden>
+      <div id="everyday-essentials"></div>
       <div class="card hero-emerald-card" style="margin-bottom:1.25rem;">
         <div class="card-header">
           <h2 class="card-title" data-i18n="packing.title">🧳 مؤشر جاهزية حقيبة المعتمر (محفوظ تلقائياً)</h2>
@@ -788,14 +811,20 @@
         <div style="background:rgba(255,255,255,0.18);height:14px;border-radius:10px;overflow:hidden;">
           <div id="packing-progress-bar" style="background:#fbbf24;height:100%;width:0%;transition:width 0.35s ease;"></div>
         </div>
-        <div class="hero-card-subtle" style="font-size:0.86rem;margin-top:0.5rem;" id="packing-status-summary"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-top:0.5rem;">
+          <div class="hero-card-subtle" style="font-size:0.86rem;" id="packing-status-summary"></div>
+          <label for="toggle-companion-packing" class="hero-card-subtle" style="font-size:0.8rem;display:inline-flex;align-items:center;gap:0.35rem;cursor:pointer;">
+            <input type="checkbox" id="toggle-companion-packing" style="width:18px;height:18px;">
+            <span data-i18n="packing.companionToggle">إظهار قائمة إحرام الجنس الآخر (للمرافقين)</span>
+          </label>
+        </div>
       </div>
 
       <div class="grid-2">
         <div style="display:flex;flex-direction:column;gap:1.25rem;">
           <div class="card"><div class="card-header"><h3 class="card-title" data-i18n="packing.docsTitle">📄 وثائق السفر والتصاريح</h3><span class="badge badge-danger" data-i18n="packing.requiredBadge">إلزامي</span></div><div id="pack-docs-list"></div></div>
-          <div class="card"><div class="card-header"><h3 class="card-title" data-i18n="packing.menTitle">👔 حقيبة إحرام الرجال</h3></div><div id="pack-men-list"></div></div>
-          <div class="card"><div class="card-header"><h3 class="card-title" data-i18n="packing.womenTitle">🧕 حقيبة المعتمرة</h3></div><div id="pack-women-list"></div></div>
+          <div class="card" id="pack-men-card"><div class="card-header"><h3 class="card-title" data-i18n="packing.menTitle">👔 حقيبة إحرام الرجال</h3></div><div id="pack-men-list"></div></div>
+          <div class="card" id="pack-women-card"><div class="card-header"><h3 class="card-title" data-i18n="packing.womenTitle">🧕 حقيبة المعتمرة</h3></div><div id="pack-women-list"></div></div>
         </div>
 
         <div style="display:flex;flex-direction:column;gap:1.25rem;">
@@ -911,7 +940,7 @@
       <button type="button" class="dialog-close-btn" data-close-dialog="accessibility-modal" aria-label="إغلاق">&times;</button>
     </div>
     <p class="prefs-intro" data-i18n="prefs.a11yIntro">خيارات مخصصة لتكبير الخط وثبات الشاشة وتقليل الحركة، مفصولة بالكامل عن شريط الأدوات والتنقل.</p>
-    <section class="prefs-section" aria-labelledby="a11y-modal-title">
+    <div class="prefs-section">
       <div class="prefs-option-list">
         <div class="prefs-option-row">
           <div class="prefs-option-copy">
@@ -919,6 +948,13 @@
             <span class="prefs-option-desc" data-i18n="prefs.seniorDesc">تكبير حجم النصوص والأزرار وأدعية الطواف لتسهيل القراءة داخل الحرم.</span>
           </div>
           <button type="button" class="btn btn-secondary prefs-action-btn senior-toggle-btn" data-senior-toggle aria-pressed="false">👵 وضع كبار السن</button>
+        </div>
+        <div class="prefs-option-row">
+          <div class="prefs-option-copy">
+            <span class="prefs-option-title" data-i18n="prefs.contrastLabel">وضع التباين العالي للشمس</span>
+            <span class="prefs-option-desc" data-i18n="prefs.contrastDesc">زيادة وضوح الحدود والنصوص لقراءة أوضح تحت أشعة الشمس في صحن المطاف.</span>
+          </div>
+          <button type="button" class="btn btn-secondary prefs-action-btn" data-contrast-toggle aria-pressed="false">☀️ وضع التباين العالي للشمس</button>
         </div>
         <div class="prefs-option-row">
           <div class="prefs-option-copy">
@@ -935,7 +971,7 @@
           <button type="button" class="btn btn-secondary prefs-action-btn" data-motion-toggle aria-pressed="false">🕊️ تقليل الحركة والتأثيرات</button>
         </div>
       </div>
-    </section>
+    </div>
   </dialog>
 
   <dialog id="settings-modal" closedby="any" aria-labelledby="settings-modal-title">
@@ -951,7 +987,10 @@
             <span class="prefs-option-title" data-i18n="prefs.themeTitle">مظهر الشاشة (نهاري / ليلي)</span>
             <span class="prefs-option-desc" data-i18n="prefs.themeDesc">التبديل بين الوضع النهاري الواضح والوضع الليلي المريح للإضاءة المنخفضة.</span>
           </div>
-          <button type="button" class="btn btn-secondary prefs-action-btn" data-theme-toggle aria-pressed="false">🌙 الوضع الليلي</button>
+          <div style="display:flex;gap:0.35rem;flex-wrap:wrap;align-items:center;">
+            <button type="button" class="btn btn-secondary btn-compact atlas-filter-btn" data-theme-pref="auto" aria-pressed="true" data-i18n="prefs.themeAuto">🌓 تلقائي (النظام)</button>
+            <button type="button" class="btn btn-secondary prefs-action-btn" data-theme-toggle aria-pressed="false">🌙 الوضع الليلي</button>
+          </div>
         </div>
         <div class="prefs-option-row">
           <div class="prefs-option-copy">
@@ -962,6 +1001,13 @@
         </div>
       </div>
     </section>
+    <section class="prefs-section" aria-labelledby="settings-offline-title">
+      <h3 id="settings-offline-title" class="prefs-section-title" data-i18n="prefs.offlineTitle">العمل بدون إنترنت والتخزين</h3>
+      <p id="settings-offline-status" role="status" data-i18n="prefs.offlineChecking">جارٍ التحقق من ملفات التطبيق...</p>
+      <p id="settings-storage-status" class="prefs-intro" role="status"></p>
+      <p class="prefs-intro" data-i18n="prefs.offlinePhotos">تتوفر الصور بدون إنترنت بعد فتحها أثناء الاتصال. احتفظ بنسخة احتياطية من بياناتك.</p>
+      <button type="button" id="btn-check-offline-status" class="btn btn-secondary btn-compact" data-i18n="prefs.offlineCheck">تحقّق مجدداً</button>
+    </section>
     <section class="prefs-section" aria-labelledby="settings-profile-sec-title" style="margin-bottom:0;">
       <h3 id="settings-profile-sec-title" class="prefs-section-title" data-i18n="prefs.profileSec">بيانات المعتمر والرحلة</h3>
       <button type="button" id="btn-settings-edit-profile" class="btn btn-primary" style="width:100%;" data-i18n="prefs.profileBtn">✏️ تعديل بياناتي وبطاقة الفوج</button>
@@ -971,94 +1017,105 @@
   <!-- NATIVE DIALOGS -->
   <dialog id="taxi-modal" closedby="any" aria-labelledby="taxi-modal-title">
     <div class="dialog-header">
-      <h2 id="taxi-modal-title" style="font-size:1.15rem;">🚕 كارت التاكسي وإظهار الهوية لرجل الأمن</h2>
+      <h2 id="taxi-modal-title" style="font-size:1.15rem;" data-i18n="taxi.modalTitle">🚕 كارت التاكسي وإظهار الهوية لرجل الأمن</h2>
       <button type="button" class="dialog-close-btn" data-close-dialog="taxi-modal" aria-label="إغلاق">&times;</button>
     </div>
     <div class="info-box-warn" style="margin-bottom:1rem;">
-      <strong style="color:var(--danger);font-size:1.05rem;">👮 بطاقة الإظهار لرجل الأمن أو سائق التاكسي:</strong><br>
-      أنا معتمر ضللت طريقي، أرجو مساعدتي للوصول إلى فندقي:<br>
-      <strong>المعتمر:</strong> <span id="sec-pilgrim-name"></span><br>
-      <strong>🏨 الفندق:</strong> <span id="taxi-hotel-ar"></span><br>
-      <strong>📍 العنوان:</strong> <span id="taxi-hotel-addr"></span><br>
-      <strong>📞 هاتف الاستقبال:</strong> <span dir="ltr" id="taxi-hotel-phone"></span><br>
-      <strong>📱 هاتف المشرف:</strong> <span dir="ltr" id="taxi-sup-phone"></span><br>
-      <strong>🩺 ملاحظة صحية:</strong> <span id="sec-med-note"></span>
+      <strong style="color:var(--danger);font-size:1.05rem;" data-i18n="taxi.cardHeader">👮 بطاقة الإظهار لرجل الأمن أو سائق التاكسي:</strong><br>
+      <span data-i18n="taxi.cardIntro">أنا معتمر ضللت طريقي، أرجو مساعدتي للوصول إلى فندقي:</span><br>
+      <strong data-i18n="taxi.pilgrimLbl">المعتمر:</strong> <span id="sec-pilgrim-name"></span><br>
+      <strong data-i18n="taxi.hotelLbl">🏨 الفندق:</strong> <span id="taxi-hotel-ar"></span><br>
+      <strong data-i18n="taxi.addrLbl">📍 العنوان:</strong> <span id="taxi-hotel-addr"></span><br>
+      <strong data-i18n="taxi.phoneLbl">📞 هاتف الاستقبال:</strong> <span dir="ltr" id="taxi-hotel-phone"></span><br>
+      <strong data-i18n="taxi.supLbl">📱 هاتف المشرف:</strong> <span dir="ltr" id="taxi-sup-phone"></span><br>
+      <strong data-i18n="taxi.medLbl">🩺 ملاحظة صحية:</strong> <span id="sec-med-note"></span>
     </div>
     <div id="pilgrim-badge-qr" style="text-align:center;background:white;padding:0.75rem;border-radius:12px;margin-bottom:1rem;"></div>
-    <button type="button" class="btn btn-primary" style="width:100%;" data-close-dialog="taxi-modal">إغلاق</button>
+    <button type="button" class="btn btn-primary" style="width:100%;" data-close-dialog="taxi-modal" data-i18n="common.close">إغلاق</button>
   </dialog>
 
   <dialog id="sos-modal" closedby="any" aria-labelledby="sos-modal-title">
     <div class="dialog-header">
-      <h2 id="sos-modal-title" style="font-size:1.15rem;color:var(--danger);">🆘 غرفة طوارئ المعتمر التائه</h2>
+      <h2 id="sos-modal-title" style="font-size:1.15rem;color:var(--danger);" data-i18n="sos.modalTitle">🆘 غرفة طوارئ المعتمر التائه</h2>
       <button type="button" class="dialog-close-btn" data-close-dialog="sos-modal" aria-label="إغلاق">&times;</button>
     </div>
     <div class="info-box-neutral" style="margin-bottom:0.85rem;">
-      <strong>1. لا تواصل المشي العشوائي:</strong> قف في مكان آمن وظاهر بجوار أقرب باب مرقم أو عمود مميز.<br>
-      <strong>2. أظهر هذه البيانات لأقرب رجل أمن:</strong><br>
-      فندق الإقامة: <span id="sec-hotel-info" style="font-weight:700;"></span><br>
-      المشرف: <span id="sec-sup-info" style="font-weight:700;"></span>
+      <div data-i18n="sos.step1" style="font-weight:700;margin-bottom:0.25rem;">1. لا تواصل المشي العشوائي: قف في مكان آمن وظاهر بجوار أقرب باب مرقم أو عمود مميز.</div>
+      <strong data-i18n="sos.step2">2. أظهر هذه البيانات لأقرب رجل أمن:</strong><br>
+      <span data-i18n="taxi.hotelLbl">🏨 الفندق:</span> <span id="sec-hotel-info" style="font-weight:700;"></span><br>
+      <span data-i18n="taxi.supLbl">📱 هاتف المشرف:</span> <span id="sec-sup-info" style="font-weight:700;"></span>
     </div>
     <div id="sos-gps-status" class="info-box-warn" role="status" style="margin-bottom:0.85rem;"></div>
     <div id="sos-action-links" style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.85rem;"></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;">
-      <a href="tel:911" class="btn btn-secondary" style="text-decoration:none;">🚨 طوارئ الحرم (911)</a>
-      <a href="tel:997" class="btn btn-secondary" style="text-decoration:none;">🚑 الإسعاف (997)</a>
+      <a href="tel:911" class="btn btn-secondary" style="text-decoration:none;" data-i18n="sos.call911">🚨 طوارئ الحرم (911)</a>
+      <a href="tel:997" class="btn btn-secondary" style="text-decoration:none;" data-i18n="sos.call997">🚑 الإسعاف (997)</a>
     </div>
   </dialog>
 
   <dialog id="profile-modal" closedby="any" aria-labelledby="profile-modal-title">
     <div class="dialog-header">
-      <h2 id="profile-modal-title" style="font-size:1.15rem;">✏️ تخصيص بيانات المعتمر والفوج</h2>
+      <h2 id="profile-modal-title" style="font-size:1.15rem;" data-i18n="profile.modalTitle">✏️ تخصيص بيانات المعتمر والفوج</h2>
       <button type="button" class="dialog-close-btn" data-close-dialog="profile-modal" aria-label="إغلاق">&times;</button>
     </div>
     <form id="profile-form" aria-labelledby="profile-modal-title" novalidate>
       <div class="form-error-summary" role="alert" hidden></div>
 
       <fieldset class="form-fieldset">
-        <legend>🪪 بيانات المعتمر الشخصية</legend>
+        <legend data-i18n="profile.personalLegend">🪪 بيانات المعتمر الشخصية</legend>
         <div class="form-grid" style="margin-bottom:0;">
           <div>
-            <label for="edit-name" class="field-label">الاسم الكامل:<span class="req-star" aria-hidden="true">*</span></label>
+            <label for="edit-name" class="field-label"><span data-i18n="profile.nameLbl">الاسم الكامل:</span><span class="req-star" aria-hidden="true">*</span></label>
             <input id="edit-name" name="fullName" autocomplete="name" enterkeyhint="next" class="field-input" data-error="edit-name-error" required>
-            <div id="edit-name-error" class="field-error-msg">يرجى إدخال اسم المعتمر الكامل.</div>
+            <div id="edit-name-error" class="field-error-msg" data-i18n="profile.nameErr">يرجى إدخال اسم المعتمر الكامل.</div>
           </div>
           <div>
-            <label for="edit-passport" class="field-label">رقم الجواز:<span class="req-star" aria-hidden="true">*</span></label>
-            <span id="edit-passport-hint" class="field-hint">5 إلى 15 حرفاً ورقماً (مثل A12345678)</span>
+            <label for="edit-passport" class="field-label"><span data-i18n="profile.passLbl">رقم الجواز:</span><span class="req-star" aria-hidden="true">*</span></label>
+            <span id="edit-passport-hint" class="field-hint" data-i18n="profile.passHint">5 إلى 15 حرفاً ورقماً (مثل A12345678)</span>
             <input id="edit-passport" name="passportNumber" autocorrect="off" autocapitalize="characters" spellcheck="false" minlength="5" maxlength="15" pattern="[A-Za-z0-9\-]{5,15}" enterkeyhint="next" aria-describedby="edit-passport-hint" data-error="edit-passport-error" class="field-input" required>
-            <div id="edit-passport-error" class="field-error-msg">أدخل رقم جواز صحيحاً (5–15 حرفاً/رقماً).</div>
+            <div id="edit-passport-error" class="field-error-msg" data-i18n="profile.passErr">أدخل رقم جواز صحيحاً (5–15 حرفاً/رقماً).</div>
           </div>
         </div>
         <div style="margin-top:0.65rem;">
-          <span class="field-label">النوع (لتخصيص الإرشاد الفقهي):</span>
+          <span class="field-label" data-i18n="profile.genderLbl">النوع (لتخصيص الإرشاد الفقهي والحقيبة):</span>
           <div class="radio-card-grid" role="radiogroup" aria-label="النوع">
             <label class="radio-card-option" for="edit-gender-male">
               <input type="radio" id="edit-gender-male" name="editGender" value="MALE" checked>
-              <span>👨 رجل</span>
+              <span data-i18n="profile.maleOpt">👨 رجل</span>
             </label>
             <label class="radio-card-option" for="edit-gender-female">
               <input type="radio" id="edit-gender-female" name="editGender" value="FEMALE">
-              <span>🧕 امرأة (فقه المعتمرة وبوابة 25)</span>
+              <span data-i18n="profile.femaleOpt">🧕 امرأة (فقه المعتمرة وبوابة 25)</span>
             </label>
           </div>
         </div>
       </fieldset>
 
       <fieldset class="form-fieldset">
-        <legend>🏨 الفندق والمرحلة والتنقل</legend>
+        <legend data-i18n="profile.hotelLegend">🏨 الفندق والمرحلة والتنقل</legend>
         <div style="margin-bottom:0.65rem;">
-          <span class="field-label">فندق مكة المكرمة:</span>
+          <span class="field-label" data-i18n="profile.hotelLbl">فندق مكة المكرمة:</span>
           <div class="radio-card-grid" role="radiogroup" aria-label="فندق مكة المكرمة">
-            <label class="radio-card-option" for="edit-hotel-kiswah"><input type="radio" id="edit-hotel-kiswah" name="editHotelPreset" value="kiswah" checked><span>أبراج الكسوة (جرول)</span></label>
-            <label class="radio-card-option" for="edit-hotel-clock"><input type="radio" id="edit-hotel-clock" name="editHotelPreset" value="clock"><span>وقف الملك عبد العزيز</span></label>
-            <label class="radio-card-option" for="edit-hotel-jabal"><input type="radio" id="edit-hotel-jabal" name="editHotelPreset" value="jabal-omar"><span>جبل عمر / هيلتون</span></label>
-            <label class="radio-card-option" for="edit-hotel-ghazza"><input type="radio" id="edit-hotel-ghazza" name="editHotelPreset" value="ghazza"><span>الغزة وريع بخش</span></label>
+            <label class="radio-card-option" for="edit-hotel-kiswah"><input type="radio" id="edit-hotel-kiswah" name="editHotelPreset" value="kiswah" checked><span data-i18n="profile.hotelKiswah">أبراج الكسوة (جرول)</span></label>
+            <label class="radio-card-option" for="edit-hotel-clock"><input type="radio" id="edit-hotel-clock" name="editHotelPreset" value="clock"><span data-i18n="profile.hotelClock">وقف الملك عبد العزيز</span></label>
+            <label class="radio-card-option" for="edit-hotel-jabal"><input type="radio" id="edit-hotel-jabal" name="editHotelPreset" value="jabal-omar"><span data-i18n="profile.hotelJabal">جبل عمر / هيلتون</span></label>
+            <label class="radio-card-option" for="edit-hotel-ghazza"><input type="radio" id="edit-hotel-ghazza" name="editHotelPreset" value="ghazza"><span data-i18n="profile.hotelGhazza">الغزة وريع بخش</span></label>
+            <label class="radio-card-option" for="edit-hotel-custom"><input type="radio" id="edit-hotel-custom" name="editHotelPreset" value="custom"><span data-i18n="profile.hotelCustom">🏨 فندق آخر (مخصص)</span></label>
+          </div>
+        </div>
+        <div id="custom-hotel-fields" class="form-grid" hidden style="margin-bottom:0.65rem;">
+          <div>
+            <label for="edit-custom-hotel-name" class="field-label" data-i18n="profile.customHotelNameLbl">اسم الفندق المخصص:</label>
+            <input id="edit-custom-hotel-name" name="customHotelName" class="field-input">
+          </div>
+          <div>
+            <label for="edit-custom-hotel-addr" class="field-label" data-i18n="profile.customHotelAddrLbl">عنوان الفندق المخصص:</label>
+            <input id="edit-custom-hotel-addr" name="customHotelAddress" class="field-input">
           </div>
         </div>
         <div class="form-grid" style="margin-bottom:0;">
           <div>
-            <label for="edit-stage" class="field-label">المرحلة الحالية للرحلة:</label>
+            <label for="edit-stage" class="field-label" data-i18n="profile.stageLbl">المرحلة الحالية للرحلة:</label>
             <select id="edit-stage" name="tripStage" class="field-input">
               <option value="PRE_DEPARTURE">تجهيز ما قبل السفر</option>
               <option value="IN_TRANSIT">في الطريق / الميقات</option>
@@ -1067,28 +1124,28 @@
               <option value="RETURN_TRANSIT">الاستعداد للعودة</option>
             </select>
           </div>
-          <div><label for="edit-room" class="field-label">رقم الغرفة:</label><input id="edit-room" name="roomNumber" enterkeyhint="next" class="field-input"></div>
-          <div><label for="edit-bus" class="field-label">رقم الباص:</label><input id="edit-bus" name="busNumber" enterkeyhint="next" class="field-input"></div>
-          <div><label for="edit-meeting" class="field-label">نقطة التجمع المعتمدة:</label><input id="edit-meeting" name="meetingPoint" enterkeyhint="next" class="field-input"></div>
+          <div><label for="edit-room" class="field-label" data-i18n="profile.roomLbl">رقم الغرفة:</label><input id="edit-room" name="roomNumber" enterkeyhint="next" class="field-input"></div>
+          <div><label for="edit-bus" class="field-label" data-i18n="profile.busLbl">رقم الباص:</label><input id="edit-bus" name="busNumber" enterkeyhint="next" class="field-input"></div>
+          <div><label for="edit-meeting" class="field-label" data-i18n="profile.meetingLbl">نقطة التجمع المعتمدة:</label><input id="edit-meeting" name="meetingPoint" enterkeyhint="next" class="field-input"></div>
         </div>
       </fieldset>
 
       <fieldset class="form-fieldset">
-        <legend>🧭 بيانات المشرف والحالة الصحية</legend>
+        <legend data-i18n="profile.supLegend">🧭 بيانات المشرف والحالة الصحية</legend>
         <div class="form-grid" style="margin-bottom:0;">
-          <div><label for="edit-sup-name" class="field-label">اسم المشرف:</label><input id="edit-sup-name" name="supervisorName" enterkeyhint="next" class="field-input"></div>
+          <div><label for="edit-sup-name" class="field-label" data-i18n="profile.supNameLbl">اسم المشرف:</label><input id="edit-sup-name" name="supervisorName" enterkeyhint="next" class="field-input"></div>
           <div>
-            <label for="edit-sup-phone" class="field-label">واتساب المشرف:<span class="req-star" aria-hidden="true">*</span></label>
+            <label for="edit-sup-phone" class="field-label"><span data-i18n="profile.supPhoneLbl">واتساب المشرف:</span><span class="req-star" aria-hidden="true">*</span></label>
             <input id="edit-sup-phone" name="supervisorPhone" type="tel" autocomplete="tel" dir="ltr" autocorrect="off" pattern="\+?\d[\d\s\-]{7,18}" enterkeyhint="next" class="field-input" data-error="edit-sup-phone-error" required>
-            <div id="edit-sup-phone-error" class="field-error-msg">أدخل رقم هاتف/واتساب دولي صحيح (مثل +201040414659).</div>
+            <div id="edit-sup-phone-error" class="field-error-msg" data-i18n="profile.supPhoneErr">أدخل رقم هاتف/واتساب دولي صحيح (مثل +201040414659).</div>
           </div>
-          <div style="grid-column:1 / -1;"><label for="edit-med" class="field-label">حالة صحية / حساسية:</label><input id="edit-med" name="medicalNote" enterkeyhint="done" class="field-input"></div>
+          <div style="grid-column:1 / -1;"><label for="edit-med" class="field-label" data-i18n="profile.medLbl">حالة صحية / حساسية:</label><input id="edit-med" name="medicalNote" enterkeyhint="done" class="field-input"></div>
         </div>
       </fieldset>
 
       <div class="dialog-sticky-actions">
-        <button type="submit" class="btn btn-primary" style="flex:1;">💾 حفظ البيانات</button>
-        <button type="button" class="btn btn-secondary" data-close-dialog="profile-modal">إلغاء</button>
+        <button type="submit" class="btn btn-primary" style="flex:1;" data-i18n="profile.saveBtn">💾 حفظ البيانات</button>
+        <button type="button" class="btn btn-secondary" data-close-dialog="profile-modal" data-i18n="common.cancel">إلغاء</button>
       </div>
     </form>
   </dialog>
@@ -1099,7 +1156,7 @@
       <button type="button" class="dialog-close-btn" data-close-dialog="dhikr-modal" aria-label="إغلاق">&times;</button>
     </div>
     <div id="dhikr-modal-body" style="margin-bottom:1rem;"></div>
-    <button type="button" class="btn btn-primary" style="width:100%;" data-close-dialog="dhikr-modal">حسناً</button>
+    <button type="button" class="btn btn-primary" style="width:100%;" data-close-dialog="dhikr-modal" data-i18n="common.ok">حسناً</button>
   </dialog>
 
   <dialog id="completion-modal" closedby="any" aria-labelledby="completion-modal-title">
@@ -1113,26 +1170,26 @@
 
   <dialog id="certificate-modal" closedby="any" aria-labelledby="cert-modal-title">
     <div class="dialog-header no-print">
-      <h2 id="cert-modal-title" style="font-size:1.15rem;">📜 شهادة إتمام العمرة المباركة</h2>
+      <h2 id="cert-modal-title" style="font-size:1.15rem;" data-i18n="cert.modalTitle">📜 شهادة إتمام العمرة المباركة</h2>
       <button type="button" class="dialog-close-btn" data-close-dialog="certificate-modal" aria-label="إغلاق">&times;</button>
     </div>
     <div class="certificate-card">
       <div style="font-size:2.4rem;margin-bottom:0.4rem;" aria-hidden="true">🕋</div>
-      <div style="font-size:0.82rem;font-weight:800;color:var(--primary-ink);margin-bottom:0.25rem;">أبشروا • شركة غرناطة للسياحة (ترخيص ١٠٩٤)</div>
-      <h3 style="color:var(--gold-dark);font-size:1.35rem;font-weight:800;margin-bottom:0.4rem;">شهادة إتمام مناسك العمرة</h3>
-      <p style="font-size:0.88rem;color:var(--text-muted);margin-bottom:1rem;">قال ﷺ: «العُمْرَةُ إلى العُمْرَةِ كَفَّارَةٌ لِما بيْنَهُما»</p>
+      <div style="font-size:0.82rem;font-weight:800;color:var(--primary-ink);margin-bottom:0.25rem;" data-i18n="cert.orgLine">أبشروا • شركة غرناطة للسياحة (ترخيص ١٠٩٤)</div>
+      <h3 style="color:var(--gold-dark);font-size:1.35rem;font-weight:800;margin-bottom:0.4rem;" data-i18n="cert.heading">شهادة إتمام مناسك العمرة</h3>
+      <p style="font-size:0.88rem;color:var(--text-muted);margin-bottom:1rem;" data-i18n="cert.hadith">قال ﷺ: «العُمْرَةُ إلى العُمْرَةِ كَفَّارَةٌ لِما بيْنَهُما»</p>
       <p style="font-size:1rem;line-height:1.85;">
-        تشهد إدارة الفوج بأن المعتمر الكريم:<br>
+        <span data-i18n="cert.body1">تشهد إدارة الفوج بأن المعتمر الكريم:</span><br>
         <strong style="font-size:1.25rem;color:var(--primary-ink);" id="cert-pilgrim-name">أحمد محمود الشريف</strong><br>
-        قد أتم بحمد الله مناسك العمرة (طوافاً وسعياً وتحللاً) ضمن (<span id="cert-trip-title"></span>).<br>
-        نسأل الله تعالى أن يتقبل منه ويجعلها عمرة مقبولة وذنباً مغفوراً.
+        <span data-i18n="cert.body2">قد أتم بحمد الله مناسك العمرة (طوافاً وسعياً وتحللاً) ضمن</span> (<span id="cert-trip-title"></span>).<br>
+        <span data-i18n="cert.body3">نسأل الله تعالى أن يتقبل منه ويجعلها عمرة مقبولة وذنباً مغفوراً.</span>
       </p>
       <div style="margin-top:1.25rem;display:flex;justify-content:space-around;flex-wrap:wrap;gap:0.5rem;font-size:0.85rem;font-weight:700;">
         <div id="cert-hijri-date"></div>
         <div id="cert-supervisor-name"></div>
       </div>
     </div>
-    <button type="button" id="btn-print-cert" class="btn btn-gold no-print" style="width:100%;">🖨️ طباعة الشهادة</button>
+    <button type="button" id="btn-print-cert" class="btn btn-gold no-print" style="width:100%;" data-i18n="cert.printBtn">🖨️ طباعة الشهادة</button>
   </dialog>
 
   <dialog id="focus-ritual-modal" class="focus-ritual-sheet" closedby="any" aria-labelledby="focus-ritual-title">
@@ -1148,6 +1205,16 @@
           <div id="focus-dua-title" style="font-size:0.86rem;font-weight:800;color:var(--primary-ink);margin-bottom:0.3rem;"></div>
           <div id="focus-dua-ar" class="dua-arabic"></div>
         </div>
+        <details id="focus-doubt-disclosure" class="ref-disclosure" style="text-align:start;margin-bottom:0.65rem;">
+          <summary><span data-i18n="tawaf.doubtBtn">⚖️ نسيت أنا في أي شوط؟ احسب القاعدة الفقهية</span><span aria-hidden="true">▾</span></summary>
+          <div class="doubt-pill-grid" style="margin-top:0.45rem;">
+            <button type="button" class="btn btn-secondary btn-compact" data-focus-doubt-set="2">2 ↔ 3 (اليقين: 2)</button>
+            <button type="button" class="btn btn-secondary btn-compact" data-focus-doubt-set="3">3 ↔ 4 (اليقين: 3)</button>
+            <button type="button" class="btn btn-secondary btn-compact" data-focus-doubt-set="4">4 ↔ 5 (اليقين: 4)</button>
+            <button type="button" class="btn btn-secondary btn-compact" data-focus-doubt-set="5">5 ↔ 6 (اليقين: 5)</button>
+            <button type="button" class="btn btn-secondary btn-compact" data-focus-doubt-set="6">6 ↔ 7 (اليقين: 6)</button>
+          </div>
+        </details>
       </div>
       <div>
         <button type="button" id="btn-focus-advance" class="btn btn-primary focus-tap-btn" style="margin-bottom:0.7rem;">✅ أتممت الشوط — التالي</button>
@@ -1162,11 +1229,11 @@
 
   <dialog id="my-installments-modal" closedby="any" aria-labelledby="my-installments-title">
     <div class="dialog-header">
-      <h2 id="my-installments-title" style="font-size:1.15rem;">💳 حسابي وأقساطي وإيصالات الرحلة</h2>
+      <h2 id="my-installments-title" style="font-size:1.15rem;" data-i18n="badge.accountBtn">💳 حسابي وأقساطي وإيصالات الرحلة</h2>
       <button type="button" class="dialog-close-btn" data-close-dialog="my-installments-modal" aria-label="إغلاق">&times;</button>
     </div>
     <div id="my-installments-body" style="margin-bottom:1rem;"></div>
-    <button type="button" class="btn btn-primary" style="width:100%;" data-close-dialog="my-installments-modal">إغلاق</button>
+    <button type="button" class="btn btn-primary" style="width:100%;" data-close-dialog="my-installments-modal" data-i18n="common.close">إغلاق</button>
   </dialog>
 
   <dialog id="quick-ruling-modal" closedby="any" aria-labelledby="quick-ruling-title">
@@ -1175,12 +1242,12 @@
       <button type="button" class="dialog-close-btn" data-close-dialog="quick-ruling-modal" aria-label="إغلاق">&times;</button>
     </div>
     <div id="quick-ruling-body" style="margin-bottom:1rem;"></div>
-    <button type="button" class="btn btn-primary" style="width:100%;" data-close-dialog="quick-ruling-modal">فهمت — العودة للمنسك</button>
+    <button type="button" class="btn btn-primary" style="width:100%;" data-close-dialog="quick-ruling-modal" data-i18n="common.close">فهمت — العودة للمنسك</button>
   </dialog>
 
   <div id="a11y-polite-region" class="sr-only" aria-live="polite" aria-atomic="true"></div>
   <div id="a11y-assertive-region" class="sr-only" aria-live="assertive" aria-atomic="true"></div>
-  <div class="toast" id="toast-msg" aria-hidden="true"></div>
+  <div class="toast" id="toast-msg" popover="manual" aria-hidden="true"></div>
 
   <script type="module" src="/src/ui/pilgrim-app.ts"></script>
 </body>

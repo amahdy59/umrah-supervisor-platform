@@ -4,6 +4,7 @@ import {
   unauthorizedResponse,
   type PagesEnv,
 } from '../_lib/auth.js';
+import { readJsonObject } from '../_lib/request.js';
 
 interface CrmPersonInput {
   id?: string;
@@ -86,19 +87,11 @@ export async function onRequestPost(context: { request: Request; env: PagesEnv }
     return Response.json({ mode: 'local-only', synced: false, upserted: 0 });
   }
 
-  const contentLength = Number(request.headers.get('content-length') || '0');
-  if (contentLength > MAX_SYNC_BODY_BYTES) {
-    return Response.json({ error: 'Payload exceeds 512 KB limit' }, { status: 413 });
-  }
+  const parsed = await readJsonObject<{ people?: CrmPersonInput[] }>(request, MAX_SYNC_BODY_BYTES);
+  if (parsed.error) return parsed.error;
+  const body = parsed.value;
 
-  let body: { people?: CrmPersonInput[] };
-  try {
-    body = (await request.json()) as typeof body;
-  } catch {
-    return Response.json({ error: 'Invalid JSON payload' }, { status: 400 });
-  }
-
-  if (!Array.isArray(body.people)) {
+  if (!Array.isArray(body?.people)) {
     return Response.json({ error: 'Expected people array' }, { status: 400 });
   }
 
@@ -106,7 +99,7 @@ export async function onRequestPost(context: { request: Request; env: PagesEnv }
   const nowIso = new Date().toISOString();
 
   for (const person of body.people) {
-    if (!person.id || !person.fullName || !person.passportNumber) continue;
+    if (!person || !person.id || !person.fullName || !person.passportNumber) continue;
     const gender = person.gender === 'FEMALE' ? 'FEMALE' : 'MALE';
     await env.DB.prepare(
       `INSERT INTO people_directory (

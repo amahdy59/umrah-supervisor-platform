@@ -1,0 +1,99 @@
+# Abshirou Umrah platform
+
+Pilgrim Companion at `/` and Supervisor Mission Control at `/supervisor` (also reachable through `/supervisor.html`). Built with TypeScript and Vite, with Cloudflare Pages Functions and a D1 database.
+
+## Run and validate
+
+Use Node.js 24 LTS (Node 22.18+ is also supported).
+
+```sh
+npm ci
+npx playwright install chromium
+npm run check
+npm run test:e2e
+npm audit
+```
+
+`check` runs the unit tests, type-checks both the browser application and Pages Functions, and builds `dist`. `test:e2e` starts its own production preview on port 4199 and includes automated Axe accessibility scans in Arabic/English, light/dark themes and mobile/desktop layouts. `npm run dev` starts the development server; `npm run preview` previews the built static app.
+
+To exercise the real Functions runtime locally:
+
+```sh
+npx wrangler d1 migrations apply umrah-db --local
+npm run pages:dev
+```
+
+Without `SYNC_SECRET`, database-backed supervisor APIs deliberately return 401. For local authenticated testing, put a development-only `SYNC_SECRET` in an ignored `.dev.vars` file. Alternatively, `ALLOW_INSECURE_LOCAL_DEV=1` permits unauthenticated requests exclusively on localhost. Never set that flag in production.
+
+## Deploy to Cloudflare Pages
+
+1. Authenticate with `npx wrangler login` using the account that owns the existing `umrah-supervisor` Pages project and `umrah-db` D1 database. Confirm the database ID in `wrangler.toml` belongs to that account.
+2. Export an application JSON backup and take a database backup before applying remote migrations. Inspect pending migrations with `npx wrangler d1 migrations list umrah-db --remote`, then apply them with `npx wrangler d1 migrations apply umrah-db --remote`. Both migrations, including `0002_normalized_ledger_and_crm.sql`, are required for cloud revision control.
+3. In the Pages project's Variables and Secrets settings, configure a strong random `SYNC_SECRET` as a **secret** for the intended deployment environment. Enter the matching token in the supervisor app under Settings → Security → Save Sync Token. Never put the value in a URL, committed file, or build-time `VITE_*` variable.
+4. Run the validation commands above, then `npm run deploy`. The deploy script runs unit tests and rebuilds before uploading. For a Git-integrated Pages build, use Node 24, build command `npm run check`, output directory `dist`, and this repository as the root. Keep the root `functions` directory alongside the build configuration; uploading `dist` alone through a static-only host omits the APIs.
+5. Use a separate database binding and secret for preview deployments. Confirm the chosen preview configuration before publishing any preview; top-level bindings identify the existing database.
+6. On the deployed origin, verify authenticated sync/pull, stale-write rejection (409), badge sharing/import, and rejection of unauthenticated supervisor requests (401). Open both portals online, wait for service-worker installation, then reload both with the network disabled. Production account settings and remote migrations remain unverified until these checks are run against that account.
+
+Pages Functions responses explicitly set `Cache-Control: no-store`; static assets use `public/_headers`. Only `/api/*` invokes Functions, through `public/_routes.json`.
+
+## Review status — 28 November 2026
+
+The review started with 88 passing unit tests and a production build blocked by two unused declarations. The release work adds regression coverage for authentication, opaque badge tokens, private share-link import, SQLite conflict control, outbox preservation, and atomic service-worker installation.
+
+Final validation: **105 unit tests passed**, **10 browser tests passed** (including Axe scans), browser and Functions type checks passed, Functions compiled in Wrangler, and `npm audit` reported **zero vulnerabilities**. Both D1 migrations applied locally. Local Cloudflare-runtime smoke checks confirmed authenticated writes, coherent workspace/revision reads, 409 conflicts, badge retrieval, 401 access rejection, oversized request rejection (413), malformed JSON rejection (400), offline portal reloads, offline Excel export, optional-coordinate SOS entry, private fragment import, and browser Back navigation. Additional browser checks verified cross-section Atlas search (including Arabic gate numerals and no-results feedback), and Settings showed all 19 required offline files present.
+
+Production publication completed on **28 November 2026**:
+
+- Public site: https://umrah-supervisor.pages.dev/
+- Supervisor portal: https://umrah-supervisor.pages.dev/supervisor
+- Production deployment: `cd8d4f3b-9f18-4862-aa86-2e4589411c2c`, branch `main`.
+- Immutable deployment URL: https://cd8d4f3b.umrah-supervisor.pages.dev
+- Remote D1 migration inspection found no pending migrations. A pre-publication database export is saved in the ignored `output/deployment/umrah-db-before-publish-2026-11-28.sql` file.
+- A strong `SYNC_SECRET` is configured as an encrypted production Pages secret. Its local handoff file is `%USERPROFILE%/.codex/secrets/umrah-supervisor-production.env`, outside this repository. Enter only its value in Supervisor Settings → Security → Save Sync Token. It is never included in browser bundles or this documentation.
+- `npm run verify:deployment -- https://umrah-supervisor.pages.dev` passed all 12 checks when `UMRAH_VERIFY_SECRET` was supplied through the process environment. These cover both portal responses, security headers, exact service-worker and JS/CSS content, unauthenticated API rejection, legacy badge rejection, D1 binding and authenticated database access. The check makes no database writes.
+- Live browser checks confirmed all 19 offline files, both portals loading with the network disabled, 57px mobile headers and zero horizontal overflow at 390px. Existing installed apps need all app tabs closed and reopened online to activate the new worker.
+- Cloudflare skills are installed in `%USERPROFILE%/.agents/skills`, and the OAuth-authenticated `cloudflare` MCP server is configured in `%USERPROFILE%/.codex/config.toml`. New Codex sessions can load the installed skills and connection. This existing Wrangler project continues to use its project-local Wrangler CLI.
+
+| Audit area | Current result |
+| --- | --- |
+| Build and dependencies | Browser and Functions type checks enabled; Vite, Vitest and Wrangler explicitly installed; dependency audit clean in this review. |
+| Offline PWA | Every built JS/CSS chunk is injected into the cache list; build-derived cache revisions include public file contents; required downloads fail installation atomically. Canonical Cloudflare URLs avoid redirected-response failures. Settings verifies actual cached files and reports device storage. Photos cache when visited. |
+| Profile sharing | Successful cloud uploads produce opaque-token-only links. Offline fallback data uses URL fragments. Imported private query/fragment fields are removed from the address bar. Enumerable legacy badge endpoints are rejected. Reissue legacy links to use the new scheme. |
+| Cloud conflicts | Local revisions and acknowledged cloud revisions are separate. SQLite compare-and-swap rejects simultaneous, stale and inflated writes. Conflicting queued edits are retained without automatic retries; confirmed cloud pull clears that group's pending queue. Export JSON before replacing local edits. |
+| Mobile/tablet navigation | Both portals have a 57px header at 390px and 768px in the checked browser. SOS stays visible; group selection is outside sticky chrome. No horizontal page overflow at 390, 768 or 1280px. |
+| Forms and ritual flows | Optional SOS coordinates work and unknown locations are labelled explicitly. Existing CRM details and custom hotel profiles are preserved. Shared modal validation, top-layer feedback and reset guards are present. |
+| IA and performance | Prayer cards start collapsed; other tabs use a compact prayer strip. Atlas defaults to a focused city-aware section; bilingual search filters landmarks, visits, Miqat routes, benefits and field guides, with Arabic numeral support and no-results feedback. Browser Back restores tabs. Hidden pilgrim content renders on first visit. Prayer ticks use lightweight countdown updates while visible. Settings open with Display, Group and Security sections separated. |
+
+Further improvements remain from the wider audit: complete the remaining dynamic English copy, split large UI/domain modules and CSS, replace repeated full supervisor renders, load English guidance only when needed, compress brand photos, and add an optional offline photo-pack manager. The Excel exporter remains a large lazy-loaded chunk (about 941 KB before gzip); it is cached for offline exports. These are follow-up tasks rather than claims of completed audit coverage. The full fiqh quiz content has not received a new scholarly review in this engineering pass.
+
+## Everyday essentials — 29 November 2026
+
+Trip Wallet now begins with one closed “Everyday essentials” guide. Five topics separate SIMs/payments, hotel power/charging, food/shops, useful phrases, and help. Nine short problem-solving cards use a takeaway, numbered actions and expandable sources. Search reaches across topics, including prices, comparison cards, phrases and help numbers. Shop searches switch between Makkah and Madinah; they are labelled as map searches rather than verified branch pins. Arabic, English, Urdu and Indonesian phrases can be shown in large text. A labelled SVG identifies a Type G socket.
+
+Research distinguishes official/operator sources, retailer listings, and individual visitor accounts. Operator examples are linked to stc and Mobily; Zain has no invented price. Grocery examples are retail listings, while tea/meal allowances are explicitly editorial planning estimates, not measured averages. Quotes disappear after their offer expiry or editorial refresh deadline, using Saudi local time. Room-power advice explains the supplied key card and reception assistance; it does not promise that any card will work. External sources and maps require internet access.
+
+Cited hadith and key fatwas now have direct reading links, including both resuming and restarting views after losing wudu during Tawaf. An unavailable compilation is labelled as such and its related reading is distinguished from the original cited book. One existing hadith grading label was corrected to reflect the linked edition. This is a citation and presentation update, not an independent scholarly certification of all existing guidance.
+
+Validation: 110 unit tests and browser/Functions type checks passed. Additional browser checks covered all five expanded topics in Arabic/mobile/light and English/desktop/dark with no WCAG A/AA Axe violations after fixing the topic-button contrast transition. Layout checks found no horizontal overflow at 390, 768 or 1280 pixels; city switching preserves the expanded panel and keyboard focus.
+
+Published to production on 29 November 2026 as deployment `12db4eb2-cb17-4777-bd73-4c882b0b08c0` (branch `main`), immutable URL https://12db4eb2.umrah-supervisor.pages.dev. The public origin https://umrah-supervisor.pages.dev passed all 12 deployment checks, including exact JS/CSS/service-worker hashes and authenticated read-only D1 access. All 10 existing browser tests passed. A live mobile browser confirmed the new hotel-power guide, all 19 required files cached, and an offline reload followed by opening an Urdu phrase. No database schema or data changes were needed for this release.
+
+## Learning path and editorial maintenance — 29 November 2026
+
+My Umrah now begins with one expandable “Start here” path: before departure, arrival, performing Umrah and daily needs. Each stage has a learning goal, short actions, a readiness question and buttons to the existing checklist, quiz, ritual tracker or practical guide. Contextual navigation opens the correct topic and moves keyboard focus to the destination. This is a learning overview; it does not mark worship as valid or claim that opening a page completes a ritual.
+
+Every women's fiqh card and situational ruling now links directly to relevant reading, with dedicated Ibn Baz fatwas and Dar al-Ifta views where they differ. Unverified clothing-colour restrictions and blanket majority claims were corrected, the exact hair-trimming centimetre requirement was removed, and unexpected-bleeding guidance avoids classification by travel stress or timing alone. The Zain link now points to an official product card. See [the editorial decisions and owner review protocol](docs/RELEASE-REVIEW.md).
+
+`content/review-register.json` assigns maintenance to the site publisher, records the owner's deferred review and sets review deadlines. `npm run content:check` validates review windows and expired quotes as part of `npm run check`. `npm run content:links` probes source reachability separately and writes an ignored report; bot challenges and timeouts are reported for manual verification. Read each source before renewing a factual review date. Review prices/services before each trip and within 30 days, and religious source links within 90 days.
+
+The owner requested Codex's editorial/technical sign-off and publication before their own later review. Qualified scholarly approval and sessions with actual pilgrims are explicitly pending; a ready-to-run participant protocol is included. Automated checks are recorded separately from human approvals.
+
+Validation for this update: **113 unit tests**, **10 browser tests**, browser and Functions type checks, production build, content review-window checks and `npm audit` all passed (zero reported vulnerabilities). All nine learning actions were exercised on mobile, including destination focus and browser Back. The expanded path passed Axe WCAG A/AA scans in Arabic/light/mobile and English/dark/desktop; keyboard Enter toggled its disclosure and no horizontal overflow appeared at 390, 768 or 1280 pixels. Evidence screenshots are in ignored `output/playwright/learning-ar-mobile.png` and `learning-en-dark.png`. HTTP probes covered 52 source URLs with no confirmed 404/410 after replacing Zain; 24 bot/timeout responses were recorded for manual verification rather than mislabelled as successful content checks. New religious source pages were also read through web research; the record does not certify every legacy platform statement.
+
+## Offline and operational notes
+
+The app becomes available offline after a successful first installation; new photos require an online visit before they are available offline. New releases wait for existing tabs to close before activation so the shell and bundles remain compatible. Close all app tabs and reopen online to take an update.
+
+Cloud badge links require a network connection on first import; an imported profile remains saved locally. A badge URL grants access to that badge and should only be shared with its intended recipient. Offline fragment links still contain personal data for the recipient, although fragments are not sent in HTTP requests. Local PIN protection is a device privacy screen, separate from cloud API authentication.
+
+Supervisor sample data is present on a fresh device. Prepare the actual group and export a backup before field use. Browser storage can be cleared by the browser or device owner; retain regular JSON backups outside the browser. To roll back an application deployment, restore a previous Pages deployment and close/reopen installed app tabs; coordinate any database rollback separately.

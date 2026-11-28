@@ -235,6 +235,7 @@ test.describe('Desktop Light: Umrah Platform E2E & WCAG 2 AA', () => {
     // Password unmask toggle in Settings modal
     await page.click('#btn-open-settings');
     await expect(page.locator('#settings-modal')).toBeVisible();
+    await page.click('[data-sup-settings-filter="SECURITY"]');
     await expect(page.locator('#set-sync-token')).toHaveAttribute('type', 'password');
     await page.click('[data-toggle-visibility="set-sync-token"]');
     await expect(page.locator('#set-sync-token')).toHaveAttribute('type', 'text');
@@ -308,6 +309,7 @@ test.describe('Desktop Light: Umrah Platform E2E & WCAG 2 AA', () => {
     // Reset confirmation modal guard from separated Settings modal
     await page.click('#btn-open-settings');
     await expect(page.locator('#settings-modal')).toBeVisible();
+    await page.click('[data-sup-settings-filter="SECURITY"]');
     await page.click('#settings-modal [data-reset-demo]');
     const resetModal = page.locator('#confirm-reset-modal');
     await expect(resetModal).toBeVisible();
@@ -319,6 +321,7 @@ test.describe('Desktop Light: Umrah Platform E2E & WCAG 2 AA', () => {
 
     // Confirm restore default from separated Settings modal
     await page.click('#btn-open-settings');
+    await page.click('[data-sup-settings-filter="SECURITY"]');
     await page.click('#settings-modal [data-reset-demo]');
     await expect(resetModal).toBeVisible();
     await page.click('#btn-confirm-reset-yes');
@@ -433,6 +436,7 @@ test.describe('Dark Mode: WCAG 2 AA Contrast & Modal Audits', () => {
     expect(baseAxe.violations).toEqual([]);
 
     await page.click('#btn-open-settings');
+    await page.click('[data-sup-settings-filter="SECURITY"]');
     await page.click('#settings-modal [data-reset-demo]');
     await expect(page.locator('#confirm-reset-modal')).toBeVisible();
     const modalAxe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();

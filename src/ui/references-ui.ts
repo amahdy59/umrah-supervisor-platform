@@ -2,7 +2,7 @@ import { EDITORIAL_METHODOLOGY, KnowledgeReference } from '../guidance/reference
 import { escapeHtml } from './shared.js';
 
 /**
- * Renders verified scholarly or official reference chips safely inside cards or disclosures.
+ * Renders cited scholarly or official references and separately labelled further reading.
  */
 export function renderReferencePillsHtml(
   references: KnowledgeReference[] | undefined,
@@ -26,15 +26,17 @@ export function renderReferencePillsHtml(
       const citation = isEn ? ref.citationEn : ref.citationAr;
       const grade = isEn ? ref.gradeOrScopeEn : ref.gradeOrScopeAr;
       const linkHtml = ref.url
-        ? `<a href="${escapeHtml(ref.url)}" target="_blank" rel="noopener" class="ref-disclosure-link">${isEn ? 'Verify source ↗' : 'توثيق المصدر ↗'}</a>`
+        ? `<a href="${escapeHtml(ref.url)}" target="_blank" rel="noopener noreferrer" class="ref-disclosure-link">${isEn ? 'Read source ↗' : 'اقرأ المصدر ↗'}</a>`
         : '';
+      const furtherReading = (ref.furtherReading ?? []).map((item) => `<a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="ref-disclosure-link">${escapeHtml(isEn ? item.labelEn : item.labelAr)} ↗</a>`).join('');
 
       return `
         <li style="margin-bottom:0.35rem;">
           <strong>${icon} ${escapeHtml(title)}</strong>${grade ? ` <span class="badge badge-primary">${escapeHtml(grade)}</span>` : ''}:
           <span>${escapeHtml(citation)}</span>
-          <span style="font-size:0.76rem;color:var(--text-muted);">(${isEn ? 'Verified:' : 'محدّث:'} ${escapeHtml(ref.lastVerified)})</span>
+          <span style="font-size:0.76rem;color:var(--text-muted);">(${isEn ? 'Updated:' : 'محدّث:'} ${escapeHtml(ref.lastVerified)})</span>
           ${linkHtml}
+          ${furtherReading}
         </li>
       `;
     })

@@ -4,6 +4,7 @@ import {
   unauthorizedResponse,
   type PagesEnv,
 } from '../_lib/auth.js';
+import { readJsonObject } from '../_lib/request.js';
 
 interface GameyaSyncPayment {
   id?: string;
@@ -45,7 +46,7 @@ export async function onRequestGet(context: { request: Request; env: PagesEnv })
   }
 
   const row = await env.DB.prepare(
-    'SELECT id, trip_code, trip_title, stage, payload_json, updated_at FROM group_workspaces WHERE id = ?'
+    'SELECT id, trip_code, trip_title, stage, payload_json, version, updated_at FROM group_workspaces WHERE id = ?'
   )
     .bind(groupId)
     .first<{ id: string; payload_json: string; updated_at: string; version?: number }>();
@@ -54,22 +55,10 @@ export async function onRequestGet(context: { request: Request; env: PagesEnv })
     return Response.json({ mode: 'd1', found: false });
   }
 
-  let version = typeof row.version === 'number' ? row.version : 1;
-  try {
-    const vRow = await env.DB.prepare('SELECT version FROM group_workspaces WHERE id = ?')
-      .bind(groupId)
-      .first<{ version?: number }>();
-    if (vRow && typeof vRow.version === 'number') {
-      version = vRow.version;
-    }
-  } catch {
-    // pre-0002 schema fallback
-  }
-
   return Response.json({
     mode: 'd1',
     found: true,
-    version,
+    version: row.version,
     updatedAt: row.updated_at,
     workspace: JSON.parse(row.payload_json),
   });
@@ -86,28 +75,21 @@ export async function onRequestPost(context: { request: Request; env: PagesEnv }
     return Response.json({ mode: 'local-only', synced: false });
   }
 
-  const contentLength = Number(request.headers.get('content-length') || '0');
-  if (contentLength > MAX_SYNC_BODY_BYTES) {
-    return Response.json({ error: 'Payload exceeds 512 KB limit' }, { status: 413 });
-  }
-
-  let body: {
+  const parsed = await readJsonObject<{
     groupId?: string;
     expectedVersion?: number;
+    forceOverwrite?: boolean;
     workspace?: {
       settings?: { tripCode?: string; tripTitle?: string; status?: string };
       gameya?: GameyaSyncMember[];
     };
     updatedAt?: string;
-  };
-  try {
-    body = (await request.json()) as typeof body;
-  } catch {
-    return Response.json({ error: 'Invalid JSON payload' }, { status: 400 });
-  }
+  }>(request, MAX_SYNC_BODY_BYTES);
+  if (parsed.error) return parsed.error;
+  const body = parsed.value;
 
-  const groupId = body.groupId?.trim();
-  if (!groupId || groupId.length > 120 || !body.workspace || typeof body.workspace !== 'object') {
+  const groupId = typeof body?.groupId === 'string' ? body.groupId.trim() : '';
+  if (!groupId || groupId.length > 120 || !body.workspace || typeof body.workspace !== 'object' || Array.isArray(body.workspace)) {
     return Response.json({ error: 'Missing or invalid groupId or workspace' }, { status: 400 });
   }
 
@@ -116,47 +98,27 @@ export async function onRequestPost(context: { request: Request; env: PagesEnv }
     return Response.json({ error: 'Serialized workspace too large' }, { status: 413 });
   }
 
-  let nextVersion = 1;
-  const expectedVersion = typeof body.expectedVersion === 'number' ? Math.floor(body.expectedVersion) : undefined;
-  try {
-    const existing = await env.DB.prepare(
-      'SELECT version, payload_json, updated_at FROM group_workspaces WHERE id = ?'
-    )
-      .bind(groupId)
-      .first<{ version?: number; payload_json?: string; updated_at?: string }>();
-    if (existing && typeof existing.version === 'number') {
-      if (expectedVersion !== undefined && existing.version > expectedVersion) {
-        return Response.json(
-          {
-            mode: 'd1',
-            error: 'version_conflict',
-            serverVersion: existing.version,
-            updatedAt: existing.updated_at,
-            workspace: existing.payload_json ? JSON.parse(existing.payload_json) : undefined,
-          },
-          { status: 409 }
-        );
-      }
-      nextVersion = existing.version + 1;
-    } else if (expectedVersion !== undefined) {
-      nextVersion = Math.max(1, expectedVersion + 1);
-    }
-  } catch {
-    nextVersion = expectedVersion !== undefined ? Math.max(1, expectedVersion + 1) : 1;
+  const expectedVersion = body.expectedVersion;
+  if (!Number.isSafeInteger(expectedVersion) || (expectedVersion as number) < 0) {
+    return Response.json({ error: 'A non-negative expectedVersion is required' }, { status: 400 });
   }
 
   const settings = body.workspace.settings || {};
   const nowIso = body.updatedAt || new Date().toISOString();
 
-  await env.DB.prepare(
-    `INSERT INTO group_workspaces (id, trip_code, trip_title, stage, payload_json, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?)
+  // Compare-and-swap in one statement; concurrent writers cannot both succeed.
+  const saved = await env.DB.prepare(
+    `INSERT INTO group_workspaces (id, trip_code, trip_title, stage, payload_json, updated_at, version)
+     VALUES (?, ?, ?, ?, ?, ?, 1)
      ON CONFLICT(id) DO UPDATE SET
        trip_code = excluded.trip_code,
        trip_title = excluded.trip_title,
        stage = excluded.stage,
        payload_json = excluded.payload_json,
-       updated_at = excluded.updated_at`
+       updated_at = excluded.updated_at,
+       version = group_workspaces.version + 1
+     WHERE group_workspaces.version = ?
+     RETURNING version`
   )
     .bind(
       groupId,
@@ -164,13 +126,19 @@ export async function onRequestPost(context: { request: Request; env: PagesEnv }
       String(settings.tripTitle || 'فوج عمرة').slice(0, 140),
       String(settings.status || 'IN_MAKKAH').slice(0, 40),
       serialized,
-      nowIso
+      nowIso,
+      expectedVersion
     )
-    .run();
+    .first<{ version: number }>();
+
+  if (!saved) {
+    const existing = await env.DB.prepare('SELECT version, updated_at FROM group_workspaces WHERE id = ?')
+      .bind(groupId).first<{ version: number; updated_at: string }>();
+    return Response.json({ mode: 'd1', error: 'version_conflict', serverVersion: existing?.version, updatedAt: existing?.updated_at }, { status: 409 });
+  }
+  const nextVersion = saved.version;
 
   try {
-    await env.DB.prepare('UPDATE group_workspaces SET version = ? WHERE id = ?').bind(nextVersion, groupId).run();
-
     const members = Array.isArray(body.workspace.gameya) ? body.workspace.gameya : [];
     for (const member of members) {
       if (!member.id) continue;

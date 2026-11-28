@@ -75,7 +75,8 @@ describe('Fiqh Assistant & Official Saudi Resources', () => {
   it('provides ruling for cutting hair or nails out of forgetfulness', () => {
     const ruling = fiqh.getRuling(FiqhRulingCategory.FORGETFUL_HAIR_NAIL_CLIP);
     expect(ruling).toBeDefined();
-    expect(ruling?.actionRequired).toContain('لا فدية عليه عند جمهور العلماء للنسيان');
+    expect(ruling?.actionRequired).toContain('في فتوى ابن باز المرفقة');
+    expect(ruling?.references.some((ref) => ref.url?.includes('/12392/'))).toBe(true);
   });
 
   it('provides ruling for Istihadah (non-menstrual spotting) allowing Tawaf', () => {

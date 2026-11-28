@@ -1,7 +1,7 @@
 import ExcelJS from 'exceljs';
-import { GameyaGroup, GameyaType, PaymentMethod } from '../../financial/gameya.js';
-import { Money } from '../../financial/money.js';
+import { GameyaType, PaymentMethod } from '../../financial/gameya.js';
 import { TripStatus } from '../../operations/trip-logistics.js';
+import { buildSharedScheduleSummary } from '../../domain/shared-domain.js';
 import type { UiLanguage } from '../i18n.js';
 import type { GameyaRecord, GroupWorkspace } from '../supervisor/types.js';
 
@@ -175,51 +175,7 @@ function applyAutoColumnWidths(ws: ExcelJS.Worksheet, minWidth = 12, maxWidth = 
 }
 
 function computeMemberOverdueCount(m: GameyaRecord, departureDateStr: string): number {
-  const grp = new GameyaGroup({
-    id: m.id,
-    name: 'export',
-    type: m.planType,
-    targetAmountPerMember: Money.fromDecimal(Math.max(1, m.totalTarget), 'EGP'),
-    downPayment: m.downPayment > 0 ? Money.fromDecimal(m.downPayment, 'EGP') : undefined,
-    durationMonths: Math.max(1, m.installmentCount),
-    startDate: new Date(m.startDateIso || Date.now()),
-    departureDate: departureDateStr ? new Date(departureDateStr) : undefined,
-    currency: 'EGP',
-  });
-  grp.registerMember({
-    id: m.id,
-    pilgrimId: m.id,
-    fullName: m.name,
-    phone: m.phone,
-    turnNumber: m.turnMonth,
-    customPlanType: m.planType,
-    downPayment: m.downPayment > 0 ? Money.fromDecimal(m.downPayment, 'EGP') : undefined,
-  });
-  grp.generateMemberSchedule(m.id, {
-    planType: m.planType,
-    installmentCount: Math.max(1, m.installmentCount),
-  });
-  if (m.payments.length > 0) {
-    for (const p of m.payments) {
-      if (p.amount > 0) {
-        grp.recordFlexiblePayment({
-          memberId: m.id,
-          amount: Money.fromDecimal(p.amount, 'EGP'),
-          method: p.method,
-          supervisorId: 'sup',
-          transactionRef: p.ref,
-        });
-      }
-    }
-  } else if (m.totalPaid > 0) {
-    grp.recordFlexiblePayment({
-      memberId: m.id,
-      amount: Money.fromDecimal(Math.min(m.totalPaid, m.totalTarget), 'EGP'),
-      method: PaymentMethod.CASH,
-      supervisorId: 'sup',
-    });
-  }
-  return grp.getMemberSummary(m.id).overdueCount;
+  return buildSharedScheduleSummary(m, departureDateStr).summary.overdueCount;
 }
 
 function appendInstallmentWorksheets(wb: ExcelJS.Workbook, group: GroupWorkspace, isEn: boolean): void {

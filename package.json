@@ -3,14 +3,23 @@
   "version": "1.0.0",
   "description": "Comprehensive platform for Umrah trip supervisors: logistics, pilgrims, ritual guidance, hotel/Haram best practices, and Gam'eya installment management.",
   "type": "module",
+  "engines": {
+    "node": "^22.18.0 || ^24.0.0 || >=26.0.0"
+  },
   "main": "dist/index.js",
   "scripts": {
     "dev": "vite",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "build": "tsc -p tsconfig.build.json && vite build",
-    "deploy": "wrangler pages deploy dist --project-name=umrah-supervisor"
+    "build": "tsc -p tsconfig.build.json && tsc -p tsconfig.functions.json && vite build",
+    "check": "npm run content:check && npm test && npm run build",
+    "content:check": "node scripts/check-content.mjs",
+    "content:links": "node scripts/check-content.mjs --links",
+    "preview": "vite preview --host 127.0.0.1",
+    "pages:dev": "wrangler pages dev dist",
+    "verify:deployment": "node scripts/verify-deployment.mjs",
+    "deploy": "npm run check && wrangler pages deploy dist --project-name=umrah-supervisor"
   },
   "keywords": [
     "umrah",
@@ -23,12 +32,19 @@
   ],
   "author": "Antigravity Engineering",
   "license": "MIT",
+  "overrides": {
+    "exceljs": {
+      "uuid": "11.1.1"
+    }
+  },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.65.1",
     "@types/node": "^22.10.1",
     "typescript": "^5.7.2",
-    "vitest": "^2.1.8"
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.169.0"
   },
   "dependencies": {
     "@types/qrcode-generator": "^0.0.16",

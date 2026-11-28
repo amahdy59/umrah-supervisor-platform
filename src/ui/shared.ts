@@ -2,17 +2,10 @@ import qrcode from 'qrcode-generator';
 import { TripStatus } from '../operations/trip-logistics.js';
 import { getCurrentLanguage, t } from './i18n.js';
 import { TRIP_STAGE_LABELS_EN } from './guidance-en.js';
+import { TRIP_STAGE_LABELS_AR } from '../domain/shared-domain.js';
+import { updateOfflineSettings } from './offline-status.js';
 
-export const TRIP_STAGE_LABELS: Record<TripStatus, string> = {
-  [TripStatus.DRAFT]: 'مسودة الإعداد',
-  [TripStatus.REGISTRATION_OPEN]: 'باب التسجيل مفتوح',
-  [TripStatus.PRE_DEPARTURE]: 'تجهيز ما قبل السفر',
-  [TripStatus.IN_TRANSIT]: 'في الطريق / الميقات',
-  [TripStatus.IN_MAKKAH]: 'في مكة المكرمة',
-  [TripStatus.IN_MADINAH]: 'في المدينة المنورة',
-  [TripStatus.RETURN_TRANSIT]: 'الاستعداد للعودة',
-  [TripStatus.COMPLETED]: 'رحلة مكتملة (أرشيف)',
-};
+export const TRIP_STAGE_LABELS: Record<TripStatus, string> = TRIP_STAGE_LABELS_AR;
 
 export function getTripStageLabel(stage: TripStatus): string {
   return getCurrentLanguage() === 'en' ? TRIP_STAGE_LABELS_EN[stage] : TRIP_STAGE_LABELS[stage];
@@ -53,7 +46,14 @@ export function renderQrSvg(data: string, altLabel: string = 'QR Code'): string 
   );
 }
 
+let cachedHijriDateKey = '';
+let cachedHijriDateStr = '';
+
 export function getMakkahHijriDate(date: Date = new Date()): string {
+  const dayKey = date.toISOString().slice(0, 10);
+  if (dayKey === cachedHijriDateKey && cachedHijriDateStr) {
+    return cachedHijriDateStr;
+  }
   const opts: Intl.DateTimeFormatOptions = {
     timeZone: 'Asia/Riyadh',
     weekday: 'long',
@@ -61,18 +61,46 @@ export function getMakkahHijriDate(date: Date = new Date()): string {
     month: 'long',
     year: 'numeric',
   };
+  let formatted = '';
   try {
-    return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', opts).format(date);
+    formatted = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', opts).format(date);
   } catch {
     try {
-      return new Intl.DateTimeFormat('ar-SA-u-ca-islamic', opts).format(date);
+      formatted = new Intl.DateTimeFormat('ar-SA-u-ca-islamic', opts).format(date);
     } catch {
-      return date.toLocaleDateString('ar-SA', { timeZone: 'Asia/Riyadh' });
+      formatted = date.toLocaleDateString('ar-SA', { timeZone: 'Asia/Riyadh' });
     }
   }
+  cachedHijriDateKey = dayKey;
+  cachedHijriDateStr = formatted;
+  return formatted;
 }
 
+/**
+ * Announces status or errors to screen readers—routing inside the open <dialog>
+ * when a modal is active so Top-Layer inertness does not silence announcements.
+ */
 export function announceToScreenReader(text: string, urgent: boolean = false): void {
+  const openModal = Array.from(document.querySelectorAll<HTMLDialogElement>('dialog[open]')).at(-1);
+  if (openModal) {
+    let modalLive = openModal.querySelector<HTMLElement>('[data-dialog-live-region]');
+    if (!modalLive) {
+      modalLive = document.createElement('div');
+      modalLive.className = 'sr-only';
+      modalLive.setAttribute('data-dialog-live-region', '1');
+      modalLive.setAttribute('aria-live', urgent ? 'assertive' : 'polite');
+      modalLive.setAttribute('aria-atomic', 'true');
+      openModal.appendChild(modalLive);
+    } else {
+      modalLive.setAttribute('aria-live', urgent ? 'assertive' : 'polite');
+    }
+    modalLive.textContent = '';
+    window.setTimeout(() => {
+      if (modalLive) modalLive.textContent = text;
+    }, 40);
+    return;
+  }
+
   const region = document.getElementById(urgent ? 'a11y-assertive-region' : 'a11y-polite-region');
   if (!region) return;
   region.textContent = '';
@@ -83,16 +111,41 @@ export function announceToScreenReader(text: string, urgent: boolean = false): v
 
 let toastTimer: number | null = null;
 
+/**
+ * Displays a feedback toast promoted into the browser Top Layer (`popover="manual"`)
+ * so notifications remain visible even when a native `<dialog>` is open.
+ */
 export function showToast(text: string, urgent: boolean = false): void {
-  const toast = document.getElementById('toast-msg');
+  const toast = document.getElementById('toast-msg') as (HTMLElement & {
+    showPopover?: () => void;
+    hidePopover?: () => void;
+  }) | null;
   if (toast) {
+    if (!toast.hasAttribute('popover')) {
+      toast.setAttribute('popover', 'manual');
+    }
     toast.textContent = text;
+    try {
+      if (toast.showPopover) {
+        if (toast.matches(':popover-open')) toast.hidePopover?.();
+        toast.showPopover();
+      }
+    } catch {
+      // Fallback class-only display
+    }
     toast.classList.add('show');
     if (toastTimer !== null) {
       window.clearTimeout(toastTimer);
     }
     toastTimer = window.setTimeout(() => {
       toast.classList.remove('show');
+      try {
+        if (toast.hidePopover && toast.matches(':popover-open')) {
+          toast.hidePopover();
+        }
+      } catch {
+        // ignore
+      }
       toastTimer = null;
     }, 3200);
   }
@@ -112,11 +165,6 @@ export function showUndoToast(
   onUndo: () => void,
   durationMs: number = 7000
 ): void {
-  if (document.querySelector('dialog[open]')) {
-    showToast(message);
-    return;
-  }
-
   let region = document.getElementById('action-toast-region');
   if (!region) {
     region = document.createElement('div');
@@ -173,7 +221,7 @@ export function showUndoToast(
     }
   };
 
-  let actionToastDuration = durationMs;
+  const actionToastDuration = durationMs;
   const armTimer = () => {
     if (actionToastTimer !== null) window.clearTimeout(actionToastTimer);
     actionToastTimer = window.setTimeout(() => {
@@ -206,7 +254,10 @@ export function showUndoToast(
 
   try {
     if (card.showPopover) {
-      if (!card.matches(':popover-open')) card.showPopover();
+      if (card.matches(':popover-open') && card.hidePopover) {
+        card.hidePopover();
+      }
+      card.showPopover();
     } else {
       card.classList.add(':popover-open');
     }
@@ -221,7 +272,7 @@ export function showUndoToast(
 const armedDeleteTimers = new WeakMap<HTMLElement, number>();
 
 /**
- * Requires two deliberate taps on destructive table/row buttons before executing,
+ * Requires two deliberate taps on destructive buttons before executing,
  * resetting automatically after 4 seconds if unconfirmed.
  */
 export function handleTwoStepDelete(
@@ -234,18 +285,25 @@ export function handleTwoStepDelete(
     if (prevTimer) window.clearTimeout(prevTimer);
     armedDeleteTimers.delete(btn);
     delete btn.dataset.confirmArmed;
+    const origSaved = btn.dataset.origLabel;
+    if (origSaved) {
+      btn.textContent = origSaved;
+      delete btn.dataset.origLabel;
+    }
     btn.classList.remove('btn-confirm-armed');
     onConfirm();
     return;
   }
 
   const origText = btn.textContent || '🗑️';
+  btn.dataset.origLabel = origText;
   btn.dataset.confirmArmed = '1';
   btn.textContent = armedLabel;
   btn.classList.add('btn-confirm-armed');
   const timer = window.setTimeout(() => {
     if (btn.isConnected && btn.dataset.confirmArmed === '1') {
       delete btn.dataset.confirmArmed;
+      delete btn.dataset.origLabel;
       btn.textContent = origText;
       btn.classList.remove('btn-confirm-armed');
     }
@@ -254,6 +312,39 @@ export function handleTwoStepDelete(
 }
 
 let validationInitialized = false;
+const globalDirtyState = new WeakMap<Element, { hasInteracted: boolean; hasBlurred: boolean }>();
+const globalFlagged = new WeakSet<Element>();
+const globalAnnounced = new WeakSet<Element>();
+
+/**
+ * Clears any stale validation errors, aria-invalid attributes, and error summaries on a form.
+ */
+export function resetFormValidation(form: HTMLFormElement | null): void {
+  if (!form) return;
+  Array.from(form.elements).forEach((el) => {
+    if (!(el instanceof HTMLElement)) return;
+    globalDirtyState.delete(el);
+    globalFlagged.delete(el);
+    globalAnnounced.delete(el);
+    el.classList.remove('user-invalid-fallback', 'user-valid-fallback');
+    if (el.matches('input, select, textarea')) {
+      el.setAttribute('aria-invalid', 'false');
+      const errorId = el.dataset.error;
+      if (errorId) {
+        const ids = (el.getAttribute('aria-describedby') || '')
+          .split(/\s+/)
+          .filter((id) => id && id !== errorId);
+        if (ids.length) el.setAttribute('aria-describedby', ids.join(' '));
+        else el.removeAttribute('aria-describedby');
+      }
+    }
+  });
+  const summary = form.querySelector<HTMLElement>('.form-error-summary');
+  if (summary) {
+    summary.hidden = true;
+    summary.textContent = '';
+  }
+}
 
 /**
  * Synchronizes aria-invalid, aria-describedby, fallback classes, and polite error
@@ -265,9 +356,6 @@ export function initAccessibleFormValidation(): void {
 
   const supportsUserInvalid =
     typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('selector(:user-invalid)');
-  const dirtyState = new WeakMap<Element, { hasInteracted: boolean; hasBlurred: boolean }>();
-  const flagged = new WeakSet<Element>();
-  const announced = new WeakSet<Element>();
   let announceTimer: number | null = null;
   let announcedField: Element | null = null;
 
@@ -306,11 +394,11 @@ export function initAccessibleFormValidation(): void {
     const el = target as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null;
     if (!el || !el.matches?.('input, select, textarea')) return;
 
-    const state = dirtyState.get(el);
+    const state = globalDirtyState.get(el);
     const interactedInvalid = Boolean(state?.hasInteracted && state?.hasBlurred && !el.validity.valid);
     let isInvalid = false;
     if (supportsUserInvalid) {
-      isInvalid = el.matches(':user-invalid') || interactedInvalid;
+      isInvalid = (Boolean(state?.hasInteracted || state?.hasBlurred) && el.matches(':user-invalid')) || interactedInvalid;
     } else {
       isInvalid = interactedInvalid;
       el.classList.toggle('user-invalid-fallback', isInvalid);
@@ -318,18 +406,18 @@ export function initAccessibleFormValidation(): void {
     }
 
     if (isInvalid) {
-      if (allowAnnounce && !announced.has(el)) {
+      if (allowAnnounce && !globalAnnounced.has(el)) {
         announceError(el);
-        announced.add(el);
+        globalAnnounced.add(el);
       }
       el.setAttribute('aria-invalid', 'true');
       linkError(el, true);
-      flagged.add(el);
-    } else if (flagged.has(el) || el.getAttribute('aria-invalid') !== 'true') {
+      globalFlagged.add(el);
+    } else if (globalFlagged.has(el) || el.getAttribute('aria-invalid') !== 'true') {
       el.setAttribute('aria-invalid', 'false');
       linkError(el, false);
-      flagged.delete(el);
-      announced.delete(el);
+      globalFlagged.delete(el);
+      globalAnnounced.delete(el);
       if (announcedField === el && announceTimer !== null) {
         window.clearTimeout(announceTimer);
         announceTimer = null;
@@ -344,9 +432,9 @@ export function initAccessibleFormValidation(): void {
     (e) => {
       const el = e.target as HTMLInputElement | null;
       if (el?.matches?.('input, select, textarea')) {
-        const st = dirtyState.get(el) || { hasInteracted: false, hasBlurred: false };
+        const st = globalDirtyState.get(el) || { hasInteracted: false, hasBlurred: false };
         st.hasBlurred = true;
-        dirtyState.set(el, st);
+        globalDirtyState.set(el, st);
         syncAria(el, true);
       }
     },
@@ -356,9 +444,9 @@ export function initAccessibleFormValidation(): void {
   document.addEventListener('input', (e) => {
     const el = e.target as HTMLInputElement | null;
     if (!el?.matches?.('input, select, textarea')) return;
-    const st = dirtyState.get(el) || { hasInteracted: false, hasBlurred: false };
+    const st = globalDirtyState.get(el) || { hasInteracted: false, hasBlurred: false };
     st.hasInteracted = true;
-    dirtyState.set(el, st);
+    globalDirtyState.set(el, st);
     if (el.hasAttribute('aria-invalid')) syncAria(el, false);
   });
 
@@ -367,10 +455,10 @@ export function initAccessibleFormValidation(): void {
     (e) => {
       const el = e.target as HTMLInputElement | null;
       if (!el?.matches?.('input, select, textarea')) return;
-      const st = dirtyState.get(el) || { hasInteracted: false, hasBlurred: false };
+      const st = globalDirtyState.get(el) || { hasInteracted: false, hasBlurred: false };
       st.hasInteracted = true;
       st.hasBlurred = true;
-      dirtyState.set(el, st);
+      globalDirtyState.set(el, st);
       syncAria(el, true);
     },
     true
@@ -381,8 +469,8 @@ export function initAccessibleFormValidation(): void {
     (e) => {
       const el = e.target as HTMLInputElement | null;
       if (!el?.matches?.('input, select, textarea')) return;
-      dirtyState.set(el, { hasInteracted: true, hasBlurred: true });
-      announced.add(el);
+      globalDirtyState.set(el, { hasInteracted: true, hasBlurred: true });
+      globalAnnounced.add(el);
       syncAria(el, false);
     },
     true
@@ -393,18 +481,7 @@ export function initAccessibleFormValidation(): void {
     (e) => {
       const form = e.target as HTMLFormElement | null;
       if (!form?.elements) return;
-      window.setTimeout(() => {
-        Array.from(form.elements).forEach((el) => {
-          dirtyState.delete(el);
-          el.classList.remove('user-invalid-fallback', 'user-valid-fallback');
-          syncAria(el, false);
-        });
-        const summary = form.querySelector<HTMLElement>('.form-error-summary');
-        if (summary) {
-          summary.hidden = true;
-          summary.textContent = '';
-        }
-      });
+      window.setTimeout(() => resetFormValidation(form));
     },
     true
   );
@@ -431,7 +508,7 @@ export function initAccessibleFormValidation(): void {
       Array.from(form.elements).forEach((node) => {
         const ctrl = node as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
         if (!ctrl.matches?.('input, select, textarea') || ctrl.disabled) return;
-        dirtyState.set(ctrl, { hasInteracted: true, hasBlurred: true });
+        globalDirtyState.set(ctrl, { hasInteracted: true, hasBlurred: true });
         syncAria(ctrl, false);
         if (!ctrl.validity.valid) {
           invalidCount++;
@@ -475,7 +552,7 @@ export function initAccessibleFormValidation(): void {
       'aria-label',
       willShow ? (isEn ? 'Hide secret value' : 'إخفاء القيمة') : isEn ? 'Show secret value' : 'إظهار القيمة'
     );
-    toggleBtn.textContent = willShow ? (isEn ? '🙈' : '🙈') : isEn ? '👁️' : '👁️';
+    toggleBtn.textContent = willShow ? '🙈' : '👁️';
   });
 }
 
@@ -509,57 +586,67 @@ export async function copyToClipboard(text: string, successMessage: string): Pro
 }
 
 /**
- * Sets up native <dialog> elements with returnValue cleanup and
- * closedby="any" light-dismiss fallback for Safari / older browsers.
+ * Sets up native <dialog> elements with returnValue cleanup, focus restoration,
+ * form validation reset, and closedby="any" light-dismiss fallback.
  */
 const dialogOpeners = new WeakMap<HTMLDialogElement, HTMLElement>();
+const registeredDialogs = new WeakSet<HTMLDialogElement>();
 
-export function setupDialogs(): void {
-  const dialogs = document.querySelectorAll<HTMLDialogElement>('dialog');
-  dialogs.forEach((dialog) => {
-    dialog.addEventListener('close', () => {
-      dialog.returnValue = '';
-      const opener = dialogOpeners.get(dialog);
-      dialogOpeners.delete(dialog);
-      if (opener && opener.isConnected && typeof opener.focus === 'function') {
-        window.requestAnimationFrame(() => opener.focus({ preventScroll: true }));
-      }
-    });
+export function registerManagedDialog(dialog: HTMLDialogElement): void {
+  if (registeredDialogs.has(dialog)) return;
+  registeredDialogs.add(dialog);
+
+  dialog.addEventListener('close', () => {
+    dialog.returnValue = '';
+    dialog.querySelectorAll('form').forEach((form) => resetFormValidation(form));
+    const opener = dialogOpeners.get(dialog);
+    dialogOpeners.delete(dialog);
+    if (opener && opener.isConnected && typeof opener.focus === 'function') {
+      window.requestAnimationFrame(() => opener.focus({ preventScroll: true }));
+    }
   });
 
-  if (!('closedBy' in HTMLDialogElement.prototype)) {
-    const isOutside = (e: PointerEvent, dialog: HTMLDialogElement): boolean => {
-      const r = dialog.getBoundingClientRect();
+  if (!('closedBy' in HTMLDialogElement.prototype) && dialog.getAttribute('closedby') === 'any') {
+    const isOutside = (e: PointerEvent, dlg: HTMLDialogElement): boolean => {
+      const r = dlg.getBoundingClientRect();
       return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
     };
-
-    document.querySelectorAll<HTMLDialogElement>('dialog[closedby="any"]').forEach((dialog) => {
-      let pressedOutside = false;
-      dialog.addEventListener('pointerdown', (e) => {
-        if (dialog.open) {
-          pressedOutside = isOutside(e, dialog);
-        }
-      });
-      dialog.addEventListener('pointerup', (e) => {
-        if (dialog.open && pressedOutside && isOutside(e, dialog)) {
-          dialog.close();
-        }
-        pressedOutside = false;
-      });
+    let pressedOutside = false;
+    dialog.addEventListener('pointerdown', (e) => {
+      if (dialog.open) {
+        pressedOutside = isOutside(e, dialog);
+      }
+    });
+    dialog.addEventListener('pointerup', (e) => {
+      if (dialog.open && pressedOutside && isOutside(e, dialog)) {
+        dialog.close();
+      }
+      pressedOutside = false;
     });
   }
 }
 
-export function openDialogById(id: string): void {
-  const dialog = document.getElementById(id) as HTMLDialogElement | null;
+export function setupDialogs(): void {
+  document.querySelectorAll<HTMLDialogElement>('dialog').forEach(registerManagedDialog);
+}
+
+export function openDialogElement(dialog: HTMLDialogElement | null): void {
   if (!dialog) return;
+  registerManagedDialog(dialog);
   if (!dialog.open) {
     const activeEl = document.activeElement as HTMLElement | null;
     if (activeEl && activeEl !== document.body) {
       dialogOpeners.set(dialog, activeEl);
     }
+    dialog.querySelectorAll('form').forEach((form) => resetFormValidation(form));
     dialog.showModal();
+    if (dialog.id === 'settings-modal') void updateOfflineSettings();
   }
+}
+
+export function openDialogById(id: string): void {
+  const dialog = document.getElementById(id) as HTMLDialogElement | null;
+  openDialogElement(dialog);
 }
 
 export function closeDialogById(id: string): void {
@@ -601,6 +688,16 @@ export function initStickyHeaders(): void {
 
 const THEME_STORAGE_KEY = 'umrah_color_scheme';
 
+export function getSavedThemePreference(): 'auto' | 'light' | 'dark' {
+  try {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === 'dark' || saved === 'light') return saved;
+  } catch {
+    // ignore
+  }
+  return 'auto';
+}
+
 export function getResolvedTheme(): 'light' | 'dark' {
   const meta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
   const content = meta?.content || 'light dark';
@@ -620,33 +717,48 @@ export function applyColorScheme(value: string | null): void {
   updateThemeButtonLabel();
 }
 
-export function toggleColorScheme(): void {
-  const currentRendered = getResolvedTheme();
-  const target = currentRendered === 'dark' ? 'light' : 'dark';
-  const systemDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-  const systemScheme = systemDark ? 'dark' : 'light';
-
+export function setThemePreference(pref: 'auto' | 'light' | 'dark', notify: boolean = true): void {
+  const isEn = getCurrentLanguage() === 'en';
   try {
-    if (target === systemScheme) {
+    if (pref === 'auto') {
       localStorage.removeItem(THEME_STORAGE_KEY);
       applyColorScheme(null);
     } else {
-      localStorage.setItem(THEME_STORAGE_KEY, target);
-      applyColorScheme(target);
+      localStorage.setItem(THEME_STORAGE_KEY, pref);
+      applyColorScheme(pref);
     }
   } catch {
-    applyColorScheme(target);
+    applyColorScheme(pref === 'auto' ? null : pref);
   }
-  showToast(target === 'dark' ? '🌙 تم تفعيل الوضع الليلي المريح للعين' : '☀️ تم تفعيل الوضع النهاري');
+  if (notify) {
+    if (pref === 'auto') {
+      showToast(isEn ? '🌓 Synced theme with system preference' : '🌓 تم ربط المظهر بإعدادات النظام تلقائياً');
+    } else if (pref === 'dark') {
+      showToast(isEn ? '🌙 Dark mode enabled' : '🌙 تم تفعيل الوضع الليلي المريح للعين');
+    } else {
+      showToast(isEn ? '☀️ Light mode enabled' : '☀️ تم تفعيل الوضع النهاري');
+    }
+  }
+}
+
+export function toggleColorScheme(): void {
+  const currentRendered = getResolvedTheme();
+  const target = currentRendered === 'dark' ? 'light' : 'dark';
+  setThemePreference(target, true);
 }
 
 export function updateThemeButtonLabel(): void {
   const isDark = getResolvedTheme() === 'dark';
+  const savedPref = getSavedThemePreference();
   const label = isDark ? t('tools.themeLight') : t('tools.theme');
   const icon = isDark ? '☀️' : '🌙';
   document.querySelectorAll<HTMLElement>('[data-theme-toggle]').forEach((btn) => {
     btn.innerHTML = `<span aria-hidden="true">${icon}</span> <span>${escapeHtml(label)}</span>`;
     btn.setAttribute('aria-pressed', String(isDark));
+  });
+  document.querySelectorAll<HTMLElement>('[data-theme-pref]').forEach((btn) => {
+    const mode = btn.dataset.themePref;
+    btn.setAttribute('aria-pressed', String(mode === savedPref));
   });
 }
 
@@ -661,9 +773,16 @@ export function initThemeSync(): void {
       applyColorScheme(e.newValue);
     }
   });
+  document.querySelectorAll<HTMLElement>('[data-theme-pref]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mode = (btn.dataset.themePref || 'auto') as 'auto' | 'light' | 'dark';
+      setThemePreference(mode, true);
+    });
+  });
 }
 
 export function updateNetworkStatusBadge(): void {
+  void updateOfflineSettings();
   const el = document.getElementById('network-status-pill');
   if (!el) return;
   if (navigator.onLine) {
@@ -676,9 +795,12 @@ export function updateNetworkStatusBadge(): void {
 }
 
 export function registerServiceWorkerAndNetworkStatus(): void {
-  if ('serviceWorker' in navigator) {
+  document.getElementById('btn-check-offline-status')?.addEventListener('click', () => { void updateOfflineSettings(); });
+  if (import.meta.env.PROD && 'serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js').catch(() => {
+      navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready).then(() => {
+        void updateOfflineSettings();
+      }).catch(() => {
         // Ignore registration errors in unsupported environments
       });
     });
@@ -693,7 +815,7 @@ let lightboxWired = false;
 
 /**
  * Enables tap-to-zoom lightbox previews on Atlas, Ziyarat, and Gate photos
- * using a shared native <dialog> without duplicating modal markup.
+ * using a shared managed native <dialog> without duplicating modal markup.
  */
 export function initImageLightbox(): void {
   if (lightboxWired) return;
@@ -715,6 +837,7 @@ export function initImageLightbox(): void {
       <p id="lightbox-caption" style="font-size:0.86rem;color:var(--text-muted);margin-top:0.65rem;line-height:1.6;"></p>
     `;
     document.body.appendChild(dialog);
+    registerManagedDialog(dialog);
 
     dialog.querySelector('[data-close-lightbox]')?.addEventListener('click', () => {
       dialog?.close();
@@ -740,15 +863,17 @@ export function initImageLightbox(): void {
     }
     if (titleEl) titleEl.textContent = title;
     if (capEl) capEl.textContent = alt !== title ? alt : '';
-    if (!dialog.open) dialog.showModal();
+    openDialogElement(dialog);
   });
 }
 
 const SENIOR_MODE_STORAGE_KEY = 'umrah_senior_mode_v2';
 const REDUCE_MOTION_STORAGE_KEY = 'umrah_reduce_motion_v1';
+const HIGH_CONTRAST_STORAGE_KEY = 'umrah_high_contrast_v1';
 
 let isSeniorModeEnabled = false;
 let isReduceMotionEnabled = false;
+let isHighContrastEnabled = false;
 
 export function updateSeniorButtonLabel(): void {
   const label = isSeniorModeEnabled ? t('tools.seniorActive') : t('tools.senior');
@@ -761,6 +886,7 @@ export function updateSeniorButtonLabel(): void {
 
 export function applySeniorMode(enabled: boolean): void {
   isSeniorModeEnabled = enabled;
+  document.documentElement.classList.toggle('senior-scale', enabled);
   document.body.classList.toggle('senior-mode', enabled);
   updateSeniorButtonLabel();
 }
@@ -822,11 +948,11 @@ export function toggleReduceMotion(): void {
   showToast(
     next
       ? isEn
-        ? 'Reduced animations enabled'
-        : 'تم تفعيل وضع تقليل الحركة لراحة العين'
+        ? 'Reduced Motion Enabled'
+        : 'تم تفعيل تقليل الحركة والتأثيرات'
       : isEn
-        ? 'Standard interface motion restored'
-        : 'تم الرجوع للحركة الافتراضية'
+        ? 'Standard Animations Restored'
+        : 'تمت استعادة التأثيرات الحركية المعتادة'
   );
 }
 
@@ -838,4 +964,52 @@ export function initReduceMotion(): void {
     saved = false;
   }
   applyReduceMotion(saved);
+}
+
+export function updateContrastButtonLabel(): void {
+  const label = isHighContrastEnabled ? t('prefs.contrastActive') : t('prefs.contrastLabel');
+  document.querySelectorAll<HTMLElement>('[data-contrast-toggle]').forEach((btn) => {
+    btn.classList.toggle('active', isHighContrastEnabled);
+    btn.setAttribute('aria-pressed', String(isHighContrastEnabled));
+    btn.innerHTML = `<span aria-hidden="true">☀️</span> <span>${escapeHtml(label)}</span>`;
+  });
+}
+
+export function applyHighContrast(enabled: boolean): void {
+  isHighContrastEnabled = enabled;
+  document.body.classList.toggle('high-contrast-mode', enabled);
+  updateContrastButtonLabel();
+}
+
+export function toggleHighContrast(): void {
+  const isEn = getCurrentLanguage() === 'en';
+  const next = !isHighContrastEnabled;
+  applyHighContrast(next);
+  try {
+    localStorage.setItem(HIGH_CONTRAST_STORAGE_KEY, next ? '1' : '0');
+  } catch {
+    // ignore
+  }
+  showToast(
+    next
+      ? isEn
+        ? 'High-Contrast Outdoor Glare Mode Enabled'
+        : 'تم تفعيل وضع التباين العالي تحت الشمس'
+      : isEn
+        ? 'Standard Contrast Restored'
+        : 'تمت استعادة التباين المعتاد'
+  );
+}
+
+export function initHighContrast(): void {
+  let saved = false;
+  try {
+    saved = localStorage.getItem(HIGH_CONTRAST_STORAGE_KEY) === '1';
+  } catch {
+    saved = false;
+  }
+  applyHighContrast(saved);
+  document.querySelectorAll<HTMLElement>('[data-contrast-toggle]').forEach((btn) => {
+    btn.addEventListener('click', toggleHighContrast);
+  });
 }

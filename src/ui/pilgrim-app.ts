@@ -6,6 +6,7 @@ import { PackingCatalog, ChecklistCategory } from '../guidance/packing-checklist
 import { CurrencyAndTaxiService } from '../financial/currency-and-taxi.js';
 import { EmergencySOSDispatcher, Hotel, TripStatus } from '../operations/trip-logistics.js';
 import { OFFICIAL_SAUDI_RESOURCES } from '../guidance/official-resources.js';
+import { HOTEL_PRESETS } from '../domain/shared-domain.js';
 import {
   getTripStageLabel,
   escapeHtml,
@@ -13,9 +14,12 @@ import {
   renderQrSvg,
   getMakkahHijriDate,
   showToast,
+  showUndoToast,
+  handleTwoStepDelete,
   copyToClipboard,
   setupDialogs,
   openDialogById,
+  openDialogElement,
   closeDialogById,
   initAccessibleFormValidation,
   getRadioGroupValue,
@@ -30,6 +34,8 @@ import {
   initReduceMotion,
   toggleReduceMotion,
   updateMotionButtonLabel,
+  initHighContrast,
+  updateContrastButtonLabel,
   initImageLightbox,
   updateNetworkStatusBadge,
   registerServiceWorkerAndNetworkStatus,
@@ -37,6 +43,10 @@ import {
 import { dataUrlToBlob, idbDeleteBlob, idbGetBlob, idbSetBlob } from './storage.js';
 import { getCurrentLanguage, initLanguage, t, toggleLanguage } from './i18n.js';
 import { renderBrandViews } from './pilgrim/brand-view.js';
+import { renderUmrahReadinessQuiz } from './pilgrim/quiz-view.js';
+import { renderEverydayEssentials, openEverydayEssentials } from './pilgrim/essentials-view.js';
+import { renderLearningPath } from './pilgrim/learning-path-view.js';
+import { LEARNING_DESTINATIONS, type LearningDestination } from '../guidance/learning-path.js';
 import { renderEditorialMethodologyHtml, renderReferencePillsHtml } from './references-ui.js';
 import {
   FIQH_RULINGS_EN,
@@ -57,6 +67,9 @@ import {
   openMyInstallmentsModal,
 } from './pilgrim/installments-view.js';
 import { postLiveSosToCloud, fetchBadgeFromCloud } from './cloud-sync.js';
+import { readProfileLink, cleanProfileLink } from './profile-link.js';
+import { updateTabHistory } from './tab-history.js';
+import type { PilgrimInstallmentSummary } from './pilgrim/installments-view.js';
 
 interface PilgrimProfile {
   fullName: string;
@@ -102,44 +115,6 @@ const DEFAULT_PROFILE: PilgrimProfile = {
   medicalNote: 'لا توجد حساسية أو حالات مزمنة مسجلة',
 };
 
-const HOTEL_PRESETS: Record<
-  string,
-  { nameAr: string; nameEn: string; addressAr: string; phone: string; lat: number; lng: number }
-> = {
-  kiswah: {
-    nameAr: 'فندق أبراج الكسوة',
-    nameEn: 'Al Kiswah Towers Hotel',
-    addressAr: 'التيسير، جرول، مكة المكرمة',
-    phone: '+966125300000',
-    lat: 21.4312,
-    lng: 39.8165,
-  },
-  clock: {
-    nameAr: 'وقف الملك عبد العزيز (أبراج البيت)',
-    nameEn: 'Abraj Al Bait / Clock Tower',
-    addressAr: 'أجياد، أمام بوابة الملك عبد العزيز (بوابة 1)',
-    phone: '+966125718888',
-    lat: 21.4189,
-    lng: 39.8257,
-  },
-  'jabal-omar': {
-    nameAr: 'فنادق جبل عمر / هيلتون مكة',
-    nameEn: 'Jabal Omar / Hilton Makkah',
-    addressAr: 'شارع إبراهيم الخليل، الشبيكة، مكة المكرمة',
-    phone: '+966125340000',
-    lat: 21.4212,
-    lng: 39.8209,
-  },
-  ghazza: {
-    nameAr: 'فنادق الغزة وريع بخش',
-    nameEn: 'Al Ghazza / Rea Bakhash Hotels',
-    addressAr: 'حي الغزة، الجهة الشمالية الشرقية للحرم',
-    phone: '+966125730000',
-    lat: 21.4285,
-    lng: 39.8295,
-  },
-};
-
 const STORAGE_KEYS = {
   PROFILE: 'umrah_pilgrim_profile_v2',
   TAWAF_LAP: 'umrah_tawaf_lap_v2',
@@ -148,6 +123,7 @@ const STORAGE_KEYS = {
   RATES: 'umrah_sar_egp_rate_v2',
   NUSUK_UMRAH_IMG: 'umrah_nusuk_umrah_img_v2',
   NUSUK_RAWDAH_IMG: 'umrah_nusuk_rawdah_img_v2',
+  JOURNEY_STEPS: 'umrah_journey_steps_v1',
 };
 
 const prayerEngine = new PrayerTimesEngine();
@@ -166,9 +142,12 @@ let talbiyahAudio: HTMLAudioElement | null = null;
 let lapChimeAudio: HTMLAudioElement | null = null;
 let wakeLockSentinel: WakeLockSentinel | null = null;
 let activeFocusMode: 'tawaf' | 'sai' = 'tawaf';
-let currentAtlasFilter = 'ALL';
+let currentAtlasFilter = 'KAABA_CORE';
+let currentAtlasQuery = '';
 let currentFiqhFilter = 'ALL';
 let currentFiqhQuery = '';
+let showCompanionPacking = false;
+let completedJourneySteps = new Set<string>();
 const nusukObjectUrls: Partial<Record<'umrah' | 'rawdah', string>> = {};
 
 function hasCustomProfileData(p: PilgrimProfile | null): boolean {
@@ -182,7 +161,7 @@ function hasCustomProfileData(p: PilgrimProfile | null): boolean {
   );
 }
 
-function loadProfile(): void {
+function loadProfile(params: URLSearchParams): void {
   let existingSaved: PilgrimProfile | null = null;
   try {
     const saved = localStorage.getItem(STORAGE_KEYS.PROFILE);
@@ -195,7 +174,6 @@ function loadProfile(): void {
     profile = { ...DEFAULT_PROFILE };
   }
 
-  const params = new URLSearchParams(window.location.search);
   const candidate: PilgrimProfile = { ...profile };
   const keysMap: Array<[string, keyof PilgrimProfile]> = [
     ['name', 'fullName'],
@@ -242,6 +220,9 @@ function loadProfile(): void {
     candidate.hotelLat = preset.lat;
     candidate.hotelLng = preset.lng;
     updatedFromUrl = true;
+  } else if (params.get('hotel')) {
+    candidate.hotelKey = 'custom';
+    candidate.hotelNameEn = params.get('hotel')!.trim();
   }
 
   const installmentInspection = inspectPersonalInstallmentsFromStorageAndParams(params);
@@ -270,6 +251,8 @@ function loadProfile(): void {
         setPersonalInstallmentData(installmentInspection.candidate);
       }
       renderProfileUI();
+      renderPackingChecklist();
+      renderUmrahReadinessQuiz(profile.gender || 'MALE');
       updatePrayerUI();
       showToast(
         isEn ? `✅ Updated card data: ${profile.fullName}` : `✅ تم تحديث بيانات بطاقتك: ${profile.fullName}`
@@ -336,9 +319,10 @@ function showSharedLinkOverwriteConfirm(newName: string, onConfirm: () => void):
   `;
 
   document.body.appendChild(modal);
-  modal.showModal();
+  openDialogElement(modal);
 
   const cleanup = () => {
+    if (modal.open) modal.close();
     if (modal.isConnected) modal.remove();
   };
 
@@ -572,15 +556,28 @@ function openQuickSituationModal(kind: 'wudu' | 'miqat' | 'cart'): void {
   openDialogById('quick-ruling-modal');
 }
 
+function syncCustomHotelFieldsVisibility(presetKey: string): void {
+  const customWrap = document.getElementById('custom-hotel-fields');
+  if (customWrap) {
+    customWrap.hidden = presetKey !== 'custom';
+  }
+}
+
 function openProfileEditModal(): void {
   const form = document.getElementById('profile-form') as HTMLFormElement | null;
   (document.getElementById('edit-name') as HTMLInputElement).value = profile.fullName;
   (document.getElementById('edit-passport') as HTMLInputElement).value = profile.passportNumber;
   (document.getElementById('edit-stage') as HTMLSelectElement).value = profile.tripStage;
+  const effectiveHotelKey = HOTEL_PRESETS[profile.hotelKey] ? profile.hotelKey : 'custom';
   if (form) {
-    setRadioGroupValue(form, 'editHotelPreset', profile.hotelKey);
+    setRadioGroupValue(form, 'editHotelPreset', effectiveHotelKey);
     setRadioGroupValue(form, 'editGender', profile.gender || 'MALE');
   }
+  syncCustomHotelFieldsVisibility(effectiveHotelKey);
+  const customNameEl = document.getElementById('edit-custom-hotel-name') as HTMLInputElement | null;
+  const customAddrEl = document.getElementById('edit-custom-hotel-addr') as HTMLInputElement | null;
+  if (customNameEl) customNameEl.value = profile.hotelNameAr;
+  if (customAddrEl) customAddrEl.value = profile.hotelAddressAr;
   (document.getElementById('edit-room') as HTMLInputElement).value = profile.roomNumber;
   (document.getElementById('edit-bus') as HTMLInputElement).value = profile.busNumber;
   (document.getElementById('edit-sup-name') as HTMLInputElement).value = profile.supervisorName;
@@ -594,7 +591,10 @@ function handleProfileSave(e: Event): void {
   e.preventDefault();
   const form = e.target as HTMLFormElement;
   const presetKey = getRadioGroupValue(form, 'editHotelPreset', 'kiswah');
+  const isCustomHotel = presetKey === 'custom' || !HOTEL_PRESETS[presetKey];
   const preset = HOTEL_PRESETS[presetKey] || HOTEL_PRESETS.kiswah;
+  const customHotelName = (document.getElementById('edit-custom-hotel-name') as HTMLInputElement | null)?.value.trim();
+  const customHotelAddr = (document.getElementById('edit-custom-hotel-addr') as HTMLInputElement | null)?.value.trim();
   const nextStage = (document.getElementById('edit-stage') as HTMLSelectElement).value as TripStatus;
   const nextGender = getRadioGroupValue(form, 'editGender', 'MALE') as 'MALE' | 'FEMALE';
 
@@ -603,13 +603,13 @@ function handleProfileSave(e: Event): void {
     fullName: (document.getElementById('edit-name') as HTMLInputElement).value.trim() || DEFAULT_PROFILE.fullName,
     passportNumber: (document.getElementById('edit-passport') as HTMLInputElement).value.trim() || DEFAULT_PROFILE.passportNumber,
     tripStage: nextStage || profile.tripStage,
-    hotelKey: presetKey,
-    hotelNameAr: preset.nameAr,
-    hotelNameEn: preset.nameEn,
-    hotelAddressAr: preset.addressAr,
-    hotelPhone: preset.phone,
-    hotelLat: preset.lat,
-    hotelLng: preset.lng,
+    hotelKey: isCustomHotel ? 'custom' : presetKey,
+    hotelNameAr: isCustomHotel ? customHotelName || profile.hotelNameAr : preset.nameAr,
+    hotelNameEn: isCustomHotel ? customHotelName || profile.hotelNameEn : preset.nameEn,
+    hotelAddressAr: isCustomHotel ? customHotelAddr || profile.hotelAddressAr : preset.addressAr,
+    hotelPhone: isCustomHotel ? profile.hotelPhone : preset.phone,
+    hotelLat: isCustomHotel ? profile.hotelLat : preset.lat,
+    hotelLng: isCustomHotel ? profile.hotelLng : preset.lng,
     roomNumber: (document.getElementById('edit-room') as HTMLInputElement).value.trim() || DEFAULT_PROFILE.roomNumber,
     busNumber: (document.getElementById('edit-bus') as HTMLInputElement).value.trim() || DEFAULT_PROFILE.busNumber,
     gender: nextGender,
@@ -627,13 +627,16 @@ function handleProfileSave(e: Event): void {
 
   saveProfile();
   renderProfileUI();
+  renderPackingChecklist();
+  renderUmrahReadinessQuiz(profile.gender || 'MALE');
   renderBrandViews(() => switchTab('abshirou'), {
     fullName: profile.fullName,
     tripCode: profile.tripCode,
     tripTitle: profile.tripTitle,
   });
   closeDialogById('profile-modal');
-  showToast('✅ تم حفظ بيانات بطاقتك وكارت الفندق على جهازك');
+  const isEn = getCurrentLanguage() === 'en';
+  showToast(isEn ? '✅ Saved your profile and hotel card on this device' : '✅ تم حفظ بيانات بطاقتك وكارت الفندق على جهازك');
 }
 
 function setPrayerCity(city: CityLocation, notify: boolean = true): void {
@@ -679,10 +682,50 @@ function formatCompactRemaining(totalMinutes: number, isEn: boolean): string {
   return hrs > 0 ? `${hrs}س ${mins}د` : `${mins}د`;
 }
 
-function updatePrayerUI(): void {
+let cachedPrayerSchedule: ReturnType<PrayerTimesEngine['getPrayerScheduleState']> | null = null;
+let cachedPrayerMinuteBucket = -1;
+let cachedPrayerMeasuredAt = 0;
+let cachedPrayerCity: CityLocation | null = null;
+let cachedPrayerLang = '';
+
+function updatePrayerUI(forceFull: boolean = false): void {
+  if (!forceFull && typeof document !== 'undefined' && document.hidden) {
+    return;
+  }
   const isEn = getCurrentLanguage() === 'en';
+  const langKey = isEn ? 'en' : 'ar';
   const now = new Date();
+  const minuteBucket = Math.floor(now.getTime() / 30000);
+  const needsFullRecalc =
+    forceFull ||
+    !cachedPrayerSchedule ||
+    minuteBucket !== cachedPrayerMinuteBucket ||
+    activePrayerCity !== cachedPrayerCity ||
+    langKey !== cachedPrayerLang;
+
+  if (!needsFullRecalc && cachedPrayerSchedule) {
+    // Fast 1-second path: only decrement seconds and update the countdown text node!
+    const elapsedSec = Math.max(0, Math.floor((now.getTime() - cachedPrayerMeasuredAt) / 1000));
+    const remSec = Math.max(0, cachedPrayerSchedule.next.secondsRemaining - elapsedSec);
+    if (remSec > 0) {
+      const heroCountdown = document.getElementById('prayer-hero-countdown');
+      if (heroCountdown) {
+        const hrs = Math.floor(remSec / 3600);
+        const mins = Math.floor((remSec % 3600) / 60);
+        const secs = remSec % 60;
+        const pad2 = (n: number) => String(n).padStart(2, '0');
+        heroCountdown.textContent = `${pad2(hrs)}:${pad2(mins)}:${pad2(secs)}`;
+      }
+      return;
+    }
+  }
+
   const schedule = prayerEngine.getPrayerScheduleState(activePrayerCity, now);
+  cachedPrayerSchedule = schedule;
+  cachedPrayerMeasuredAt = now.getTime();
+  cachedPrayerMinuteBucket = minuteBucket;
+  cachedPrayerCity = activePrayerCity;
+  cachedPrayerLang = langKey;
   const { times, next, cards } = schedule;
 
   const cityTitle = document.getElementById('prayer-city-title');
@@ -1131,13 +1174,84 @@ function playLapChime(): void {
   }
 }
 
+function loadJourneySteps(): void {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORAGE_KEYS.JOURNEY_STEPS) || '[]');
+    if (Array.isArray(raw)) {
+      completedJourneySteps = new Set(raw.map(String));
+    }
+  } catch {
+    completedJourneySteps = new Set();
+  }
+  renderJourneyStepper();
+}
+
+function saveJourneySteps(): void {
+  try {
+    localStorage.setItem(STORAGE_KEYS.JOURNEY_STEPS, JSON.stringify(Array.from(completedJourneySteps)));
+  } catch {
+    // ignore
+  }
+}
+
+function markJourneyStep(stepKey: string, completed: boolean = true): void {
+  if (completed) completedJourneySteps.add(stepKey);
+  else completedJourneySteps.delete(stepKey);
+  saveJourneySteps();
+  renderJourneyStepper();
+}
+
+function renderJourneyStepper(): void {
+  const stepOrder = ['ihram', 'tawaf', 'maqam', 'sai', 'tahallul'];
+  let firstIncompleteFound = false;
+  document.querySelectorAll<HTMLButtonElement>('[data-journey-step]').forEach((btn) => {
+    const key = btn.dataset.journeyStep || '';
+    const done = completedJourneySteps.has(key);
+    btn.setAttribute('aria-pressed', String(done));
+    const isCurrent = !done && !firstIncompleteFound;
+    if (isCurrent) firstIncompleteFound = true;
+    btn.classList.toggle('current-step', isCurrent);
+    const iconSpan = btn.querySelector('span[aria-hidden="true"]');
+    if (iconSpan) iconSpan.textContent = done ? '✅' : isCurrent ? '🎯' : '⬜';
+  });
+  const pctBadge = document.getElementById('journey-stepper-pct');
+  if (pctBadge) {
+    const doneCount = stepOrder.filter((k) => completedJourneySteps.has(k)).length;
+    pctBadge.textContent = `${doneCount} / 5`;
+    pctBadge.className = `badge ${doneCount === 5 ? 'badge-success' : 'badge-primary'}`;
+  }
+}
+
+function setTawafLapDirectly(targetLap: number): void {
+  const clamped = Math.max(1, Math.min(7, targetLap));
+  tawafCounter.reset();
+  while (tawafCounter.currentLap < clamped) {
+    tawafCounter.completeCurrentLap();
+  }
+  saveCounterState();
+  renderTawafUI();
+}
+
+function setSaiLapDirectly(targetLap: number): void {
+  const clamped = Math.max(1, Math.min(7, targetLap));
+  saiCounter.reset();
+  while (saiCounter.currentLap < clamped) {
+    saiCounter.completeCurrentLap();
+  }
+  saveCounterState();
+  renderSaiUI();
+}
+
 function incrementTawaf(): void {
   const res = tawafCounter.completeCurrentLap();
   saveCounterState();
   renderTawafUI();
   playLapChime();
   if (res.hapticFeedbackPattern === 'VIBRATE_COMPLETE') {
+    markJourneyStep('ihram', true);
+    markJourneyStep('tawaf', true);
     if ('vibrate' in navigator) navigator.vibrate([200, 100, 200]);
+    closeDialogById('focus-ritual-modal');
     const body = document.getElementById('completion-modal-body');
     const title = document.getElementById('completion-modal-title');
     if (title) title.textContent = '🎉 اكتمل الطواف بفضل الله (7 أشواط)';
@@ -1157,10 +1271,12 @@ function incrementTawaf(): void {
     }
     openDialogById('completion-modal');
     document.getElementById('btn-tawaf-done-zamzam')?.addEventListener('click', () => {
+      markJourneyStep('maqam', true);
       closeDialogById('completion-modal');
       switchTab('kaaba-core');
     });
     document.getElementById('btn-tawaf-done-start-sai')?.addEventListener('click', () => {
+      markJourneyStep('maqam', true);
       closeDialogById('completion-modal');
       openFocusRitual('sai');
     });
@@ -1178,11 +1294,27 @@ function undoTawaf(): void {
   showToast(`↩️ تم التراجع إلى الشوط رقم (${lap})`);
 }
 
-function resetTawaf(): void {
-  tawafCounter.reset();
-  saveCounterState();
-  renderTawafUI();
-  showToast('تمت إعادة ضبط عداد الطواف');
+function resetTawaf(btn?: HTMLElement): void {
+  const isEn = getCurrentLanguage() === 'en';
+  const prevLap = tawafCounter.currentLap;
+  const doReset = () => {
+    tawafCounter.reset();
+    saveCounterState();
+    renderTawafUI();
+    showUndoToast(
+      isEn ? 'Reset Tawaf counter to Lap 1' : 'تمت إعادة ضبط عداد الطواف إلى الشوط 1',
+      isEn ? '↩️ Undo' : '↩️ تراجع',
+      () => {
+        setTawafLapDirectly(prevLap);
+        showToast(isEn ? `Restored Tawaf to Lap ${prevLap}` : `✅ تمت استعادة الطواف للشوط ${prevLap}`);
+      }
+    );
+  };
+  if (btn && prevLap > 1) {
+    handleTwoStepDelete(btn, isEn ? 'Confirm?' : 'تأكيد؟', doReset);
+  } else {
+    doReset();
+  }
 }
 
 function incrementSai(): void {
@@ -1191,7 +1323,9 @@ function incrementSai(): void {
   renderSaiUI();
   playLapChime();
   if (res.isCompleted) {
+    markJourneyStep('sai', true);
     if ('vibrate' in navigator) navigator.vibrate([200, 100, 200]);
+    closeDialogById('focus-ritual-modal');
     const body = document.getElementById('completion-modal-body');
     const title = document.getElementById('completion-modal-title');
     if (title) title.textContent = '🎉 تقبل الله طاعتكم! اكتمل السعي (7 أشواط)';
@@ -1203,10 +1337,18 @@ function incrementSai(): void {
           • <strong>للرجال:</strong> يُفضل التوجه إلى صالونات الحلاقة المرخصة بأبراج البيت أو جبل عمر أو الشبيكة والتأكد من شفرة معقمة جديدة.<br>
           • <strong>للنساء:</strong> تقص قدر أنملة (~1.5–2 سم) من أطراف الشعر <strong>في غرفتها بالفندق</strong> ولا يجوز كشف شعرها أمام الرجال عند المروة.
         </div>
-        <button type="button" id="btn-sai-done-gate45" class="btn btn-primary" style="width:100%;margin-top:0.65rem;">🚪 عرض مخرج المروة وباب الفتح (بوابة 45) والفنادق</button>
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.65rem;">
+          <button type="button" id="btn-sai-done-cert" class="btn btn-gold" style="flex:1;">📜 إصدار شهادة إتمام العمرة</button>
+          <button type="button" id="btn-sai-done-gate45" class="btn btn-primary" style="flex:1;">🚪 عرض مخرج المروة وباب الفتح (45)</button>
+        </div>
       `;
     }
     openDialogById('completion-modal');
+    document.getElementById('btn-sai-done-cert')?.addEventListener('click', () => {
+      markJourneyStep('tahallul', true);
+      closeDialogById('completion-modal');
+      openDialogById('certificate-modal');
+    });
     document.getElementById('btn-sai-done-gate45')?.addEventListener('click', () => {
       closeDialogById('completion-modal');
       switchTab('haram-atlas');
@@ -1225,11 +1367,27 @@ function undoSai(): void {
   showToast(`↩️ تم التراجع إلى الشوط رقم (${lap})`);
 }
 
-function resetSai(): void {
-  saiCounter.reset();
-  saveCounterState();
-  renderSaiUI();
-  showToast('تمت إعادة ضبط عداد السعي');
+function resetSai(btn?: HTMLElement): void {
+  const isEn = getCurrentLanguage() === 'en';
+  const prevLap = saiCounter.currentLap;
+  const doReset = () => {
+    saiCounter.reset();
+    saveCounterState();
+    renderSaiUI();
+    showUndoToast(
+      isEn ? "Reset Sa'i counter to Lap 1" : 'تمت إعادة ضبط عداد السعي إلى الشوط 1',
+      isEn ? '↩️ Undo' : '↩️ تراجع',
+      () => {
+        setSaiLapDirectly(prevLap);
+        showToast(isEn ? `Restored Sa'i to Lap ${prevLap}` : `✅ تمت استعادة السعي للشوط ${prevLap}`);
+      }
+    );
+  };
+  if (btn && prevLap > 1) {
+    handleTwoStepDelete(btn, isEn ? 'Confirm?' : 'تأكيد؟', doReset);
+  } else {
+    doReset();
+  }
 }
 
 const clipAudioCache: Partial<Record<string, HTMLAudioElement>> = {};
@@ -1487,18 +1645,20 @@ function renderFiqhSection(): void {
     .join('');
 }
 
-function renderWomenFiqhSection(): void {
-  renderFiqhSection();
-}
-
 function renderPackingChecklist(): void {
   const isEn = getCurrentLanguage() === 'en';
-  const categories: Array<{ key: ChecklistCategory; containerId: string }> = [
-    { key: ChecklistCategory.TRAVEL_DOCUMENTS, containerId: 'pack-docs-list' },
-    { key: ChecklistCategory.MENS_IHRAM, containerId: 'pack-men-list' },
-    { key: ChecklistCategory.WOMENS_IHRAM, containerId: 'pack-women-list' },
-    { key: ChecklistCategory.HEALTH_AND_HYGIENE, containerId: 'pack-health-list' },
-    { key: ChecklistCategory.DAILY_HARAM_ESSENTIALS, containerId: 'pack-daily-list' },
+  const isFemale = profile.gender === 'FEMALE';
+  const menCard = document.getElementById('pack-men-card');
+  const womenCard = document.getElementById('pack-women-card');
+  if (menCard) menCard.hidden = isFemale && !showCompanionPacking;
+  if (womenCard) womenCard.hidden = !isFemale && !showCompanionPacking;
+
+  const categories: Array<{ key: ChecklistCategory; containerId: string; hiddenForGender: boolean }> = [
+    { key: ChecklistCategory.TRAVEL_DOCUMENTS, containerId: 'pack-docs-list', hiddenForGender: false },
+    { key: ChecklistCategory.MENS_IHRAM, containerId: 'pack-men-list', hiddenForGender: isFemale && !showCompanionPacking },
+    { key: ChecklistCategory.WOMENS_IHRAM, containerId: 'pack-women-list', hiddenForGender: !isFemale && !showCompanionPacking },
+    { key: ChecklistCategory.HEALTH_AND_HYGIENE, containerId: 'pack-health-list', hiddenForGender: false },
+    { key: ChecklistCategory.DAILY_HARAM_ESSENTIALS, containerId: 'pack-daily-list', hiddenForGender: false },
   ];
 
   let saved: string[] = [];
@@ -1517,7 +1677,7 @@ function renderPackingChecklist(): void {
         const en = PACKING_ITEMS_EN[item.id];
         return `
       <label class="pack-row" for="cb-${escapeHtml(item.id)}">
-        <input type="checkbox" class="packing-cb" id="cb-${escapeHtml(item.id)}" value="${escapeHtml(item.id)}" ${saved.includes(item.id) ? 'checked' : ''}>
+        <input type="checkbox" class="packing-cb" data-active-gender-item="${cat.hiddenForGender ? '0' : '1'}" id="cb-${escapeHtml(item.id)}" value="${escapeHtml(item.id)}" ${saved.includes(item.id) ? 'checked' : ''}>
         <div>
           <strong>${escapeHtml(isEn && en ? en.nameEn : item.nameAr)}</strong>
           <div style="font-size:0.84rem;color:var(--text-muted);">${escapeHtml(isEn && en ? en.descEn : item.descriptionAr)}</div>
@@ -1536,19 +1696,23 @@ function renderPackingChecklist(): void {
 
 function updatePackingProgress(): void {
   const isEn = getCurrentLanguage() === 'en';
-  const checkedIds = Array.from(document.querySelectorAll<HTMLInputElement>('.packing-cb:checked')).map(
-    (cb) => cb.value
-  );
-  const readiness = packingCatalog.calculateReadiness(checkedIds);
+  const allCbs = Array.from(document.querySelectorAll<HTMLInputElement>('.packing-cb'));
+  const checkedIds = allCbs.filter((cb) => cb.checked).map((cb) => cb.value);
+
+  const activeCbs = allCbs.filter((cb) => cb.dataset.activeGenderItem !== '0');
+  const activeChecked = activeCbs.filter((cb) => cb.checked).length;
+  const activeTotal = Math.max(1, activeCbs.length);
+  const percentage = Math.round((activeChecked / activeTotal) * 100);
+
   const pctEl = document.getElementById('packing-percentage-label');
   const barEl = document.getElementById('packing-progress-bar');
   const sumEl = document.getElementById('packing-status-summary');
-  if (pctEl) pctEl.textContent = `${readiness.percentage}%`;
-  if (barEl) barEl.style.width = `${readiness.percentage}%`;
+  if (pctEl) pctEl.textContent = `${percentage}%`;
+  if (barEl) barEl.style.width = `${percentage}%`;
   if (sumEl) {
     sumEl.textContent = isEn
-      ? `Prepared ${readiness.checked} of ${readiness.total} essential items`
-      : `تم تجهيز ${readiness.checked} من ${readiness.total} عنصراً ضرورياً`;
+      ? `Prepared ${activeChecked} of ${activeCbs.length} essential items for your profile`
+      : `تم تجهيز ${activeChecked} من ${activeCbs.length} عنصراً ضرورياً لملفك`;
   }
 
   try {
@@ -1724,7 +1888,39 @@ function updateCurrencyCalculation(): void {
   if (usdEl) usdEl.textContent = `$${usd.toLocaleString('en-US')}`;
 }
 
-function switchTab(rawTab: string): void {
+const renderedTabs = new Set<string>();
+
+function ensureTabRendered(tab: string): void {
+  if (renderedTabs.has(tab)) return;
+  renderedTabs.add(tab);
+  if (tab === 'haram-atlas') {
+    renderZiyaratAndFieldGuides();
+    renderHaramAtlasSection(currentAtlasFilter, currentAtlasQuery);
+    renderGateWayfinder();
+  } else if (tab === 'fiqh') {
+    renderUmrahReadinessQuiz(profile.gender || 'MALE');
+    renderFiqhSection();
+  } else if (tab === 'wallet') {
+    renderEverydayEssentials(profile.tripStage === TripStatus.IN_MADINAH ? 'MADINAH' : 'MAKKAH');
+    renderPackingChecklist();
+    void loadNusukWalletImages();
+    renderCurrencyAndTaxi();
+  }
+}
+
+function navigateLearningPath(destination: LearningDestination): void {
+  const route = LEARNING_DESTINATIONS[destination];
+  if (!route) return;
+  switchTab(route.tab, true, false);
+  const target = 'topic' in route ? openEverydayEssentials(route.topic) : document.querySelector<HTMLElement>(route.selector);
+  if (!target) return;
+  const focusTarget = target.matches('button, input, select, summary, a[href]') ? target : target.querySelector<HTMLElement>('button, input, summary, a[href]') ?? target;
+  if (!focusTarget.matches('button, input, select, summary, a[href]')) focusTarget.setAttribute('tabindex', '-1');
+  focusTarget.focus({ preventScroll: true });
+  target.scrollIntoView({ block: 'center', behavior: 'instant' });
+}
+
+function switchTab(rawTab: string, pushHistory: boolean = true, scrollToTop: boolean = true): void {
   // Support consolidated 4-pillar IA while preserving legacy deep links and contextual aliases
   let tab = rawTab;
   let atlasFilterOverride: string | null = null;
@@ -1748,13 +1944,16 @@ function switchTab(rawTab: string): void {
 
   const tabs = ['rituals', 'haram-atlas', 'fiqh', 'wallet', 'abshirou'];
   if (!tabs.includes(tab)) return;
+  ensureTabRendered(tab);
+  document.body.dataset.activeTab = tab;
+  updateTabHistory(tab, pushHistory);
 
   if (atlasFilterOverride) {
     currentAtlasFilter = atlasFilterOverride;
     document.querySelectorAll<HTMLButtonElement>('[data-atlas-filter]').forEach((b) => {
       b.setAttribute('aria-pressed', String(b.dataset.atlasFilter === atlasFilterOverride));
     });
-    renderHaramAtlasSection(atlasFilterOverride);
+    renderHaramAtlasSection(atlasFilterOverride, currentAtlasQuery);
   }
   if (fiqhFilterOverride) {
     currentFiqhFilter = fiqhFilterOverride;
@@ -1781,7 +1980,7 @@ function switchTab(rawTab: string): void {
   });
 
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || document.body.classList.contains('reduce-motion');
-  window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+  if (scrollToTop) window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
 }
 
 window.addEventListener('DOMContentLoaded', () => {
@@ -1790,21 +1989,30 @@ window.addEventListener('DOMContentLoaded', () => {
   updateThemeButtonLabel();
   initSeniorMode();
   initReduceMotion();
+  initHighContrast();
   setupDialogs();
   initAccessibleFormValidation();
   initImageLightbox();
   initStickyHeaders();
   registerServiceWorkerAndNetworkStatus();
 
-  loadProfile();
-  const initialTab = new URLSearchParams(window.location.search).get('tab');
-  const badgeToken = new URLSearchParams(window.location.search).get('token');
+  document.body.dataset.activeTab = 'rituals';
+  const sharedParams = readProfileLink(new URL(window.location.href));
+  loadProfile(sharedParams);
+  loadJourneySteps();
+  renderLearningPath(navigateLearningPath);
+  const initialTab = sharedParams.get('tab');
+  const badgeToken = sharedParams.get('token');
+  history.replaceState(history.state, '', cleanProfileLink(new URL(window.location.href)));
   if (badgeToken) {
     void fetchBadgeFromCloud(badgeToken).then((cloudBadge) => {
       if (!cloudBadge || typeof cloudBadge.fullName !== 'string') return;
       const merged: PilgrimProfile = {
         ...profile,
         fullName: cloudBadge.fullName,
+        gender: cloudBadge.gender === 'FEMALE' ? 'FEMALE' : cloudBadge.gender === 'MALE' ? 'MALE' : profile.gender,
+        tripStage: Object.values(TripStatus).includes(cloudBadge.tripStage as TripStatus) ? cloudBadge.tripStage as TripStatus : profile.tripStage,
+        hotelKey: typeof cloudBadge.hotelKey === 'string' ? cloudBadge.hotelKey : 'custom',
         passportNumber: typeof cloudBadge.passportNumber === 'string' ? cloudBadge.passportNumber : profile.passportNumber,
         tripCode: typeof cloudBadge.tripCode === 'string' ? cloudBadge.tripCode : profile.tripCode,
         tripTitle: typeof cloudBadge.tripTitle === 'string' ? cloudBadge.tripTitle : profile.tripTitle,
@@ -1818,45 +2026,52 @@ window.addEventListener('DOMContentLoaded', () => {
         supervisorPhone: typeof cloudBadge.supervisorPhone === 'string' ? cloudBadge.supervisorPhone : profile.supervisorPhone,
         meetingPoint: typeof cloudBadge.meetingPoint === 'string' ? cloudBadge.meetingPoint : profile.meetingPoint,
       };
-      if (hasCustomProfileData(profile) && profile.fullName !== merged.fullName) {
-        showSharedLinkOverwriteConfirm(merged.fullName, () => {
-          profile = merged;
-          saveProfile();
-          renderProfileUI();
-          showToast(`☁️ تم تحديث بيانات البطاقة من السحابة: ${profile.fullName}`);
-        });
-      } else {
+      const applyBadge = () => {
         profile = merged;
+        const installments = cloudBadge.installments as Partial<PilgrimInstallmentSummary> | undefined;
+        if (installments && typeof installments === 'object' && typeof installments.totalTarget === 'number') {
+          setPersonalInstallmentData(installments);
+        }
+        activePrayerCity = profile.tripStage === TripStatus.IN_MADINAH ? CityLocation.MADINAH : CityLocation.MAKKAH;
         saveProfile();
         renderProfileUI();
-        showToast(`☁️ تم تحديث بيانات البطاقة من السحابة: ${profile.fullName}`);
+        renderPackingChecklist();
+        renderUmrahReadinessQuiz(profile.gender || 'MALE');
+        updatePrayerUI(true);
+        showToast(getCurrentLanguage() === 'en' ? `☁️ Updated card: ${profile.fullName}` : `☁️ تم تحديث بيانات البطاقة من السحابة: ${profile.fullName}`);
+      };
+      if (hasCustomProfileData(profile) && JSON.stringify(profile) !== JSON.stringify(merged)) {
+        showSharedLinkOverwriteConfirm(merged.fullName, applyBadge);
+      } else {
+        applyBadge();
       }
     });
   }
   renderProfileUI();
   restoreCounters();
-  renderZiyaratAndFieldGuides();
   renderBrandViews(() => switchTab('abshirou'), {
     fullName: profile.fullName,
     tripCode: profile.tripCode,
     tripTitle: profile.tripTitle,
   });
-  renderFiqhSection();
-  renderWomenFiqhSection();
-  renderPackingChecklist();
-  void loadNusukWalletImages();
-  renderHaramAtlasSection(currentAtlasFilter);
-  renderCurrencyAndTaxi();
-  updatePrayerUI();
+  currentAtlasFilter = profile.tripStage === TripStatus.IN_MADINAH ? 'MADINAH_ALL' : 'KAABA_CORE';
+  document.querySelectorAll<HTMLButtonElement>('[data-atlas-filter]').forEach((btn) => {
+    btn.setAttribute('aria-pressed', String(btn.dataset.atlasFilter === currentAtlasFilter));
+  });
+  updatePrayerUI(true);
   updateNetworkStatusBadge();
   updateWakeButtonLabel();
   updateTalbiyahButtonUi();
-  window.setInterval(updatePrayerUI, 1000);
+  window.setInterval(() => updatePrayerUI(false), 1000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) updatePrayerUI(true);
+  });
   const prayerDisclosure = document.getElementById('prayer-cards-disclosure') as HTMLDetailsElement | null;
   if (prayerDisclosure && window.innerWidth < 768) {
     prayerDisclosure.open = false;
   }
-  if (initialTab) switchTab(initialTab);
+  switchTab(initialTab || 'rituals', false);
+  window.addEventListener('popstate', () => switchTab(new URLSearchParams(location.search).get('tab') || 'rituals', false));
 
   document.querySelectorAll<HTMLButtonElement>('[data-tab-target]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -1891,25 +2106,23 @@ window.addEventListener('DOMContentLoaded', () => {
       updateThemeButtonLabel();
       updateSeniorButtonLabel();
       updateMotionButtonLabel();
+      updateContrastButtonLabel();
       updateWakeButtonLabel();
       updateTalbiyahButtonUi();
       updateNetworkStatusBadge();
       renderProfileUI();
-      updatePrayerUI();
+      renderLearningPath(navigateLearningPath);
+      updatePrayerUI(true);
       renderTawafUI();
       renderSaiUI();
-      renderZiyaratAndFieldGuides();
       renderBrandViews(() => switchTab('abshirou'), {
         fullName: profile.fullName,
         tripCode: profile.tripCode,
         tripTitle: profile.tripTitle,
       });
-      renderFiqhSection();
-      renderWomenFiqhSection();
-      renderPackingChecklist();
-      renderHaramAtlasSection(currentAtlasFilter);
-      renderGateWayfinder();
-      renderCurrencyAndTaxi();
+      renderedTabs.clear();
+      ensureTabRendered(document.body.dataset.activeTab || 'rituals');
+      updateTabHistory(document.body.dataset.activeTab || 'rituals', false);
       showToast(next === 'en' ? '🌐 Switched interface to English' : '🌐 تم التبديل للغة العربية');
     });
   });
@@ -1944,10 +2157,35 @@ window.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('btn-tawaf-next')?.addEventListener('click', incrementTawaf);
   document.getElementById('btn-tawaf-undo')?.addEventListener('click', undoTawaf);
-  document.getElementById('btn-tawaf-reset')?.addEventListener('click', resetTawaf);
+  document.getElementById('btn-tawaf-reset')?.addEventListener('click', (e) => resetTawaf(e.currentTarget as HTMLElement));
   document.getElementById('btn-rukn-yamani')?.addEventListener('click', showRuknYamani);
   document.getElementById('btn-tawaf-doubt-jump')?.addEventListener('click', () => switchTab('fiqh'));
   document.getElementById('btn-focus-tawaf')?.addEventListener('click', () => openFocusRitual('tawaf'));
+  document.querySelectorAll<HTMLButtonElement>('[data-journey-step]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.journeyStep;
+      if (!key) return;
+      const nextDone = !completedJourneySteps.has(key);
+      markJourneyStep(key, nextDone);
+    });
+  });
+  document.querySelectorAll<HTMLInputElement>('input[name="editHotelPreset"]').forEach((radio) => {
+    radio.addEventListener('change', () => syncCustomHotelFieldsVisibility(radio.value));
+  });
+  document.querySelectorAll<HTMLButtonElement>('[data-focus-doubt-set]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const lap = Number(btn.dataset.focusDoubtSet) || 1;
+      const isEn = getCurrentLanguage() === 'en';
+      if (activeFocusMode === 'tawaf') {
+        setTawafLapDirectly(lap);
+      } else {
+        setSaiLapDirectly(lap);
+      }
+      const details = document.getElementById('focus-doubt-disclosure') as HTMLDetailsElement | null;
+      if (details) details.open = false;
+      showToast(isEn ? `⚖️ Applied certainty rule: Lap ${lap}` : `⚖️ تم البناء على اليقين: الشوط رقم (${lap})`);
+    });
+  });
   document.getElementById('btn-quick-lost')?.addEventListener('click', () => {
     switchTab('haram-atlas');
     detectNearestHaramGate({
@@ -1965,7 +2203,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('btn-sai-next')?.addEventListener('click', incrementSai);
   document.getElementById('btn-sai-undo')?.addEventListener('click', undoSai);
-  document.getElementById('btn-sai-reset')?.addEventListener('click', resetSai);
+  document.getElementById('btn-sai-reset')?.addEventListener('click', (e) => resetSai(e.currentTarget as HTMLElement));
   document.getElementById('btn-safa-dhikr')?.addEventListener('click', showSafaMarwaDhikr);
   document.getElementById('btn-focus-sai')?.addEventListener('click', () => openFocusRitual('sai'));
 
@@ -1985,7 +2223,7 @@ window.addEventListener('DOMContentLoaded', () => {
     void triggerSOSAlert();
   });
 
-  document.getElementById('btn-calc-doubt')?.addEventListener('click', () => {
+  const computeAndRenderLapDoubt = () => {
     const isEn = getCurrentLanguage() === 'en';
     const l1 = Number((document.getElementById('lap-doubt-1') as HTMLSelectElement).value);
     const l2 = Number((document.getElementById('lap-doubt-2') as HTMLSelectElement).value);
@@ -1993,15 +2231,51 @@ window.addEventListener('DOMContentLoaded', () => {
     const resDiv = document.getElementById('lap-doubt-result');
     if (resDiv) {
       resDiv.style.display = 'block';
-      resDiv.innerHTML = isEn
-        ? `<strong>Scholarly Ruling:</strong> Build on certainty (the lesser count): consider yourself in lap <strong>${res.recommendedLap}</strong> and continue to 7.`
-        : `<strong>الفتوى الشرعية:</strong> ${escapeHtml(res.rulingArabic)}`;
+      resDiv.innerHTML = `
+        <div style="margin-bottom:0.55rem;">
+          ${
+            isEn
+              ? `<strong>Scholarly Ruling:</strong> Build on certainty (the lesser count): consider yourself in lap <strong>${res.recommendedLap}</strong> and continue to 7.`
+              : `<strong>الفتوى الشرعية:</strong> ${escapeHtml(res.rulingArabic)}`
+          }
+        </div>
+        <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary btn-compact" data-apply-doubt-tawaf="${res.recommendedLap}">
+            ${isEn ? `🕋 Set Tawaf to Lap ${res.recommendedLap}` : `🕋 ضبط عداد الطواف على الشوط ${res.recommendedLap}`}
+          </button>
+          <button type="button" class="btn btn-gold btn-compact" data-apply-doubt-sai="${res.recommendedLap}">
+            ${isEn ? `🚶‍♂️ Set Sa'i to Lap ${res.recommendedLap}` : `🚶‍♂️ ضبط عداد السعي على الشوط ${res.recommendedLap}`}
+          </button>
+        </div>
+      `;
+      resDiv.querySelector('[data-apply-doubt-tawaf]')?.addEventListener('click', () => {
+        setTawafLapDirectly(res.recommendedLap);
+        switchTab('rituals');
+        showToast(isEn ? `✅ Set Tawaf counter to Lap ${res.recommendedLap}` : `✅ تم ضبط عداد الطواف على الشوط ${res.recommendedLap}`);
+      });
+      resDiv.querySelector('[data-apply-doubt-sai]')?.addEventListener('click', () => {
+        setSaiLapDirectly(res.recommendedLap);
+        switchTab('rituals');
+        showToast(isEn ? `✅ Set Sa'i counter to Lap ${res.recommendedLap}` : `✅ تم ضبط عداد السعي على الشوط ${res.recommendedLap}`);
+      });
     }
     showToast(
       isEn
         ? `Rule: Count yourself at Lap ${res.recommendedLap}`
         : `القاعدة: تعتبر نفسك في الشوط ${res.recommendedLap}`
     );
+  };
+
+  document.getElementById('btn-calc-doubt')?.addEventListener('click', computeAndRenderLapDoubt);
+  document.querySelectorAll<HTMLButtonElement>('[data-doubt-pair]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const [a, b] = (btn.dataset.doubtPair || '3,4').split(',');
+      const s1 = document.getElementById('lap-doubt-1') as HTMLSelectElement | null;
+      const s2 = document.getElementById('lap-doubt-2') as HTMLSelectElement | null;
+      if (s1 && a) s1.value = a;
+      if (s2 && b) s2.value = b;
+      computeAndRenderLapDoubt();
+    });
   });
 
   document.querySelectorAll<HTMLButtonElement>('[data-fiqh-filter]').forEach((btn) => {
@@ -2020,17 +2294,46 @@ window.addEventListener('DOMContentLoaded', () => {
     renderFiqhSection();
   });
 
-  document.getElementById('btn-reset-packing')?.addEventListener('click', () => {
-    document.querySelectorAll<HTMLInputElement>('.packing-cb').forEach((cb) => {
-      cb.checked = false;
-    });
-    try {
-      localStorage.removeItem(STORAGE_KEYS.PACKING);
-    } catch {
-      // ignore
+  document.getElementById('toggle-companion-packing')?.addEventListener('change', (e) => {
+    showCompanionPacking = (e.target as HTMLInputElement).checked;
+    renderPackingChecklist();
+  });
+
+  document.getElementById('btn-reset-packing')?.addEventListener('click', (e) => {
+    const btn = e.currentTarget as HTMLElement;
+    const isEn = getCurrentLanguage() === 'en';
+    const prevChecked = Array.from(document.querySelectorAll<HTMLInputElement>('.packing-cb:checked')).map(
+      (cb) => cb.value
+    );
+    const doReset = () => {
+      document.querySelectorAll<HTMLInputElement>('.packing-cb').forEach((cb) => {
+        cb.checked = false;
+      });
+      try {
+        localStorage.removeItem(STORAGE_KEYS.PACKING);
+      } catch {
+        // ignore
+      }
+      updatePackingProgress();
+      showUndoToast(
+        isEn ? 'Reset packing checklist' : 'تمت إعادة تعيين قائمة الحقيبة',
+        isEn ? '↩️ Undo' : '↩️ تراجع',
+        () => {
+          try {
+            localStorage.setItem(STORAGE_KEYS.PACKING, JSON.stringify(prevChecked));
+          } catch {
+            // ignore
+          }
+          renderPackingChecklist();
+          showToast(isEn ? 'Restored packing checklist' : '✅ تمت استعادة قائمة الحقيبة');
+        }
+      );
+    };
+    if (prevChecked.length > 0) {
+      handleTwoStepDelete(btn, isEn ? 'Confirm Reset?' : 'تأكيد الإعادة؟', doReset);
+    } else {
+      doReset();
     }
-    updatePackingProgress();
-    showToast('تمت إعادة تعيين قائمة الحقيبة');
   });
 
   document.getElementById('input-nusuk-umrah')?.addEventListener('change', (e) => {
@@ -2059,8 +2362,13 @@ window.addEventListener('DOMContentLoaded', () => {
       document.querySelectorAll<HTMLButtonElement>('[data-atlas-filter]').forEach((b) => {
         b.setAttribute('aria-pressed', String(b === btn));
       });
-      renderHaramAtlasSection(f);
+      renderHaramAtlasSection(f, currentAtlasQuery);
     });
+  });
+
+  document.getElementById('atlas-search-input')?.addEventListener('input', (e) => {
+    currentAtlasQuery = (e.target as HTMLInputElement).value;
+    renderHaramAtlasSection(currentAtlasFilter, currentAtlasQuery);
   });
 
   document.getElementById('btn-find-nearest-gate')?.addEventListener('click', () =>

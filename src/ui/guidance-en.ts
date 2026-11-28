@@ -490,7 +490,7 @@ export const FIQH_RULINGS_EN: Record<
     titleEn: 'Unintentional Hair Falling or Cutting Nails Forgetfully',
     questionEn: 'Does my Ihram break if hair fell unintentionally or I clipped a nail forgetfully?',
     rulingEn: 'Your Ihram remains completely valid; accidental hair loss or forgetful trimming invalidates nothing.',
-    actionEn: 'Stop cutting immediately upon remembering and owe no fidyah according to major scholarly rulings.',
+    actionEn: 'Stop cutting on remembering. The linked Ibn Baz fatwa requires no fidyah for forgetful cutting; ask a scholar if the intention or circumstances are unclear.',
     evidenceEn: 'Hadith: “Allah has pardoned my Ummah for mistakes, forgetfulness, and what they are coerced into.” (Ibn Majah).',
   },
   PASSING_MIQAT_WITHOUT_IHRAM: {
@@ -506,8 +506,8 @@ export const FIQH_RULINGS_EN: Record<
     questionEn: 'If my ablution breaks in Lap 4, do I restart all seven circuits?',
     rulingEn: 'Exit calmly to the nearest washroom plaza, perform wudu, and resume.',
     actionEn:
-      'Upon timely return without long interruption, major contemporary scholars permit resuming from the exact lap where you left off (or restarting calmly if unsure).',
-    evidenceEn: 'Fiqh maxim: “Hardship brings ease,” easing excessive crowd disruption.',
+      'After renewing wudu, Egyptian Dar al-Ifta permits resuming from the stopping point on a prompt return; Ibn Baz requires restarting. Read both linked rulings and ask a trusted scholar about your circumstances.',
+    evidenceEn: 'The linked fatwas differ over resuming or restarting Tawaf; their conditions matter.',
   },
   BLACK_STONE_CROWD_PUSHING: {
     titleEn: 'Crowd Pushing to Touch or Kiss the Black Stone',
@@ -550,11 +550,11 @@ export const WOMEN_FIQH_EN: Record<
     sourceEn: 'Sahih al-Bukhari: “The woman in Ihram must not wear niqab nor gloves.”',
   },
   WHITE_GREEN_BIDAH: {
-    titleEn: 'Designating Special White or Green Dresses (Innovation)',
+    titleEn: 'Is white or green required for women’s Ihram?',
     questionEn: 'Is a woman required or encouraged to wear all-white or all-green clothes in Ihram?',
-    rulingEn: 'No basis exists in the Sunnah for designating white or green dresses specifically for women’s Ihram.',
-    guidanceEn: 'Any dark or subdued non-transparent modest attire is appropriate.',
-    sourceEn: 'Dalil al-Mu’tamir pp. 17 & 54.',
+    rulingEn: 'No particular colour is required. Choose suitable modest clothing; white or green is not a mandatory religious uniform.',
+    guidanceEn: 'Choose opaque clothing suitable for walking. Ibn Baz describes several ordinary colours; read the source rather than treating a colour itself as forbidden.',
+    sourceEn: 'Ibn Baz: Women’s Ihram attire — no special uniform.',
   },
   FACE_VEIL_SADL: {
     titleEn: 'Draping the Khimar (Sadl) Past Non-Mahram Men',
@@ -578,12 +578,12 @@ export const WOMEN_FIQH_EN: Record<
     rulingEn:
       'She may perform Sa’i between Safa and Marwah immediately, trim her hair tip, and exit Ihram validly.',
     guidanceEn: 'Ritual purity is a condition for Tawaf around the Kaaba, whereas Safa–Marwah Sa’i remains valid even without it.',
-    sourceEn: 'Dalil al-Mu’tamir p. 44.',
+    sourceEn: 'Ibn Baz: Sa’i when menstruation begins after completed Tawaf.',
   },
   TAQSEER_HAIR_CUT: {
     titleEn: 'How Women Cut Hair (Taqsir) to Complete Umrah',
     questionEn: 'How much hair does a woman cut at the end of Sa’i?',
-    rulingEn: 'Shaving is forbidden for women; they trim only a fingertip’s length (~1.5–2 cm) from the ends.',
+    rulingEn: 'Women trim the ends rather than shave. The linked Ibn Baz fatwa describes a small amount, about a fingertip length, after Tawaf and Sa’i.',
     guidanceEn: 'Gather hair ends privately inside your hotel room — never uncover hair in public at Marwah.',
     sourceEn: 'Abu Dawud (Sahih): “There is no shaving for women; upon women is only trimming.”',
   },
@@ -596,23 +596,23 @@ export const WOMEN_FIQH_EN: Record<
   SHARIA_HIJAB_CONDITIONS: {
     titleEn: 'Criteria for Modest Abaya & Hijab Inside Al-Haramain',
     questionEn: 'What qualifies as proper modest dress within the sacred precincts?',
-    rulingEn: 'Clothing intended for concealment: full coverage, loose fit, opaque fabric, unadorned, unscented.',
-    guidanceEn: 'Avoid overly sparkly, tight-waisted, perfume-scented, or sheer garments.',
-    sourceEn: 'Dalil al-Mu’tamir p. 128.',
+    rulingEn: 'Choose modest, opaque clothing. The linked fatwa explains Ibn Baz’s view on coverage rather than a universal checklist for every school.',
+    guidanceEn: 'Check fabric opacity and ease of movement. Ibn Baz’s fatwa requires face covering; scholarly views differ, so ask a trusted scholar about the details and clothing during Ihram.',
+    sourceEn: 'Ibn Baz: Hijab conditions; a separate source explains women’s Ihram attire.',
   },
   VISITING_PROPHET_MOSQUE: {
     titleEn: 'Praying at Al-Masjid an-Nabawi & Rawdah vs Graveyards',
     questionEn: 'Should female pilgrims enter Al-Rawdah vs visiting cemeteries in Madinah?',
     rulingEn:
-      'Praying at the Prophet’s Mosque and entering Al-Rawdah (with Nusuk permit) is prescribed; major scholars advise women against visiting cemeteries.',
+      'Women may pray at the Prophet’s Mosque and enter Al-Rawdah under current permit arrangements. Cemetery visits are disputed: read both linked views.',
     guidanceEn: 'Send salutations (salawat) upon the Prophet ﷺ calmly from the mosque prayer halls.',
-    sourceEn: 'Fatawa of Ibn Baz & Ibn Uthaymeen (recognizing differences across schools for passing visits).',
+    sourceEn: 'Ibn Baz prohibits cemetery visits by women; Egyptian Dar al-Ifta permits them with conditions. Check physical access with official staff.',
   },
   ISTIHADAH_DIFFERENCE: {
     titleEn: 'Distinguishing Regular Menstruation from Istihadah Spotting',
-    questionEn: 'If stress/travel spotting occurs outside normal menstrual days, should Tawaf wait?',
+    questionEn: 'Unexpected bleeding during the visit: how do I clarify its ruling before Tawaf?',
     rulingEn: 'Irregular Istihadah blood does not suspend worship, prayer, or Tawaf.',
-    guidanceEn: 'Wash, place clean protection, perform wudu right before each prayer/Tawaf, and complete Umrah cleanly.',
+    guidanceEn: 'Once confirmed as Istihadah, use clean protection and follow the relevant purification guidance. Timing or assumed stress alone does not establish the classification; ask a scholar about worship and a clinician when needed.',
     sourceEn: 'Hadith of Fatimah bint Abi Hubaysh (Agreed Upon).',
   },
 };

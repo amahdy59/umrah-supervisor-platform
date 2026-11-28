@@ -50,7 +50,7 @@ describe('Sheikh Mostafa Flefel / Abshirou Brand Data', () => {
     expect(serialized).not.toContain('tiktok.com/@apshro14');
   });
 
-  it('removes excluded women/girl image files and precaches only curated Sheikh & Haramain images', () => {
+  it('removes excluded images and ships curated photos for on-demand offline caching', () => {
     const swContent = fs.readFileSync(path.join(ROOT_DIR, 'public/sw.js'), 'utf8');
     expect(swContent).toContain('umrah-companion-v18');
 
@@ -76,7 +76,7 @@ describe('Sheikh Mostafa Flefel / Abshirou Brand Data', () => {
       const diskPath = path.join(ROOT_DIR, 'public', img.src);
       expect(fs.existsSync(diskPath)).toBe(true);
       expect(fs.statSync(diskPath).size).toBeGreaterThan(10000);
-      expect(swContent).toContain(img.src);
+      expect(swContent).toContain("url.pathname.startsWith('/images/')");
     });
   });
 

@@ -5,9 +5,10 @@ pages_build_output_dir = "dist"
 # ---------------------------------------------------------------------------
 # Cloudflare D1 — live cross-device sync
 # ---------------------------------------------------------------------------
-# 1. Create the database:   npx wrangler d1 create umrah-db
-# 2. Copy the database_id output below, then uncomment the block.
-# 3. Apply migrations:      npx wrangler d1 migrations apply umrah-db --remote
+# The existing database binding is configured below.
+# 1. Authenticate:          npx wrangler login
+# 2. Check migrations:      npx wrangler d1 migrations list umrah-db --remote
+# 3. Apply pending ones:    npx wrangler d1 migrations apply umrah-db --remote
 # 4. In Cloudflare Pages dashboard → Settings → Variables and Secrets, add a Secret:
 #      SYNC_SECRET = <your strong secret token>
 #    DO NOT commit the real SYNC_SECRET value here.

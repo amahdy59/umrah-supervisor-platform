@@ -211,7 +211,13 @@ export function createSyncChannel(onExternalUpdate: (scope: string) => void): {
 }
 
 export async function getStorageHealth(): Promise<StorageHealthReport> {
-  const backend = typeof indexedDB !== 'undefined' ? 'indexeddb' : 'localstorage';
+  let backend: StorageHealthReport['backend'] = 'localstorage';
+  try {
+    await openDatabase();
+    backend = 'indexeddb';
+  } catch {
+    // Report the real failure, including browsers that expose but deny IndexedDB.
+  }
   try {
     if (navigator.storage?.estimate) {
       const est = await navigator.storage.estimate();

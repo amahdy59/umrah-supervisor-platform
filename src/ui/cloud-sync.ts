@@ -9,6 +9,8 @@ export interface OutboxMutation {
   groupId?: string;
   payload: unknown;
   createdAt: string;
+  status?: 'conflict';
+  serverVersion?: number;
 }
 
 export interface SyncPushResult {
@@ -18,6 +20,7 @@ export interface SyncPushResult {
   version?: number;
   serverVersion?: number;
   serverUpdatedAt?: string;
+  syncedVersions?: Record<string, number>;
 }
 
 export interface CloudSosEventRow {
@@ -68,6 +71,10 @@ async function saveOutbox(items: OutboxMutation[]): Promise<void> {
   await idbSetJson(OUTBOX_KEY, items);
 }
 
+export async function discardGroupOutbox(groupId: string): Promise<void> {
+  await saveOutbox((await getOutbox()).filter((item) => item.groupId !== groupId));
+}
+
 function enqueueMutation(queue: OutboxMutation[], mutation: OutboxMutation): OutboxMutation[] {
   const filtered = queue.filter(
     (x) => !(x.endpoint === mutation.endpoint && (x.groupId ?? '') === (mutation.groupId ?? ''))
@@ -78,7 +85,8 @@ function enqueueMutation(queue: OutboxMutation[], mutation: OutboxMutation): Out
 export async function pushGroupWorkspaceToCloud(
   groupId: string,
   workspacePayload: unknown,
-  expectedVersion?: number
+  expectedVersion?: number,
+  forceOverwrite: boolean = false
 ): Promise<SyncPushResult> {
   const mutation: OutboxMutation = {
     id: `mut-${Date.now()}`,
@@ -87,6 +95,7 @@ export async function pushGroupWorkspaceToCloud(
     payload: {
       groupId,
       expectedVersion,
+      forceOverwrite,
       workspace: workspacePayload,
       updatedAt: new Date().toISOString(),
     },
@@ -234,9 +243,18 @@ export async function flushSyncOutbox(): Promise<SyncPushResult> {
   }
 
   const remaining: OutboxMutation[] = [];
+  const syncedVersions: Record<string, number> = {};
   let anyD1Synced = false;
   let unauthorized = false;
+  let conflictDetected = false;
+  let conflictVersion: number | undefined;
   for (const item of queue) {
+    if (item.status === 'conflict') {
+      conflictDetected = true;
+      conflictVersion = item.serverVersion;
+      remaining.push(item);
+      continue;
+    }
     try {
       const res = await fetch(item.endpoint, {
         method: 'POST',
@@ -248,10 +266,23 @@ export async function flushSyncOutbox(): Promise<SyncPushResult> {
         remaining.push(item);
         continue;
       }
+      if (res.status === 409) {
+        conflictDetected = true;
+        try {
+          const conflictBody = (await res.json()) as { serverVersion?: number };
+          conflictVersion = conflictBody.serverVersion;
+        } catch {
+          // ignore parse error
+        }
+        // Preserve the pending edit, but stop retries until manual sync/pull resolves it.
+        remaining.push({ ...item, status: 'conflict', serverVersion: conflictVersion });
+        continue;
+      }
       if (res.ok) {
-        const data = (await res.json()) as { mode?: string; synced?: boolean };
+        const data = (await res.json()) as { mode?: string; synced?: boolean; version?: number };
         if (data.mode === 'd1' && data.synced) {
           anyD1Synced = true;
+          if (item.groupId && typeof data.version === 'number') syncedVersions[item.groupId] = data.version;
           continue;
         }
       }
@@ -262,9 +293,11 @@ export async function flushSyncOutbox(): Promise<SyncPushResult> {
   }
   await saveOutbox(remaining);
   return {
-    mode: unauthorized ? 'unauthorized' : anyD1Synced ? 'd1' : 'local-only',
-    synced: remaining.length === 0,
+    mode: conflictDetected ? 'conflict' : unauthorized ? 'unauthorized' : anyD1Synced ? 'd1' : 'local-only',
+    synced: remaining.length === 0 && !conflictDetected,
     pendingCount: remaining.length,
+    serverVersion: conflictVersion,
+    syncedVersions,
   };
 }
 
