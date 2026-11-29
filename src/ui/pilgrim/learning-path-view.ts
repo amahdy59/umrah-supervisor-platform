@@ -8,7 +8,7 @@ export function renderLearningPath(navigate: (destination: LearningDestination) 
   const en = getCurrentLanguage() === 'en';
   const pick = (text: { ar: string; en: string }) => escapeHtml(en ? text.en : text.ar);
   const opened = new Set(Array.from(container.querySelectorAll<HTMLDetailsElement>('details[open]')).map((item) => item.id));
-  container.innerHTML = `<details id="learning-path-disclosure" class="card learning-path" ${opened.has('learning-path-disclosure') ? 'open' : ''}>
+  container.innerHTML = `<details id="learning-path-disclosure" class="learning-path" ${opened.has('learning-path-disclosure') ? 'open' : ''}>
     <summary><strong>${en ? 'Start here: your journey in 4 stages' : 'ابدأ هنا: رحلتك في 4 مراحل'}</strong><span>${en ? 'Before departure → Arrival → Umrah → Daily needs' : 'قبل السفر ← الوصول ← العمرة ← الاحتياجات اليومية'}</span></summary>
     <div class="learning-path-body"><p>${en ? 'Open the stage you need. Each one gives you a goal, a few actions and a question to check your readiness.' : 'افتح المرحلة التي تحتاجها؛ ستجد هدفاً وخطوات قصيرة وسؤالاً يساعدك على التحقق من استعدادك.'}</p>
     <ol class="learning-stages">${LEARNING_STAGES.map((stage, index) => `<li><details id="learning-${stage.id}" ${opened.has(`learning-${stage.id}`) ? 'open' : ''}>

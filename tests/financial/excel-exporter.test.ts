@@ -165,8 +165,9 @@ describe('Formatted Multi-Sheet Excel (.xlsx) Exporter', () => {
     ]);
 
     const manifestSheet = wb.getWorksheet('كشف المعتمرين والتسكين')!;
-    expect(manifestSheet.views[0]?.rightToLeft).toBe(true);
-    expect(manifestSheet.views[0]?.ySplit).toBe(4);
+    const manifestView = manifestSheet.views[0] as { rightToLeft?: boolean; ySplit?: number } | undefined;
+    expect(manifestView?.rightToLeft).toBe(true);
+    expect(manifestView?.ySplit).toBe(4);
     expect(manifestSheet.getCell('D5').value).toBe('004912345');
     expect(manifestSheet.getCell('D5').numFmt).toBe('@');
     expect(manifestSheet.getCell('E5').value).toBe('01012345678');

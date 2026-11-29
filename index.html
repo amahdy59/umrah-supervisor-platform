@@ -15,6 +15,7 @@
   <link rel="preload" href="/fonts/cairo/cairo-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/src/ui/styles/cairo-font.css">
   <link rel="stylesheet" href="/src/ui/styles/design-system.css">
+  <link rel="stylesheet" href="/src/ui/styles/pilgrim-workspace.css">
   <style>
     :root { --header-height: 4.5rem; }
     @media (min-width: 768px) {
@@ -27,50 +28,43 @@
 
     .header-tools { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
 
-    /* ── Prayer Timer Cards ── */
+    /* ── Compact Prayer Strip (clean horizontal bar, not a tall monument) ── */
     .prayer-section-wrap {
       display: flex;
       flex-direction: column;
-      gap: 0.75rem;
-      margin-bottom: 1.25rem;
+      gap: 0.45rem;
+      margin-bottom: 1rem;
     }
 
-    /* Hero countdown card */
     .prayer-hero-card {
-      background: linear-gradient(135deg, #022c22 0%, #064e3b 60%, #065f46 100%);
+      background: linear-gradient(135deg, #022c22 0%, #064e3b 65%, #065f46 100%);
       color: #ffffff;
       border-radius: var(--radius);
-      padding: 0.85rem 1.15rem 0.75rem;
-      box-shadow: var(--shadow);
+      padding: 0.7rem 1rem;
       position: relative;
       overflow: hidden;
-    }
-    .prayer-hero-card::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: radial-gradient(ellipse at top right, rgba(253,230,138,0.08) 0%, transparent 65%);
-      pointer-events: none;
     }
     .prayer-hero-top-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 0.5rem;
-      margin-bottom: 0.55rem;
-      padding-bottom: 0.45rem;
+      gap: 0.45rem;
+      margin-bottom: 0.45rem;
+      padding-bottom: 0.4rem;
       border-bottom: 1px solid rgba(255,255,255,0.14);
     }
-    .prayer-hero-date-block { display: flex; flex-direction: column; gap: 0.15rem; }
+    .prayer-hero-date-block { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.65rem; }
     .prayer-hero-hijri { font-size: 0.8rem; color: #fde68a; font-weight: 700; }
-    .prayer-hero-city-row { display: flex; gap: 0.45rem; flex-wrap: wrap; }
+    .prayer-hero-city-row { display: flex; gap: 0.35rem; flex-wrap: wrap; }
     .prayer-city-btn {
       background: rgba(255, 255, 255, 0.14);
       color: #ffffff;
       border: 1px solid rgba(255, 255, 255, 0.35);
-      padding: 0.38rem 0.85rem;
-      font-size: 0.82rem;
+      padding: 0.3rem 0.72rem;
+      min-height: 38px;
+      border-radius: 999px;
+      font-size: 0.8rem;
     }
     .prayer-city-btn:hover {
       background: rgba(255, 255, 255, 0.24);
@@ -84,47 +78,53 @@
     }
 
     .prayer-hero-body {
-      display: flex;
-      flex-direction: column;
+      display: grid;
+      grid-template-columns: 1fr auto;
       align-items: center;
-      text-align: center;
-      padding: 0.4rem 0 0.6rem;
+      text-align: start;
+      column-gap: 0.85rem;
+      row-gap: 0.2rem;
+      padding: 0.1rem 0 0.15rem;
     }
     .prayer-hero-next-label {
-      font-size: 0.78rem;
+      grid-column: 1;
+      font-size: 0.75rem;
       color: #a7f3d0;
       font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      margin-bottom: 0.25rem;
+      letter-spacing: 0.03em;
+      margin-bottom: 0;
     }
     .prayer-hero-next-name {
-      font-size: 1.5rem;
+      grid-column: 1;
+      font-size: clamp(1.1rem, 2.2vw, 1.3rem);
       font-weight: 900;
       color: #ffffff;
-      margin-bottom: 0.3rem;
+      margin-bottom: 0;
     }
     .prayer-hero-countdown {
-      font-size: clamp(2.1rem, 7vw, 2.9rem);
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      font-size: clamp(1.6rem, 4.5vw, 2.15rem);
       font-weight: 900;
       font-variant-numeric: tabular-nums;
       color: #fde68a;
       letter-spacing: 0.04em;
       line-height: 1.1;
-      margin-bottom: 0.65rem;
+      margin-bottom: 0;
+      text-align: end;
       font-family: ui-monospace, 'Courier New', monospace;
     }
     progress.prayer-hero-progress {
+      grid-column: 1 / -1;
       appearance: none;
       border: 0 solid;
       overflow: clip;
       display: block;
       width: 100%;
-      max-width: 340px;
-      height: 8px;
+      height: 5px;
       border-radius: 1e5px;
-      background: rgba(255, 255, 255, 0.22);
-      margin: 0 auto 0.55rem;
+      background: rgba(255, 255, 255, 0.2);
+      margin: 0.3rem 0 0.15rem;
     }
     progress.prayer-hero-progress::-webkit-progress-bar {
       background: transparent;
@@ -140,16 +140,18 @@
       transition: inline-size 0.3s ease;
     }
     .prayer-hero-sub {
-      font-size: 0.8rem;
+      grid-column: 1 / -1;
+      font-size: 0.78rem;
       color: #d1fae5;
       font-weight: 600;
     }
 
-    /* 6-card prayer grid */
+    /* 6-slot prayer strip (clean unified row, no thick individual card shadows) */
     .prayer-cards-grid {
       display: grid;
       grid-template-columns: repeat(6, minmax(0, 1fr));
-      gap: 0.5rem;
+      gap: 0.4rem;
+      padding-block: 0.35rem 0.2rem;
     }
     @media (max-width: 600px) {
       .prayer-cards-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -157,49 +159,47 @@
 
     .prayer-card {
       background: var(--card-bg);
-      border: 1.5px solid var(--border);
-      border-radius: 12px;
-      padding: 0.65rem 0.4rem 0.55rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.5rem 0.35rem 0.45rem;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 0.2rem;
+      gap: 0.15rem;
       text-align: center;
       position: relative;
       overflow: hidden;
-      transition: border-color 0.25s, box-shadow 0.25s, background 0.25s;
     }
     .prayer-card.active {
       border-color: var(--gold);
       background: var(--gold-soft);
-      box-shadow: 0 0 0 3px var(--gold-border), var(--shadow);
     }
     .prayer-card.passed {
-      background: var(--surface-muted);
+      background: transparent;
       border-color: var(--border);
     }
     .prayer-card.passed .prayer-card-name,
     .prayer-card.passed .prayer-card-time {
       color: var(--text-muted);
     }
-    .prayer-card-icon { font-size: 1.3rem; line-height: 1; }
+    .prayer-card-icon { font-size: 1.15rem; line-height: 1; }
     .prayer-card-name {
-      font-size: 0.76rem;
+      font-size: 0.75rem;
       font-weight: 800;
       color: var(--primary-ink);
       white-space: nowrap;
     }
     .prayer-card-time {
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       font-weight: 900;
       color: var(--text);
       font-variant-numeric: tabular-nums;
     }
     .prayer-card.active .prayer-card-time { color: var(--gold-dark); }
     .prayer-card-badge {
-      font-size: 0.78rem;
+      font-size: 0.74rem;
       font-weight: 700;
-      padding: 0.14rem 0.45rem;
+      padding: 0.1rem 0.4rem;
       border-radius: 999px;
       background: var(--surface-muted);
       color: var(--text-muted);
@@ -214,7 +214,7 @@
       color: var(--gold-dark);
     }
     .prayer-card.passed .prayer-card-badge {
-      background: light-dark(#e2e8f0, #0f172a);
+      background: transparent;
       color: var(--text-muted);
     }
     .prayer-card-progress-wrap {
@@ -222,7 +222,7 @@
       bottom: 0;
       left: 0;
       right: 0;
-      height: 3px;
+      height: 2px;
       background: var(--border);
     }
     .prayer-card-progress-bar {
@@ -235,17 +235,16 @@
     .prayer-cards-disclosure summary {
       list-style: none;
       cursor: pointer;
-      display: flex;
-      justify-content: space-between;
+      display: inline-flex;
       align-items: center;
-      padding: 0.55rem 0.9rem;
-      background: var(--card-bg);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      font-weight: 800;
-      font-size: 0.86rem;
+      gap: 0.4rem;
+      min-height: 40px;
+      padding: 0.25rem 0.2rem;
+      background: transparent;
+      border: none;
+      font-weight: 700;
+      font-size: 0.83rem;
       color: var(--primary-ink);
-      margin-bottom: 0.55rem;
     }
     .prayer-cards-disclosure summary::after {
       content: '▾';
@@ -255,15 +254,16 @@
       transform: rotate(180deg);
     }
     .quick-help-strip {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
+      display: flex;
+      flex-wrap: wrap;
       gap: 0.45rem;
-      margin-bottom: 1.1rem;
+      margin-bottom: 1rem;
     }
     .quick-help-btn {
-      min-height: 44px;
+      min-height: 42px;
       font-size: 0.8rem;
-      padding: 0.45rem 0.65rem;
+      padding: 0.38rem 0.8rem;
+      border-radius: 999px;
       justify-content: flex-start;
       text-align: start;
     }
@@ -310,50 +310,36 @@
     .lap-display { font-size: 3.5rem; font-weight: 900; color: var(--primary-ink); margin: 0.5rem 0; user-select: none; }
     .lap-total { font-size: 1.25rem; color: var(--text-muted); font-weight: 600; }
 
-    @media (max-width: 600px) {
-      .prayer-hero-card { padding: 0.9rem 1rem 0.75rem; }
-      .prayer-hero-top-row { margin-bottom: 0.55rem; padding-bottom: 0.5rem; }
-      .prayer-hero-body {
-        display: grid;
-        grid-template-columns: 1fr auto;
-        align-items: center;
-        text-align: start;
-        column-gap: 0.75rem;
-        row-gap: 0.25rem;
-        padding: 0.15rem 0 0.25rem;
-      }
-      .prayer-hero-next-label { grid-column: 1; margin-bottom: 0; }
-      .prayer-hero-next-name { grid-column: 1; font-size: 1.25rem; margin-bottom: 0; }
-      .prayer-hero-countdown { grid-column: 2; grid-row: 1 / span 2; font-size: 1.75rem; margin-bottom: 0; text-align: end; }
-      progress.prayer-hero-progress { grid-column: 1 / -1; max-width: none; margin: 0.35rem 0 0.2rem; }
-      .prayer-hero-sub { grid-column: 1 / -1; }
-    }
-
     .dua-box {
-      background: var(--surface-muted);
-      border-radius: 12px;
-      padding: 1.05rem;
-      margin: 0.9rem 0;
-      border-inline-start: 4px solid var(--primary);
+      background: transparent;
+      border-radius: 0;
+      padding: 0.65rem 0 0.65rem 0.9rem;
+      padding-inline-start: 0.9rem;
+      padding-inline-end: 0;
+      margin: 0.75rem 0;
+      border-inline-start: 3px solid var(--primary);
+      border-block: 1px solid var(--border);
       text-align: start;
     }
-    .dua-arabic { font-size: 1.18rem; font-weight: 700; line-height: 2; margin-bottom: 0.4rem; }
+    .dua-arabic { font-size: 1.16rem; font-weight: 700; line-height: 1.95; margin-bottom: 0.35rem; }
 
+    /* Clean hairline FAQ list instead of grey boxed accordion cards */
     .accordion-item {
-      background: var(--surface-muted);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      margin-bottom: 0.75rem;
-      overflow: hidden;
+      background: transparent;
+      border: none;
+      border-block-end: 1px solid var(--border);
+      border-radius: 0;
+      margin-bottom: 0;
     }
     .accordion-header {
-      padding: 0.9rem 1.1rem;
+      padding: 0.85rem 0.15rem;
       cursor: pointer;
       font-weight: 700;
       list-style: none;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 0.65rem;
       min-height: 48px;
     }
     .accordion-header::after {
@@ -369,12 +355,20 @@
     .accordion-item[open] .accordion-header::after {
       transform: rotate(-135deg);
     }
-    .accordion-body { padding: 1rem 1.1rem; border-top: 1px solid var(--border); background: var(--card-bg); font-size: 0.92rem; line-height: 1.85; }
+    .accordion-body { padding: 0.15rem 0.15rem 1rem; background: transparent; font-size: 0.91rem; line-height: 1.82; }
 
-    .women-fatwa-box { background: var(--women-bg); border: 1px solid var(--women-border); border-radius: 8px; padding: 0.75rem 1rem; margin: 0.5rem 0; border-inline-start: 4px solid var(--women-border); }
+    .women-fatwa-box { background: var(--women-bg); border: none; border-start-end-radius: 8px; border-end-end-radius: 8px; padding: 0.65rem 0.9rem; margin: 0.5rem 0; border-inline-start: 3px solid var(--women-border); }
 
-    .pack-row { display: flex; gap: 0.75rem; align-items: flex-start; cursor: pointer; padding: 0.45rem; min-height: 44px; border-radius: 8px; }
-    .pack-row input[type="checkbox"] { width: 22px; height: 22px; margin-top: 3px; flex: none; accent-color: var(--primary); }
+    .pack-group {
+      padding-block: 0.35rem 0.85rem;
+    }
+    .pack-group:not(:last-child) {
+      border-block-end: 1px solid var(--border);
+      margin-block-end: 0.65rem;
+    }
+    .pack-row { display: flex; gap: 0.7rem; align-items: flex-start; cursor: pointer; padding: 0.45rem 0.2rem; min-height: 44px; border-radius: 6px; }
+    .pack-row:hover { background: var(--surface-muted); }
+    .pack-row input[type="checkbox"] { width: 20px; height: 20px; margin-top: 4px; flex: none; accent-color: var(--primary); }
 
     .certificate-card { border: 6px double var(--gold); border-radius: 16px; padding: 2rem 1.5rem; text-align: center; background: light-dark(#fffdf7, #1c1917); margin: 0.75rem 0 1.25rem; }
 
@@ -397,7 +391,7 @@
     }
   </style>
 </head>
-<body>
+<body class="pilgrim-companion">
   <a href="#main-content" class="skip-link" data-i18n="nav.skip">تخطي إلى المحتوى الرئيسي</a>
 
   <div id="sticky-header-sentinel" aria-hidden="true" style="height:1px;"></div>
@@ -442,7 +436,7 @@
       <div class="prayer-hero-card" id="prayer-hero">
         <div class="prayer-hero-top-row">
           <div class="prayer-hero-date-block">
-            <div class="prayer-hero-hijri" id="prayer-hijri-date">جاري تحميل التاريخ الهجري...</div>
+
             <div id="prayer-city-title" style="font-size:0.78rem;color:#a7f3d0;font-weight:700;">مواقيت الصلاة في المسجد الحرام</div>
           </div>
           <div class="prayer-hero-city-row">
@@ -462,6 +456,7 @@
 
       <details id="prayer-cards-disclosure" class="prayer-cards-disclosure">
         <summary data-i18n="prayer.scheduleToggle">📅 جدول المواقيت الـ 6 لليوم</summary>
+        <p class="prayer-schedule-date" id="prayer-hijri-date">جاري تحميل التاريخ الهجري...</p>
         <div class="prayer-cards-grid" id="prayer-cards-grid" role="list" aria-label="مواقيت الصلوات والشروق">
           <div class="prayer-card" role="listitem" data-prayer="fajr"   data-name-ar="الفجر"   data-icon="🌅"><div class="prayer-card-icon" aria-hidden="true">🌅</div><div class="prayer-card-name">الفجر</div>  <div class="prayer-card-time" dir="ltr">--:--</div><div class="prayer-card-badge">--</div><div class="prayer-card-progress-wrap" aria-hidden="true"><div class="prayer-card-progress-bar"></div></div></div>
           <div class="prayer-card" role="listitem" data-prayer="sunrise" data-name-ar="الشروق" data-icon="🌄"><div class="prayer-card-icon" aria-hidden="true">🌄</div><div class="prayer-card-name">الشروق</div><div class="prayer-card-time" dir="ltr">--:--</div><div class="prayer-card-badge">--</div><div class="prayer-card-progress-wrap" aria-hidden="true"><div class="prayer-card-progress-bar"></div></div></div>
@@ -476,27 +471,83 @@
       <div id="mataf-warning-banner" class="info-box-danger" role="alert" style="display:none;font-size:0.86rem;font-weight:700;"></div>
     </section>
 
-    <!-- TAB 1: MY UMRAH (RITUALS, STAGE HUB, QUICK SITUATIONS & BADGE) -->
+    <!-- TAB 1: MY UMRAH (CLEAN RITUAL WORKSPACE, STAGE FOCUS & PILGRIM PASS) -->
     <section id="tab-rituals" class="tab-view active">
-      <div id="learning-path"></div>
-      <div id="stage-priority-card" class="card" style="margin-bottom:0.9rem;border-inline-start:5px solid var(--primary);"></div>
-
-      <section class="card journey-stepper-card" aria-labelledby="journey-stepper-heading">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;">
-          <h2 id="journey-stepper-heading" style="font-size:0.9rem;font-weight:800;color:var(--primary-ink);margin:0;" data-i18n="stepper.title">🧭 مسار إتمام مناسك العمرة (5 خطوات)</h2>
-          <span id="journey-stepper-pct" class="badge badge-primary">0 / 5</span>
+      <div id="stage-priority-card" class="info-box-neutral" style="margin-bottom:0.85rem;border-inline-start-color:var(--primary);"></div>
+      <section id="ritual-workspace" class="ritual-workspace" aria-labelledby="workspace-heading">
+        <div class="workspace-heading"><div><h2 id="workspace-heading" data-i18n="workspace.title">خطوة بخطوة، على مهل</h2><p data-i18n="workspace.intro">اختر نسكك وتابع أشواطك. تقدمك محفوظ على هذا الجهاز.</p></div><span class="workspace-saved"><span aria-hidden="true">✓</span> <span data-i18n="workspace.saved">حفظ تلقائي</span></span></div>
+        <div class="ritual-mode-tabs" role="tablist" aria-labelledby="workspace-heading">
+          <button id="ritual-tab-tawaf" type="button" role="tab" aria-selected="true" aria-controls="ritual-panel-tawaf" data-ritual-mode="tawaf" data-i18n="workspace.tawaf">الطواف</button>
+          <button id="ritual-tab-sai" type="button" role="tab" aria-selected="false" aria-controls="ritual-panel-sai" tabindex="-1" data-ritual-mode="sai" data-i18n="workspace.sai">السعي</button>
         </div>
-        <div id="journey-stepper-grid" class="journey-stepper-grid" role="group" aria-labelledby="journey-stepper-heading">
-          <button type="button" class="journey-step-btn" data-journey-step="ihram" aria-pressed="false"><span data-i18n="stepper.s1">1. الإحرام والميقات</span><span aria-hidden="true">⬜</span></button>
-          <button type="button" class="journey-step-btn" data-journey-step="tawaf" aria-pressed="false"><span data-i18n="stepper.s2">2. الطواف (7 أشواط)</span><span aria-hidden="true">⬜</span></button>
-          <button type="button" class="journey-step-btn" data-journey-step="maqam" aria-pressed="false"><span data-i18n="stepper.s3">3. ركعتا المقام وزمزم</span><span aria-hidden="true">⬜</span></button>
-          <button type="button" class="journey-step-btn" data-journey-step="sai" aria-pressed="false"><span data-i18n="stepper.s4">4. السعي (7 أشواط)</span><span aria-hidden="true">⬜</span></button>
-          <button type="button" class="journey-step-btn" data-journey-step="tahallul" aria-pressed="false"><span data-i18n="stepper.s5">5. الحلق/التقصير والشهادة</span><span aria-hidden="true">⬜</span></button>
+        <div id="ritual-panel-tawaf" class="ritual-counter-panel" role="tabpanel" aria-labelledby="ritual-tab-tawaf" data-ritual-panel="tawaf">
+          <div class="card-header">
+            <h2 class="card-title" data-i18n="tawaf.title">🕋 عداد الطواف التفاعلي (7 أشواط)</h2>
+            <button type="button" class="btn btn-secondary btn-compact" id="btn-tawaf-reset" data-i18n="tawaf.reset">إعادة</button>
+          </div>
+          <div style="text-align:center;">
+            <div style="font-size:0.85rem;color:var(--text-muted);" data-i18n="tawaf.hint">الشوط الحالي (يبدأ وينتهي بمحاذاة الحجر الأسود — الكعبة عن يسارك)</div>
+            <div class="lap-display" id="tawaf-lap-num" dir="ltr">1 <span class="lap-total">/ 7</span></div>
+
+            <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary" id="btn-tawaf-next" style="flex:1 1 180px;" data-i18n="tawaf.nextBtn">✅ إتمام الشوط للتالي</button>
+              <button type="button" class="btn btn-secondary" id="btn-tawaf-undo" aria-label="تراجع شوط واحد في الطواف">↩️ -1</button>
+            </div>
+            <button type="button" class="btn btn-gold btn-compact" id="btn-focus-tawaf" style="width:100%;margin-top:0.45rem;" data-i18n="tawaf.focusBtn">🎯 وضع الطواف المركّز (بدون تشتيت)</button>
+            <div style="display:flex;gap:0.45rem;flex-wrap:wrap;margin-top:0.45rem;">
+              <button type="button" class="btn btn-secondary btn-compact" id="btn-rukn-yamani" style="flex:1 1 140px;" data-i18n="tawaf.ruknBtn">📍 دعاء الركن اليماني</button>
+              <button type="button" id="btn-tawaf-doubt-jump" class="btn btn-secondary btn-compact" style="flex:1 1 140px;" data-i18n="tawaf.doubtBtn">⚖️ شككت في العدد؟</button>
+            </div>
+            <details class="counter-reading"><summary data-i18n="workspace.tawafReading">الدعاء وإرشاد الطواف</summary>
+            <div class="dua-box">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.35rem;">
+                <span style="font-size:0.84rem;font-weight:800;color:var(--primary-ink);" id="tawaf-dua-title"></span>
+                <button type="button" class="audio-btn" id="play-tawaf-audio-btn" data-i18n="common.listen">🔊 استمع</button>
+              </div>
+              <div class="dua-arabic" id="tawaf-dua-ar"></div>
+              <div style="font-size:0.8rem;color:var(--text-muted);font-style:italic;" id="tawaf-dua-tr"></div>
+              <div style="font-size:0.78rem;color:var(--primary-ink);font-weight:700;margin-top:0.25rem;" id="tawaf-dua-src"></div>
+            </div>
+
+            <p id="tawaf-sunnah-note" style="text-align:start;font-size:0.81rem;color:var(--text-muted);line-height:1.6;margin-bottom:0.85rem;"></p>
+
+            </details>
+          </div>
+        </div>
+
+        <div id="ritual-panel-sai" class="ritual-counter-panel" role="tabpanel" aria-labelledby="ritual-tab-sai" data-ritual-panel="sai" hidden>
+          <div class="card-header">
+            <h2 class="card-title" data-i18n="sai.title">🚶‍♂️ عداد السعي بين الصفا والمروة</h2>
+            <button type="button" class="btn btn-secondary btn-compact" id="btn-sai-reset" data-i18n="tawaf.reset">إعادة</button>
+          </div>
+          <div style="text-align:center;">
+            <div style="font-size:0.92rem;font-weight:700;color:var(--gold-dark);" id="sai-direction-text">الاتجاه: من الصفا ⬅️ إلى المروة</div>
+            <div class="lap-display" style="color:var(--gold-dark);" id="sai-lap-num" dir="ltr">1 <span class="lap-total">/ 7</span></div>
+
+            <div style="display:flex;gap:0.45rem;flex-wrap:wrap;margin-top:0.85rem;">
+              <button type="button" class="btn btn-gold" id="btn-sai-next" style="flex:1 1 180px;" data-i18n="sai.nextBtn">✅ وصول الشوط للتالي</button>
+              <button type="button" class="btn btn-secondary" id="btn-sai-undo" aria-label="تراجع شوط واحد في السعي">↩️ -1</button>
+            </div>
+            <button type="button" class="btn btn-primary btn-compact" id="btn-focus-sai" style="width:100%;margin-top:0.45rem;" data-i18n="sai.focusBtn">🎯 وضع السعي المركّز (بدون تشتيت)</button>
+            <button type="button" class="btn btn-secondary btn-compact" id="btn-safa-dhikr" style="width:100%;margin-top:0.45rem;" data-i18n="sai.safaBtn">
+              ⛰️ ذكر الوقوف على الصفا والمروة (صحيح مسلم)
+            </button>
+            <details class="counter-reading"><summary data-i18n="workspace.saiReading">إرشاد السعي والاستماع</summary>
+            <div class="dua-box" style="border-inline-start-color:var(--gold);">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.3rem;">
+                <strong style="font-size:0.85rem;color:var(--primary-ink);" data-i18n="sai.herwalaTitle">🟢 الهرولة بين العلمين الأخضرين:</strong>
+                <button type="button" class="audio-btn" id="play-herwala-audio-btn" data-i18n="common.listen">🔊 استمع</button>
+              </div>
+              <p style="font-size:0.86rem;line-height:1.65;color:var(--text-muted);" data-i18n="sai.herwalaDesc">يُسن للرجال فقط الإسراع الخفيف بين العمودين المضيئين بالأخضر، أما النساء فيمشين بسكينة كالمعتاد.</p>
+            </div>
+
+            </details>
+          </div>
         </div>
       </section>
 
-      <section aria-labelledby="quick-help-heading" style="margin-bottom:1rem;">
-        <h2 id="quick-help-heading" style="font-size:0.86rem;font-weight:800;color:var(--primary-ink);margin-bottom:0.45rem;" data-i18n="quick.title">⚡ مواقف فورية داخل الحرم</h2>
+      <section aria-labelledby="quick-help-heading" style="margin-bottom:0.9rem;">
+        <h2 id="quick-help-heading" class="sr-only" data-i18n="quick.title">⚡ مواقف فورية داخل الحرم</h2>
         <div id="haram-quick-situations" class="quick-help-strip">
           <button type="button" id="btn-quick-lost" class="btn btn-danger quick-help-btn" data-i18n="quick.lost">🆘 ضعت / أقرب بوابة</button>
           <button type="button" id="btn-quick-wudu" class="btn btn-secondary quick-help-btn" data-i18n="quick.wudu">💧 انتقض وضوئي بالطواف</button>
@@ -504,19 +555,54 @@
           <button type="button" id="btn-quick-cart" class="btn btn-secondary quick-help-btn" data-i18n="quick.cart">♿ عربة / كرسي نُسك</button>
         </div>
       </section>
-      <div class="grid-2">
+<div class="section-intro support-heading"><h2 data-i18n="workspace.support">إرشاد وتعلّم</h2><p data-i18n="workspace.supportIntro">راجع ما تحتاجه، في الوقت المناسب لك.</p></div>
+      <div id="learning-path"></div>
+
+      <details id="ritual-steps-disclosure" class="quiet-disclosure journey-stepper-card">
+        <summary class="quiet-disclosure-summary">
+          <h2 id="journey-stepper-heading" style="font-size:0.88rem;font-weight:800;color:var(--primary-ink);margin:0;" data-i18n="stepper.title">🧭 مسار إتمام مناسك العمرة (5 خطوات)</h2>
+          <span id="journey-stepper-pct" class="badge badge-primary" dir="ltr">0 / 5</span>
+        </summary>
+        <div id="journey-stepper-grid" class="journey-stepper-grid" role="group" aria-labelledby="journey-stepper-heading">
+          <button type="button" class="journey-step-btn" data-journey-step="ihram" aria-pressed="false"><span data-i18n="stepper.s1">1. الإحرام والميقات</span><span aria-hidden="true">⬜</span></button>
+          <button type="button" class="journey-step-btn" data-journey-step="tawaf" aria-pressed="false"><span data-i18n="stepper.s2">2. الطواف (7 أشواط)</span><span aria-hidden="true">⬜</span></button>
+          <button type="button" class="journey-step-btn" data-journey-step="maqam" aria-pressed="false"><span data-i18n="stepper.s3">3. ركعتا المقام وزمزم</span><span aria-hidden="true">⬜</span></button>
+          <button type="button" class="journey-step-btn" data-journey-step="sai" aria-pressed="false"><span data-i18n="stepper.s4">4. السعي (7 أشواط)</span><span aria-hidden="true">⬜</span></button>
+          <button type="button" class="journey-step-btn" data-journey-step="tahallul" aria-pressed="false"><span data-i18n="stepper.s5">5. الحلق/التقصير والشهادة</span><span aria-hidden="true">⬜</span></button>
+        </div>
+      </details>
+
+
+
+      <details id="talbiyah-disclosure" class="quiet-disclosure">
+        <summary class="quiet-disclosure-summary">
+          <h2 id="talbiyah-heading" class="card-title" data-i18n="talbiyah.title">🔊 التلبية النبوية (من الميقات حتى بدء الطواف)</h2>
+          <span class="badge badge-primary" data-i18n="talbiyah.badge">سُنّة الإحرام المؤكدة</span>
+        </summary>
+        <div class="surface-quote-box">
+          «لَبَّيْكَ اللَّهُمَّ لَبَّيْكَ، لَبَّيْكَ لَا شَرِيكَ لَكَ لَبَّيْكَ، إِنَّ الْحَمْدَ وَالنِّعْمَةَ لَكَ وَالْمُلْكَ، لَا شَرِيكَ لَكَ»
+        </div>
+        <div style="display:flex;gap:0.55rem;justify-content:center;flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary btn-compact" id="talbiyah-toggle-btn">
+            <span id="talbiyah-icon" aria-hidden="true">▶️</span> <span id="talbiyah-btn-label" data-i18n="talbiyah.playBtn">تشغيل التلبية بالتكرار التلقائي</span>
+          </button>
+          <button type="button" class="btn btn-secondary btn-compact" id="talbiyah-stop-btn" data-i18n="talbiyah.stopBtn">⏹️ إيقاف</button>
+        </div>
+      </details>
+
+      <section class="page-section" aria-labelledby="badge-pilgrim-name">
         <div class="card hero-emerald-card">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.85rem;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.55rem;">
             <span class="badge hero-card-pill" data-i18n="badge.cardTitle">بطاقة معتمر رقمية</span>
-            <span class="hero-card-subtle" style="font-size:0.85rem;" id="badge-trip-code"></span>
+            <span class="hero-card-subtle" style="font-size:0.84rem;" id="badge-trip-code"></span>
           </div>
 
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.75rem;flex-wrap:wrap;">
             <div>
-              <h2 style="font-size:1.3rem;font-weight:800;color:#ffffff;" id="badge-pilgrim-name">أحمد محمود الشريف</h2>
-              <div class="hero-card-subtle" style="font-size:0.86rem;" id="badge-passport"></div>
+              <h2 style="font-size:1.2rem;font-weight:800;color:var(--primary-ink);" id="badge-pilgrim-name">أحمد محمود الشريف</h2>
+              <div class="hero-card-subtle" style="font-size:0.85rem;" id="badge-passport"></div>
             </div>
-            <button type="button" id="btn-edit-profile" class="header-chip-btn btn-compact" data-i18n="badge.editBtn">✏️ تعديل بياناتي</button>
+            <button type="button" id="btn-edit-profile" class="btn btn-secondary btn-compact" data-i18n="badge.editBtn">✏️ تعديل بياناتي</button>
           </div>
 
           <div class="hero-card-metrics">
@@ -527,149 +613,58 @@
           </div>
 
           <div class="hero-action-row">
-            <button type="button" id="btn-open-taxi" class="btn btn-gold" data-i18n="badge.taxiBtn">🚕 كارت التاكسي والأمن</button>
-            <button type="button" id="btn-badge-nusuk" class="btn btn-secondary" data-i18n="badge.nusukBtn">📲 تصريح نُسك</button>
-            <button type="button" id="btn-my-installments" class="btn btn-secondary" data-i18n="badge.accountBtn">💳 حسابي وأقساطي</button>
-            <button type="button" id="btn-open-cert" class="btn btn-secondary" data-i18n="badge.certBtn">📜 الشهادة</button>
-          </div>
-        </div>
-
-        <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:1rem;">
-          <div>
-            <div class="card-header">
-              <h2 class="card-title" data-i18n="sos.cardTitle">🚨 نداء الطوارئ ونقطة التجمع</h2>
-              <span class="badge badge-success" data-i18n="sos.cardBadge">GPS + واتساب</span>
-            </div>
-            <p style="color:var(--text-muted);font-size:0.9rem;line-height:1.65;margin-bottom:0.85rem;" data-i18n="sos.cardDesc">
-              إذا ضللت الطريق في الحرم، قف عند أقرب باب مرقم أو عمود مميز، واضغط الزر لإرسال موقعك الجغرافي للمشرف وإظهار بطاقة الفندق لرجل الأمن.
-            </p>
-            <div class="info-box-danger">
-              <strong data-i18n="sos.meetingLabel">نقطة التجمع المعتمدة لفوجكم:</strong>
-              <div id="sos-meeting-point"></div>
-            </div>
+            <button type="button" id="btn-open-taxi" class="btn btn-gold btn-compact" data-i18n="badge.taxiBtn">🚕 كارت التاكسي والأمن</button>
+            <button type="button" id="btn-badge-nusuk" class="btn btn-secondary btn-compact" data-i18n="badge.nusukBtn">📲 تصريح نُسك</button>
+            <button type="button" id="btn-my-installments" class="btn btn-secondary btn-compact" data-i18n="badge.accountBtn">💳 حسابي وأقساطي</button>
+            <button type="button" id="btn-open-cert" class="btn btn-secondary btn-compact" data-i18n="badge.certBtn">📜 الشهادة</button>
           </div>
 
-          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
-            <button type="button" id="btn-trigger-sos" class="btn btn-danger" style="flex:1;" data-i18n="sos.triggerBtn">🆘 أنا تائه — إرسال موقعي للمشرف</button>
-            <a id="wa-supervisor-link" href="https://wa.me/201040414659" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp" style="text-decoration:none;" data-i18n="sos.whatsappBtn">💬 واتساب مباشر للشيخ</a>
-            <a id="call-supervisor-link" href="tel:+201040414659" class="btn btn-secondary" style="text-decoration:none;" data-i18n="sos.callBtn">📞 اتصال مباشر</a>
+          <div style="margin-top:0.95rem;padding-top:0.85rem;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;">
+            <div style="flex:1 1 240px;font-size:0.86rem;">
+              <strong style="color:var(--danger);" data-i18n="sos.meetingLabel">نقطة التجمع المعتمدة لفوجكم:</strong>
+              <span id="sos-meeting-point" style="color:var(--text-muted);margin-inline-start:0.3rem;"></span>
+            </div>
+            <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+              <button type="button" id="btn-trigger-sos" class="btn btn-danger btn-compact" data-i18n="sos.triggerBtn">🆘 أنا تائه — إرسال موقعي للمشرف</button>
+              <a id="wa-supervisor-link" href="https://wa.me/201040414659" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-compact" style="text-decoration:none;" data-i18n="sos.whatsappBtn">💬 واتساب مباشر للشيخ</a>
+              <a id="call-supervisor-link" href="tel:+201040414659" class="btn btn-secondary btn-compact" style="text-decoration:none;" data-i18n="sos.callBtn">📞 اتصال مباشر</a>
+            </div>
           </div>
         </div>
-      </div>
+      </section>
 
       <div id="pilgrim-brand-spotlight"></div>
-
-      <div class="card surface-tint-card" style="margin-bottom:1.25rem;">
-        <div class="card-header" style="margin-bottom:0.75rem;">
-          <h2 class="card-title" data-i18n="talbiyah.title">🔊 التلبية النبوية (من الميقات حتى بدء الطواف)</h2>
-          <span class="badge badge-primary" data-i18n="talbiyah.badge">سُنّة الإحرام المؤكدة</span>
-        </div>
-        <div class="surface-quote-box">
-          «لَبَّيْكَ اللَّهُمَّ لَبَّيْكَ، لَبَّيْكَ لَا شَرِيكَ لَكَ لَبَّيْكَ، إِنَّ الْحَمْدَ وَالنِّعْمَةَ لَكَ وَالْمُلْكَ، لَا شَرِيكَ لَكَ»
-        </div>
-        <div style="display:flex;gap:0.65rem;justify-content:center;flex-wrap:wrap;">
-          <button type="button" class="btn btn-primary" id="talbiyah-toggle-btn">
-            <span id="talbiyah-icon" aria-hidden="true">▶️</span> <span id="talbiyah-btn-label" data-i18n="talbiyah.playBtn">تشغيل التلبية بالتكرار التلقائي</span>
-          </button>
-          <button type="button" class="btn btn-secondary" id="talbiyah-stop-btn" data-i18n="talbiyah.stopBtn">⏹️ إيقاف</button>
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div class="card">
-          <div class="card-header">
-            <h2 class="card-title" data-i18n="tawaf.title">🕋 عداد الطواف التفاعلي (7 أشواط)</h2>
-            <button type="button" class="btn btn-secondary btn-compact" id="btn-tawaf-reset" data-i18n="tawaf.reset">إعادة</button>
-          </div>
-          <div style="text-align:center;">
-            <div style="font-size:0.88rem;color:var(--text-muted);" data-i18n="tawaf.hint">الشوط الحالي (يبدأ وينتهي بمحاذاة الحجر الأسود — الكعبة عن يسارك)</div>
-            <div class="lap-display" id="tawaf-lap-num">1 <span class="lap-total">/ 7</span></div>
-
-            <div class="dua-box">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.45rem;">
-                <span style="font-size:0.86rem;font-weight:800;color:var(--primary-ink);" id="tawaf-dua-title"></span>
-                <button type="button" class="audio-btn" id="play-tawaf-audio-btn" data-i18n="common.listen">🔊 استمع</button>
-              </div>
-              <div class="dua-arabic" id="tawaf-dua-ar"></div>
-              <div style="font-size:0.82rem;color:var(--text-muted);font-style:italic;" id="tawaf-dua-tr"></div>
-              <div style="font-size:0.8rem;color:var(--primary-ink);font-weight:700;margin-top:0.35rem;" id="tawaf-dua-src"></div>
-            </div>
-
-            <div class="info-box-warn" id="tawaf-sunnah-note" style="text-align:start;font-size:0.84rem;margin-bottom:0.9rem;"></div>
-
-            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
-              <button type="button" class="btn btn-primary" id="btn-tawaf-next" style="flex:2;" data-i18n="tawaf.nextBtn">✅ إتمام الشوط للتالي</button>
-              <button type="button" class="btn btn-secondary" id="btn-tawaf-undo" aria-label="تراجع شوط واحد في الطواف">↩️ -1</button>
-              <button type="button" class="btn btn-gold" id="btn-rukn-yamani" style="flex:1;" data-i18n="tawaf.ruknBtn">📍 دعاء الركن اليماني</button>
-            </div>
-            <button type="button" id="btn-tawaf-doubt-jump" class="btn btn-secondary" style="width:100%;margin-top:0.6rem;font-size:0.86rem;" data-i18n="tawaf.doubtBtn">
-              ⚖️ نسيت أنا في أي شوط؟ احسب القاعدة الفقهية
-            </button>
-            <button type="button" id="btn-focus-tawaf" class="btn btn-primary" style="width:100%;margin-top:0.55rem;" data-i18n="tawaf.focusBtn">
-              🎯 وضع الطواف المركّز (بدون تشتيت)
-            </button>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <h2 class="card-title" data-i18n="sai.title">🚶‍♂️ عداد السعي بين الصفا والمروة</h2>
-            <button type="button" class="btn btn-secondary btn-compact" id="btn-sai-reset" data-i18n="tawaf.reset">إعادة</button>
-          </div>
-          <div style="text-align:center;">
-            <div style="font-size:0.95rem;font-weight:700;color:var(--gold-dark);" id="sai-direction-text">الاتجاه: من الصفا ⬅️ إلى المروة</div>
-            <div class="lap-display" style="color:var(--gold-dark);" id="sai-lap-num">1 <span class="lap-total">/ 7</span></div>
-
-            <div class="info-box-neutral" style="text-align:start;margin:1rem 0;">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.35rem;">
-                <strong style="color:var(--primary-ink);" data-i18n="sai.herwalaTitle">🟢 الهرولة بين العلمين الأخضرين:</strong>
-                <button type="button" class="audio-btn" id="play-herwala-audio-btn" data-i18n="common.listen">🔊 استمع</button>
-              </div>
-              <p style="font-size:0.88rem;line-height:1.65;" data-i18n="sai.herwalaDesc">يُسن للرجال فقط الإسراع الخفيف بين العمودين المضيئين بالأخضر، أما النساء فيمشين بسكينة كالمعتاد.</p>
-            </div>
-
-            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
-              <button type="button" class="btn btn-gold" id="btn-sai-next" style="flex:2;" data-i18n="sai.nextBtn">✅ وصول الشوط للتالي</button>
-              <button type="button" class="btn btn-secondary" id="btn-sai-undo" aria-label="تراجع شوط واحد في السعي">↩️ -1</button>
-            </div>
-            <button type="button" class="btn btn-secondary" id="btn-safa-dhikr" style="width:100%;margin-top:0.6rem;font-size:0.86rem;" data-i18n="sai.safaBtn">
-              ⛰️ ذكر الوقوف على الصفا والمروة (صحيح مسلم)
-            </button>
-            <button type="button" id="btn-focus-sai" class="btn btn-gold" style="width:100%;margin-top:0.55rem;" data-i18n="sai.focusBtn">
-              🎯 وضع السعي المركّز (بدون تشتيت)
-            </button>
-          </div>
-        </div>
-      </div>
     </section>
 
     <!-- TAB 2: HARAMAIN ATLAS, GATES COMPASS & ZIYARAT -->
     <section id="tab-haram-atlas" class="tab-view" hidden>
-      <div class="card" style="margin-bottom:1.25rem;">
-        <div class="card-header">
-          <h2 class="card-title" data-i18n="gates.title">🧭 دليل بوابات الحرمين ومسار العودة لفندقك</h2>
+      <section class="page-section" aria-labelledby="gates-wayfinder-heading">
+        <div class="section-head">
+          <h2 id="gates-wayfinder-heading" class="card-title" data-i18n="gates.title">🧭 دليل بوابات الحرمين ومسار العودة لفندقك</h2>
           <span class="badge badge-success" data-i18n="atlas.badge">مكة المكرمة + المدينة المنورة</span>
         </div>
-        <button type="button" id="btn-find-nearest-gate" class="btn btn-gold" style="width:100%;margin-bottom:0.85rem;" data-i18n="compass.btn">🧭 حدد أقرب بوابة لي الآن + طريق الفندق (GPS)</button>
-        <div id="nearest-gate-compass-box" class="info-box-warn" role="status" hidden style="margin-bottom:0.85rem;"></div>
-        <div style="margin-bottom:0.85rem;">
-          <label for="hotel-gate-selector" class="field-label" data-i18n="gates.hotelLabel">اختر منطقة فندق إقامتك:</label>
-          <select id="hotel-gate-selector" class="field-input">
-            <option value="kiswah" selected>🏨 فندق أبراج الكسوة (جرول / التيسير)</option>
-            <option value="clock">🏨 وقف الملك عبد العزيز / أبراج البيت (أجياد)</option>
-            <option value="jabal-omar">🏨 فنادق جبل عمر / إبراهيم الخليل (الشبيكة)</option>
-            <option value="ghazza">🏨 فنادق الغزة وريع بخش (المروة)</option>
-          </select>
+        <div style="display:flex;gap:0.75rem;align-items:end;flex-wrap:wrap;margin-bottom:0.85rem;">
+          <div style="flex:1 1 260px;">
+            <label for="hotel-gate-selector" class="field-label" data-i18n="gates.hotelLabel">اختر منطقة فندق إقامتك:</label>
+            <select id="hotel-gate-selector" class="field-input">
+              <option value="kiswah" selected>🏨 فندق أبراج الكسوة (جرول / التيسير)</option>
+              <option value="clock">🏨 وقف الملك عبد العزيز / أبراج البيت (أجياد)</option>
+              <option value="jabal-omar">🏨 فنادق جبل عمر / إبراهيم الخليل (الشبيكة)</option>
+              <option value="ghazza">🏨 فنادق الغزة وريع بخش (المروة)</option>
+            </select>
+          </div>
+          <button type="button" id="btn-find-nearest-gate" class="btn btn-gold" data-i18n="compass.btn">🧭 حدد أقرب بوابة لي الآن (GPS)</button>
         </div>
-        <div id="gate-result-box" class="info-box-neutral" style="border:2px solid var(--primary);"></div>
-      </div>
+        <div id="nearest-gate-compass-box" class="info-box-warn" role="status" hidden style="margin-bottom:0.85rem;"></div>
+        <div id="gate-result-box"></div>
+      </section>
 
-      <div class="card" style="margin-bottom:1.25rem;">
-        <div class="card-header">
-          <h2 class="card-title" data-i18n="atlas.title">⛩️ أطلس أبواب الكعبة والحرمين والمزارات والمنافع</h2>
+      <section class="page-section" aria-labelledby="atlas-main-heading">
+        <div class="section-head">
+          <h2 id="atlas-main-heading" class="card-title" data-i18n="atlas.title">⛩️ أطلس أبواب الكعبة والحرمين والمزارات والمنافع</h2>
           <span class="badge badge-primary" data-i18n="atlas.benefitsBadge">موثق بالصور والمراجع</span>
         </div>
-        <p style="font-size:0.9rem;color:var(--text-muted);line-height:1.7;margin-bottom:0.85rem;" data-i18n="atlas.intro">
+        <p class="section-lead" data-i18n="atlas.intro">
           تعرّف بالصور الواقعية على باب الكعبة المشرفة والملتزم وحِجر إسماعيل والمسعى، وبوابات مكة والمدينة، والمزارات التاريخية والميقات، مع الخدمات المجانية الموثقة رسمياً.
         </p>
         <div class="atlas-filter-bar" role="group" aria-label="تصفية أقسام الحرمين والمزارات">
@@ -680,57 +675,60 @@
           <button type="button" class="btn btn-secondary atlas-filter-btn" data-atlas-filter="ZIYARAT" aria-pressed="false" data-i18n="atlas.filter.ziyarat">🕌 المزارات والميقات</button>
           <button type="button" class="btn btn-secondary atlas-filter-btn" data-atlas-filter="SERVICES" aria-pressed="false" data-i18n="atlas.filter.services">🎁 المنافع والأنظمة الرسمية</button>
         </div>
-        <search style="display:block;margin-top:0.55rem;">
+        <search style="display:block;margin-bottom:1.15rem;">
           <label for="atlas-search-input" class="field-label" data-i18n="atlas.searchLabel">ابحث برقم البوابة أو اسم المعلم أو الخدمة:</label>
           <input type="search" id="atlas-search-input" name="atlasSearch" enterkeyhint="search" autocorrect="off" spellcheck="false" class="field-input" placeholder="مثال: بوابة 79، بوابة 25، الروضة، قباء، كرسي، زمزم..." data-i18n-placeholder="atlas.searchPh">
-          <p id="atlas-search-status" role="status" hidden></p>
+          <p id="atlas-search-status" role="status" style="font-size:0.84rem;color:var(--text-muted);margin-top:0.35rem;" hidden></p>
         </search>
-      </div>
 
-      <div id="haram-atlas-cards" class="grid-2"></div>
+        <div id="haram-atlas-cards" class="grid-2" style="margin-bottom:0;"></div>
+      </section>
 
       <div id="atlas-ziyarat-wrap">
-        <div class="card" style="margin-bottom:1.25rem;">
-          <div class="card-header">
+        <section class="page-section atlas-section">
+          <div class="section-head">
             <h2 class="card-title" data-i18n="ziyarat.miqatTitle">🧭 دليل الميقات حسب مسار سفرك</h2>
             <span class="badge badge-warning" data-i18n="ziyarat.miqatBadge">طيران / باص / قطار الحرمين</span>
           </div>
           <div id="miqat-routes-grid" class="grid-2" style="margin-bottom:0;"></div>
-        </div>
+        </section>
 
-        <h2 style="color:var(--primary-ink);font-size:1.15rem;font-weight:800;margin-bottom:0.85rem;" data-i18n="ziyarat.madinahHeading">🌴 مزارات المدينة المنورة</h2>
-        <div id="ziyarat-madinah-grid" class="grid-2"></div>
+        <section class="page-section">
+          <h2 style="color:var(--primary-ink);font-size:1.1rem;font-weight:800;margin-bottom:0.95rem;" data-i18n="ziyarat.madinahHeading">🌴 مزارات المدينة المنورة</h2>
+          <div id="ziyarat-madinah-grid" class="grid-2"></div>
 
-        <h2 style="color:var(--primary-ink);font-size:1.15rem;font-weight:800;margin:1.25rem 0 0.85rem;" data-i18n="ziyarat.makkahHeading">🕋 معالم مكة المكرمة</h2>
-        <div id="ziyarat-makkah-grid" class="grid-2"></div>
+          <h2 style="color:var(--primary-ink);font-size:1.1rem;font-weight:800;margin:1.25rem 0 0.95rem;" data-i18n="ziyarat.makkahHeading">🕋 معالم مكة المكرمة</h2>
+          <div id="ziyarat-makkah-grid" class="grid-2" style="margin-bottom:0;"></div>
+        </section>
       </div>
 
       <div id="atlas-services-wrap">
-        <div class="card" style="margin-bottom:1.25rem;">
-          <div class="card-header">
+        <section class="page-section atlas-section">
+          <div class="section-head">
             <h2 class="card-title" data-i18n="atlas.benefitsTitle">🎁 الخدمات والمنافع المجانية وفضائل العبادة داخل الحرمين</h2>
             <span class="badge badge-warning" data-i18n="atlas.benefitsBadge">اغتنمها في رحلتك</span>
           </div>
           <div id="haram-benefits-grid" class="grid-2" style="margin-bottom:0;"></div>
-        </div>
+        </section>
 
-        <div class="card">
-          <div class="card-header">
+        <section class="page-section atlas-section">
+          <div class="section-head">
             <h2 class="card-title" data-i18n="ziyarat.fieldTitle">🏛️ إرشادات ميدانية رسمية بالحرمين والمطار (العربات، زمزم، والضياع)</h2>
             <span class="badge badge-success" data-i18n="ziyarat.fieldBadge">مصادر رسمية موثقة</span>
           </div>
-          <div id="haramain-field-guides" style="display:flex;flex-direction:column;gap:0.85rem;"></div>
-        </div>
+          <div id="haramain-field-guides" class="divided-list"></div>
+        </section>
       </div>
     </section>
 
     <!-- TAB 3: UNIFIED FIQH, WOMEN'S FIQH & VERIFIED SOURCES -->
     <section id="tab-fiqh" class="tab-view" hidden>
-      <div id="umrah-readiness-quiz-container"></div>
+      <div class="section-intro"><h2 data-i18n="workspace.fiqhTitle">إجابة واضحة، ومصدر تقرؤه</h2><p data-i18n="workspace.fiqhIntro">ابحث حسب الموقف، ثم افتح التفصيل عندما تحتاجه.</p></div>
 
-      <div class="card" style="margin-bottom:1.25rem;">
-        <div class="card-header">
-          <h2 class="card-title" style="color:var(--gold-dark);" data-i18n="fiqh.doubtTitle">⚖️ حاسبة الشك في عدد أشواط الطواف والسعي</h2>
+
+      <section class="page-section" aria-labelledby="doubt-calc-heading">
+        <div class="section-head">
+          <h2 id="doubt-calc-heading" class="card-title" style="color:var(--gold-dark);" data-i18n="fiqh.doubtTitle">⚖️ حاسبة الشك في عدد أشواط الطواف والسعي</h2>
           <span class="badge badge-warning" data-i18n="fiqh.doubtBadge">قاعدة: البناء على اليقين</span>
         </div>
         <div class="doubt-pill-grid" role="group" aria-label="اختيار سريع للأشواط المشكوك فيها">
@@ -757,14 +755,14 @@
             <option value="6">6</option>
             <option value="7">7</option>
           </select>
-          <button type="button" class="btn btn-gold" id="btn-calc-doubt" data-i18n="fiqh.doubtBtn">احسب الحكم الشرعي</button>
+          <button type="button" class="btn btn-gold btn-compact" id="btn-calc-doubt" data-i18n="fiqh.doubtBtn">احسب الحكم الشرعي</button>
         </div>
         <div id="lap-doubt-result" class="info-box-warn" role="status" style="display:none;margin-top:0.85rem;"></div>
-      </div>
+      </section>
 
-      <div class="card" style="margin-bottom:1.25rem;">
-        <div class="card-header">
-          <h2 class="card-title" data-i18n="fiqh.unifiedTitle">📖 موسوعة الفقه وأحكام المعتمرة (موثقة بالأدلة)</h2>
+      <section class="page-section" aria-labelledby="fiqh-main-heading">
+        <div class="section-head">
+          <h2 id="fiqh-main-heading" class="card-title" data-i18n="fiqh.unifiedTitle">📖 موسوعة الفقه وأحكام المعتمرة (موثقة بالأدلة)</h2>
           <span class="badge badge-success" data-i18n="women.badge">مع ذكر المذاهب والتخريج</span>
         </div>
         <div class="atlas-filter-bar" role="group" aria-label="تصفية المسائل الفقهية">
@@ -773,16 +771,16 @@
           <button type="button" class="btn btn-secondary atlas-filter-btn" data-fiqh-filter="TAWAF_SAI" aria-pressed="false" data-i18n="fiqh.filter.tawaf">🕋 الطواف والسعي</button>
           <button type="button" class="btn btn-secondary atlas-filter-btn" data-fiqh-filter="WOMEN" aria-pressed="false" data-i18n="fiqh.filter.women">🧕 فقه المرأة</button>
         </div>
-        <search style="display:block;margin-bottom:0.85rem;">
+        <search style="display:block;margin-bottom:0.65rem;">
           <label for="fiqh-search-input" class="field-label" data-i18n="fiqh.searchLabel">ابحث في المسائل الفقهية وأحكام المرأة:</label>
           <input type="search" id="fiqh-search-input" name="fiqhSearch" enterkeyhint="search" autocorrect="off" spellcheck="false" class="field-input" placeholder="مثال: وضوء، طواف، حيض، استحاضة، ميقات، نقاب، عطر...">
         </search>
         <div id="fiqh-rulings-list"></div>
-      </div>
+      </section>
 
-      <div class="card" style="margin-bottom:1.25rem;">
-        <div class="card-header">
-          <h2 class="card-title" data-i18n="fiqh.roommateTitle">🤝 ميثاق السكن المشترك وأخلاق رفقاء الغرفة</h2>
+      <section class="page-section" aria-labelledby="roommate-charter-heading">
+        <div class="section-head">
+          <h2 id="roommate-charter-heading" class="card-title" data-i18n="fiqh.roommateTitle">🤝 ميثاق السكن المشترك وأخلاق رفقاء الغرفة</h2>
           <span class="badge badge-primary" data-i18n="fiqh.roommateBadge">آداب الصحبة في العمرة</span>
         </div>
         <div class="grid-2" style="margin-bottom:0;">
@@ -791,126 +789,149 @@
           <div class="info-box-neutral" data-i18n="fiqh.room3">🔌 الكهرباء والمقابس: مشاركة المشتركات الكهربائية بود وعدم احتكار المقابس قبل النزول للحرم.</div>
           <div class="info-box-neutral" data-i18n="fiqh.room4">🤐 الستر والعفو: حفظ خصوصيات الرفيق وكظم الغيظ والابتسامة؛ فالعمرة مدرسة الأخلاق.</div>
         </div>
-      </div>
+      </section>
 
-      <div id="editorial-methodology-box"></div>
+      <details id="practice-disclosure" class="quiet-disclosure practice-disclosure"><summary class="quiet-disclosure-summary"><strong data-i18n="workspace.practice">تدرّب على مواقف العمرة</strong></summary>
+      <div id="umrah-readiness-quiz-container"></div>
+      </details>
+
+      <div id="editorial-methodology-box" style="padding-top:1rem;"></div>
     </section>
 
     <!-- TAB 4: TRIP WALLET (PACKING, NUSUK WALLET, TAXI, CURRENCY & HOTLINES) -->
     <section id="tab-wallet" class="tab-view" hidden>
+      <div class="section-intro"><h2 data-i18n="workspace.walletTitle">كل ما تحتاجه لرحلتك</h2><p data-i18n="workspace.walletIntro">جهّز حقيبتك، واحفظ تصاريحك، واعثر على الأساسيات.</p></div>
       <div id="everyday-essentials"></div>
-      <div class="card hero-emerald-card" style="margin-bottom:1.25rem;">
-        <div class="card-header">
-          <h2 class="card-title" data-i18n="packing.title">🧳 مؤشر جاهزية حقيبة المعتمر (محفوظ تلقائياً)</h2>
+
+      <section class="page-section" aria-labelledby="packing-main-heading">
+        <div class="section-head">
+          <h2 id="packing-main-heading" class="card-title" data-i18n="packing.title">🧳 مؤشر جاهزية حقيبة المعتمر (محفوظ تلقائياً)</h2>
           <button type="button" class="btn btn-secondary btn-compact" id="btn-reset-packing" data-i18n="packing.resetBtn">🔄 إعادة تعيين</button>
         </div>
-        <div style="display:flex;justify-content:space-between;font-weight:700;margin-bottom:0.4rem;">
-          <span data-i18n="packing.pctLabel">نسبة اكتمال تجهيز أغراض الرحلة:</span>
-          <span id="packing-percentage-label">0%</span>
-        </div>
-        <div style="background:rgba(255,255,255,0.18);height:14px;border-radius:10px;overflow:hidden;">
-          <div id="packing-progress-bar" style="background:#fbbf24;height:100%;width:0%;transition:width 0.35s ease;"></div>
-        </div>
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-top:0.5rem;">
-          <div class="hero-card-subtle" style="font-size:0.86rem;" id="packing-status-summary"></div>
-          <label for="toggle-companion-packing" class="hero-card-subtle" style="font-size:0.8rem;display:inline-flex;align-items:center;gap:0.35rem;cursor:pointer;">
-            <input type="checkbox" id="toggle-companion-packing" style="width:18px;height:18px;">
-            <span data-i18n="packing.companionToggle">إظهار قائمة إحرام الجنس الآخر (للمرافقين)</span>
-          </label>
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div style="display:flex;flex-direction:column;gap:1.25rem;">
-          <div class="card"><div class="card-header"><h3 class="card-title" data-i18n="packing.docsTitle">📄 وثائق السفر والتصاريح</h3><span class="badge badge-danger" data-i18n="packing.requiredBadge">إلزامي</span></div><div id="pack-docs-list"></div></div>
-          <div class="card" id="pack-men-card"><div class="card-header"><h3 class="card-title" data-i18n="packing.menTitle">👔 حقيبة إحرام الرجال</h3></div><div id="pack-men-list"></div></div>
-          <div class="card" id="pack-women-card"><div class="card-header"><h3 class="card-title" data-i18n="packing.womenTitle">🧕 حقيبة المعتمرة</h3></div><div id="pack-women-list"></div></div>
+        <div style="margin-bottom:1.15rem;">
+          <div style="display:flex;justify-content:space-between;font-weight:700;font-size:0.88rem;margin-bottom:0.35rem;">
+            <span data-i18n="packing.pctLabel">نسبة اكتمال تجهيز أغراض الرحلة:</span>
+            <span id="packing-percentage-label" style="color:var(--primary-ink);">0%</span>
+          </div>
+          <div style="background:var(--surface-muted);height:10px;border-radius:999px;overflow:hidden;">
+            <div id="packing-progress-bar" style="background:var(--primary);height:100%;width:0%;transition:width 0.35s ease;"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-top:0.45rem;">
+            <div style="font-size:0.84rem;color:var(--text-muted);" id="packing-status-summary"></div>
+            <label for="toggle-companion-packing" style="font-size:0.8rem;color:var(--text-muted);display:inline-flex;align-items:center;gap:0.35rem;cursor:pointer;">
+              <input type="checkbox" id="toggle-companion-packing" style="width:18px;height:18px;">
+              <span data-i18n="packing.companionToggle">إظهار قائمة إحرام الجنس الآخر (للمرافقين)</span>
+            </label>
+          </div>
         </div>
 
-        <div style="display:flex;flex-direction:column;gap:1.25rem;">
-          <div class="card"><div class="card-header"><h3 class="card-title" data-i18n="packing.healthTitle">🧼 الصحة والعناية (بدون عطر)</h3></div><div id="pack-health-list"></div></div>
-          <div class="card"><div class="card-header"><h3 class="card-title" data-i18n="packing.dailyTitle">🕌 مستلزمات الحرم اليومية</h3></div><div id="pack-daily-list"></div></div>
-
-          <div class="card" style="border:2px dashed var(--gold);">
-            <div class="card-header">
-              <h3 class="card-title" style="color:var(--gold-dark);" data-i18n="packing.nusukTitle">📲 محفظة لقطات تصاريح نُسك (تعمل أوفلاين)</h3>
-              <span class="badge badge-warning" data-i18n="packing.nusukBadge">حفظ محلي</span>
+        <div class="grid-2" style="margin-bottom:0;">
+          <div>
+            <div class="pack-group">
+              <div class="section-head" style="margin-block-end:0.4rem;"><h3 class="card-title" style="font-size:0.96rem;" data-i18n="packing.docsTitle">📄 وثائق السفر والتصاريح</h3><span class="badge badge-danger" data-i18n="packing.requiredBadge">إلزامي</span></div>
+              <div id="pack-docs-list"></div>
             </div>
-            <p style="font-size:0.88rem;color:var(--text-muted);line-height:1.65;margin-bottom:0.85rem;" data-i18n="packing.nusukIntro">
-              ارفع لقطات شاشة واضحة لباركود تصريح العمرة أو الروضة من تطبيق «نُسك» لتصل إليها فوراً عند ضعف الشبكة داخل الحرم (مع إبقاء التطبيق الأصلي جاهزاً ورفع سطوع الشاشة).
-            </p>
-            <div style="font-size:0.84rem;color:var(--primary-ink);font-weight:700;margin-bottom:0.75rem;" id="nusuk-owner-meta"></div>
+            <div class="pack-group" id="pack-men-card">
+              <h3 class="card-title" style="font-size:0.96rem;margin-bottom:0.4rem;" data-i18n="packing.menTitle">👔 حقيبة إحرام الرجال</h3>
+              <div id="pack-men-list"></div>
+            </div>
+            <div class="pack-group" id="pack-women-card">
+              <h3 class="card-title" style="font-size:0.96rem;margin-bottom:0.4rem;" data-i18n="packing.womenTitle">🧕 حقيبة المعتمرة</h3>
+              <div id="pack-women-list"></div>
+            </div>
+          </div>
 
-            <div class="grid-2" style="margin-bottom:0;">
-              <div class="info-box-neutral" style="text-align:center;">
-                <strong data-i18n="packing.umrahPermit">🕋 تصريح العمرة</strong>
-                <div id="nusuk-empty-umrah" style="font-size:0.84rem;color:var(--text-muted);margin:0.75rem 0;">لم تُرفع صورة بعد</div>
-                <img id="nusuk-preview-umrah" alt="صورة تصريح العمرة" style="display:none;max-width:100%;border-radius:10px;margin:0.6rem auto;border:1px solid var(--border);">
-                <label class="btn btn-gold" for="input-nusuk-umrah" style="width:100%;font-size:0.84rem;cursor:pointer;">
-                  <span data-i18n="packing.uploadUmrah">📤 رفع لقطة تصريح العمرة</span>
-                  <input type="file" id="input-nusuk-umrah" accept="image/*" class="sr-only">
-                </label>
-                <button type="button" id="nusuk-clear-umrah" class="btn btn-secondary" style="display:none;width:100%;margin-top:0.4rem;font-size:0.82rem;">🗑️</button>
+          <div>
+            <div class="pack-group">
+              <h3 class="card-title" style="font-size:0.96rem;margin-bottom:0.4rem;" data-i18n="packing.healthTitle">🧼 الصحة والعناية (بدون عطر)</h3>
+              <div id="pack-health-list"></div>
+            </div>
+            <div class="pack-group">
+              <h3 class="card-title" style="font-size:0.96rem;margin-bottom:0.4rem;" data-i18n="packing.dailyTitle">🕌 مستلزمات الحرم اليومية</h3>
+              <div id="pack-daily-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page-section" aria-labelledby="nusuk-wallet-heading">
+        <div class="section-head">
+          <h2 id="nusuk-wallet-heading" class="card-title" style="color:var(--gold-dark);" data-i18n="packing.nusukTitle">📲 محفظة لقطات تصاريح نُسك (تعمل أوفلاين)</h2>
+          <span class="badge badge-warning" data-i18n="packing.nusukBadge">حفظ محلي</span>
+        </div>
+        <p class="section-lead" data-i18n="packing.nusukIntro">
+          ارفع لقطات شاشة واضحة لباركود تصريح العمرة أو الروضة من تطبيق «نُسك» لتصل إليها فوراً عند ضعف الشبكة داخل الحرم (مع إبقاء التطبيق الأصلي جاهزاً ورفع سطوع الشاشة).
+        </p>
+        <div style="font-size:0.84rem;color:var(--primary-ink);font-weight:700;margin-bottom:0.75rem;" id="nusuk-owner-meta"></div>
+
+        <div class="grid-2" style="margin-bottom:0;">
+          <div style="padding:0.85rem;border:1px dashed var(--border);border-radius:12px;text-align:center;">
+            <strong data-i18n="packing.umrahPermit">🕋 تصريح العمرة</strong>
+            <div id="nusuk-empty-umrah" style="font-size:0.84rem;color:var(--text-muted);margin:0.65rem 0;">لم تُرفع صورة بعد</div>
+            <img id="nusuk-preview-umrah" alt="صورة تصريح العمرة" style="display:none;max-width:100%;border-radius:10px;margin:0.6rem auto;border:1px solid var(--border);">
+            <label class="btn btn-gold btn-compact" for="input-nusuk-umrah" style="width:100%;cursor:pointer;">
+              <span data-i18n="packing.uploadUmrah">📤 رفع لقطة تصريح العمرة</span>
+              <input type="file" id="input-nusuk-umrah" accept="image/*" class="sr-only">
+            </label>
+            <button type="button" id="nusuk-clear-umrah" class="btn btn-secondary btn-compact" style="display:none;width:100%;margin-top:0.4rem;">🗑️</button>
+          </div>
+
+          <div style="padding:0.85rem;border:1px dashed var(--border);border-radius:12px;text-align:center;">
+            <strong data-i18n="packing.rawdahPermit">🕌 تصريح الروضة الشريفة</strong>
+            <div id="nusuk-empty-rawdah" style="font-size:0.84rem;color:var(--text-muted);margin:0.65rem 0;">لم تُرفع صورة بعد</div>
+            <img id="nusuk-preview-rawdah" alt="صورة تصريح الروضة" style="display:none;max-width:100%;border-radius:10px;margin:0.6rem auto;border:1px solid var(--border);">
+            <label class="btn btn-primary btn-compact" for="input-nusuk-rawdah" style="width:100%;cursor:pointer;">
+              <span data-i18n="packing.uploadRawdah">📤 رفع لقطة تصريح الروضة</span>
+              <input type="file" id="input-nusuk-rawdah" accept="image/*" class="sr-only">
+            </label>
+            <button type="button" id="nusuk-clear-rawdah" class="btn btn-secondary btn-compact" style="display:none;width:100%;margin-top:0.4rem;">🗑️</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="page-section">
+        <div class="grid-2" style="margin-bottom:0;">
+          <div>
+            <h2 class="card-title" style="margin-bottom:0.85rem;" data-i18n="gates.currencyTitle">💱 محول العملات (بسعر قابل للتعديل)</h2>
+            <div class="form-grid" style="margin-bottom:0.85rem;">
+              <div>
+                <label for="calc-sar" class="field-label" data-i18n="gates.sarLabel">المبلغ بالريال السعودي (SAR):</label>
+                <input type="number" inputmode="decimal" id="calc-sar" value="100" min="0" class="field-input" style="font-weight:800;">
               </div>
-
-              <div class="info-box-neutral" style="text-align:center;">
-                <strong data-i18n="packing.rawdahPermit">🕌 تصريح الروضة الشريفة</strong>
-                <div id="nusuk-empty-rawdah" style="font-size:0.84rem;color:var(--text-muted);margin:0.75rem 0;">لم تُرفع صورة بعد</div>
-                <img id="nusuk-preview-rawdah" alt="صورة تصريح الروضة" style="display:none;max-width:100%;border-radius:10px;margin:0.6rem auto;border:1px solid var(--border);">
-                <label class="btn btn-primary" for="input-nusuk-rawdah" style="width:100%;font-size:0.84rem;cursor:pointer;">
-                  <span data-i18n="packing.uploadRawdah">📤 رفع لقطة تصريح الروضة</span>
-                  <input type="file" id="input-nusuk-rawdah" accept="image/*" class="sr-only">
-                </label>
-                <button type="button" id="nusuk-clear-rawdah" class="btn btn-secondary" style="display:none;width:100%;margin-top:0.4rem;font-size:0.82rem;">🗑️</button>
+              <div>
+                <label for="rate-sar-egp" class="field-label" data-i18n="gates.rateLabel">سعر الصرف (1 ريال = ج.م):</label>
+                <input type="number" inputmode="decimal" id="rate-sar-egp" step="0.05" min="1" value="13.15" class="field-input">
+              </div>
+            </div>
+            <div style="display:flex;gap:1.5rem;flex-wrap:wrap;padding-top:0.5rem;border-top:1px solid var(--border);">
+              <div>
+                <div style="font-size:0.78rem;color:var(--text-muted);" data-i18n="gates.egpBox">بالجنيه المصري (EGP)</div>
+                <div style="font-size:1.3rem;font-weight:800;color:var(--primary-ink);" id="calc-egp">1,315 ج.م</div>
+              </div>
+              <div>
+                <div style="font-size:0.78rem;color:var(--text-muted);" data-i18n="gates.usdBox">بالدولار الأمريكي (USD)</div>
+                <div style="font-size:1.3rem;font-weight:800;color:var(--gold-dark);" id="calc-usd">$26.7</div>
               </div>
             </div>
           </div>
-        </div>
-      </div>
 
-      <div class="grid-2" style="margin-top:1.25rem;">
-        <div class="card">
-          <div class="card-header">
-            <h2 class="card-title" data-i18n="gates.currencyTitle">💱 محول العملات (بسعر قابل للتعديل)</h2>
-          </div>
-          <div class="form-grid" style="margin-bottom:0.75rem;">
-            <div>
-              <label for="calc-sar" class="field-label" data-i18n="gates.sarLabel">المبلغ بالريال السعودي (SAR):</label>
-              <input type="number" inputmode="decimal" id="calc-sar" value="100" min="0" class="field-input" style="font-weight:800;">
+          <div>
+            <div class="section-head">
+              <h2 class="card-title" data-i18n="gates.taxiTitle">🚕 الأسعار الاسترشادية لسيارات الأجرة والنقل</h2>
+              <span class="badge badge-success" data-i18n="gates.taxiBadge">حماية من الاستغلال</span>
             </div>
-            <div>
-              <label for="rate-sar-egp" class="field-label" data-i18n="gates.rateLabel">سعر الصرف (1 ريال = ج.م):</label>
-              <input type="number" inputmode="decimal" id="rate-sar-egp" step="0.05" min="1" value="13.15" class="field-input">
-            </div>
-          </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.85rem;">
-            <div class="info-box-neutral" style="text-align:center;">
-              <div style="font-size:0.78rem;color:var(--text-muted);" data-i18n="gates.egpBox">بالجنيه المصري (EGP)</div>
-              <div style="font-size:1.25rem;font-weight:800;color:var(--primary-ink);" id="calc-egp">1,315 ج.م</div>
-            </div>
-            <div class="info-box-neutral" style="text-align:center;">
-              <div style="font-size:0.78rem;color:var(--text-muted);" data-i18n="gates.usdBox">بالدولار الأمريكي (USD)</div>
-              <div style="font-size:1.25rem;font-weight:800;color:var(--gold-dark);" id="calc-usd">$26.7</div>
-            </div>
+            <div id="taxi-routes-list" class="divided-list"></div>
           </div>
         </div>
+      </section>
 
-        <div class="card">
-          <div class="card-header">
-            <h2 class="card-title" data-i18n="gates.taxiTitle">🚕 الأسعار الاسترشادية لسيارات الأجرة والنقل</h2>
-            <span class="badge badge-success" data-i18n="gates.taxiBadge">حماية من الاستغلال</span>
-          </div>
-          <div id="taxi-routes-list" style="display:flex;flex-direction:column;gap:0.65rem;"></div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-header">
-          <h2 class="card-title" data-i18n="gates.officialTitle">🏛️ دليل الجهات الرسمية وأرقام الطوارئ بالمملكة</h2>
+      <section class="page-section" aria-labelledby="official-hotlines-heading">
+        <div class="section-head">
+          <h2 id="official-hotlines-heading" class="card-title" data-i18n="gates.officialTitle">🏛️ دليل الجهات الرسمية وأرقام الطوارئ بالمملكة</h2>
           <span class="badge badge-danger" data-i18n="gates.officialBadge">مصادر موثوقة 24/7</span>
         </div>
         <div id="official-resources-grid" class="grid-2" style="margin-bottom:0;"></div>
-      </div>
+      </section>
     </section>
 
     <!-- Brand & Abshirou Hub Tab -->
@@ -1005,8 +1026,11 @@
       <h3 id="settings-offline-title" class="prefs-section-title" data-i18n="prefs.offlineTitle">العمل بدون إنترنت والتخزين</h3>
       <p id="settings-offline-status" role="status" data-i18n="prefs.offlineChecking">جارٍ التحقق من ملفات التطبيق...</p>
       <p id="settings-storage-status" class="prefs-intro" role="status"></p>
-      <p class="prefs-intro" data-i18n="prefs.offlinePhotos">تتوفر الصور بدون إنترنت بعد فتحها أثناء الاتصال. احتفظ بنسخة احتياطية من بياناتك.</p>
-      <button type="button" id="btn-check-offline-status" class="btn btn-secondary btn-compact" data-i18n="prefs.offlineCheck">تحقّق مجدداً</button>
+      <p class="prefs-intro" data-i18n="prefs.offlinePhotos">تتوفر الصور بدون إنترنت بعد فتحها أثناء الاتصال، أو يمكنك تنزيلها مسبقاً بضغطة واحدة.</p>
+      <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+        <button type="button" id="btn-check-offline-status" class="btn btn-secondary btn-compact" data-i18n="prefs.offlineCheck">تحقّق مجدداً</button>
+        <button type="button" id="btn-cache-offline-photos" class="btn btn-secondary btn-compact" data-i18n="prefs.offlineCachePhotos">📥 حفظ جميع الصور أوفلاين (23 صورة)</button>
+      </div>
     </section>
     <section class="prefs-section" aria-labelledby="settings-profile-sec-title" style="margin-bottom:0;">
       <h3 id="settings-profile-sec-title" class="prefs-section-title" data-i18n="prefs.profileSec">بيانات المعتمر والرحلة</h3>
@@ -1200,7 +1224,7 @@
     <div class="focus-sheet-body" style="text-align:center;">
       <div>
         <div id="focus-ritual-subtitle" style="font-size:0.95rem;font-weight:700;color:var(--gold-dark);margin-bottom:0.35rem;"></div>
-        <div id="focus-ritual-lap" class="focus-lap-big">1 <span class="lap-total">/ 7</span></div>
+        <div id="focus-ritual-lap" class="focus-lap-big" dir="ltr">1 <span class="lap-total">/ 7</span></div>
         <div class="dua-box" style="margin:0.85rem 0;">
           <div id="focus-dua-title" style="font-size:0.86rem;font-weight:800;color:var(--primary-ink);margin-bottom:0.3rem;"></div>
           <div id="focus-dua-ar" class="dua-arabic"></div>

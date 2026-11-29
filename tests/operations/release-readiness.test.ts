@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DatabaseSync } from 'node:sqlite';
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { runInNewContext } from 'node:vm';
+import { OFFLINE_PHOTO_URLS } from '../../src/ui/offline-status.js';
 import { isAuthorized, type D1Like } from '../../functions/_lib/auth.js';
 import { onRequestPost as syncPost } from '../../functions/api/sync.js';
 import { onRequestGet as badgeGet } from '../../functions/api/badge/[token].js';
@@ -35,7 +37,14 @@ describe('Release data protection', () => {
   });
 
   it('reads workspace data and its revision in one database statement', async () => {
-    const prepare = vi.fn(() => ({ bind: () => ({ first: async () => ({ id: 'g1', version: 3, updated_at: '2026-11-28', payload_json: '{"settings":{"tripTitle":"Coherent snapshot"}}' }) }), all: async () => ({ results: [] }) }));
+    const prepare = vi.fn(() => ({
+      bind: () => ({
+        first: async <T>() => ({ id: 'g1', version: 3, updated_at: '2026-11-28', payload_json: '{"settings":{"tripTitle":"Coherent snapshot"}}' } as unknown as T),
+        all: async <T>() => ({ results: [] as T[] }),
+        run: async () => ({ success: true }),
+      }),
+      all: async <T>() => ({ results: [] as T[] }),
+    }));
     const response = await syncGet({ request: new Request('https://example.com/api/sync?groupId=g1', { headers: { Authorization: 'Bearer secret' } }), env: { DB: { prepare }, SYNC_SECRET: 'secret' } });
     expect(await response.json()).toMatchObject({ version: 3, workspace: { settings: { tripTitle: 'Coherent snapshot' } } });
     expect(prepare).toHaveBeenCalledTimes(1);
@@ -187,5 +196,22 @@ describe('Atlas search input', () => {
     expect(matchesAtlasSearch('إبراهيم', 'ابراهيم')).toBe(true);
     expect(matchesAtlasSearch('gate 25', 'Gate 25: Madinah')).toBe(true);
     expect(matchesAtlasSearch('gate 25', 'Gate 79')).toBe(false);
+  });
+});
+
+describe('Offline photo pack manifest', () => {
+  it('lists every local /images/ file on disk without broken paths', () => {
+    const publicDir = resolve(process.cwd(), 'public');
+    const imagesDir = resolve(publicDir, 'images');
+    const diskUrls = (readdirSync(imagesDir, { recursive: true }) as string[])
+      .map((rel) => ({ rel, full: resolve(imagesDir, rel) }))
+      .filter(({ full }) => statSync(full).isFile())
+      .map(({ rel }) => `/images/${rel.replace(/\\/g, '/')}`)
+      .sort();
+
+    expect([...OFFLINE_PHOTO_URLS].sort()).toEqual(diskUrls);
+    for (const url of OFFLINE_PHOTO_URLS) {
+      expect(existsSync(resolve(publicDir, url.slice(1)))).toBe(true);
+    }
   });
 });

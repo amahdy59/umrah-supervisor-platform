@@ -51,7 +51,7 @@ function renderGalleryCard(asset: BrandImageAsset, lang: Lang): string {
   const source = escapeHtml(pick(asset.sourceLabel, lang));
   const isPortrait = asset.orientation === 'portrait';
   return `
-    <figure class="card brand-gallery-card">
+    <figure class="brand-gallery-card">
       <button
         type="button"
         class="img-zoom-btn"
@@ -292,8 +292,8 @@ export function renderBrandViews(
       </div>
     </article>
 
-    <section class="card brand-wa-composer" id="brand-wa-composer" aria-labelledby="wa-composer-title">
-      <div class="card-header">
+    <section class="page-section brand-wa-composer" id="brand-wa-composer" aria-labelledby="wa-composer-title">
+      <div class="section-head">
         <h3 id="wa-composer-title" class="card-title">
           💬 ${escapeHtml(isAr ? 'أرسل رسالة واتساب مباشرة للشيخ مصطفى فليفل' : 'Send a Direct WhatsApp Message to Sheikh Mostafa Flefel')}
         </h3>
@@ -333,15 +333,15 @@ export function renderBrandViews(
       </div>
     </section>
 
-    <section class="card" aria-labelledby="brand-pillars-title">
+    <section class="page-section" aria-labelledby="brand-pillars-title">
       <h3 id="brand-pillars-title" style="margin:0 0 0.85rem;color:var(--primary-ink);">
         ${escapeHtml(isAr ? '🌟 لماذا تسافر وتتعلم المناسك مع أبشروا؟' : '🌟 Why Journey & Learn Rituals with Abshirou?')}
       </h3>
       <div class="brand-pillars-grid">
         ${BRAND_PILLARS.map(
           (pillar) => `
-            <article class="card" style="margin:0;padding:0.95rem;">
-              <h4 style="margin:0 0 0.4rem;font-size:0.98rem;color:var(--primary-ink);">
+            <article class="brand-pillar-item">
+              <h4 style="margin:0 0 0.35rem;font-size:0.96rem;color:var(--primary-ink);">
                 <span aria-hidden="true">${pillar.icon}</span> ${escapeHtml(pick(pillar.title, lang))}
               </h4>
               <p style="margin:0;font-size:0.86rem;color:var(--text-muted);line-height:1.65;">
@@ -353,7 +353,7 @@ export function renderBrandViews(
       </div>
     </section>
 
-    <section class="card" aria-labelledby="brand-socials-title">
+    <section class="page-section" aria-labelledby="brand-socials-title">
       <h3 id="brand-socials-title" style="margin:0 0 0.45rem;color:var(--primary-ink);">
         ${escapeHtml(isAr ? '🔗 القنوات والحسابات الرسمية الموثقة' : '🔗 Verified Official Channels')}
       </h3>
@@ -383,7 +383,7 @@ export function renderBrandViews(
       </div>
     </section>
 
-    <section class="card" aria-labelledby="brand-gallery-title">
+    <section class="page-section" aria-labelledby="brand-gallery-title">
       <h3 id="brand-gallery-title" style="margin:0 0 0.45rem;color:var(--primary-ink);">
         ${escapeHtml(isAr ? '📸 لقطات من الحرمين الشريفين ومسيرة الشيخ مصطفى فليفل' : '📸 Portraits of Sheikh Mostafa Flefel & Haramain Landmarks')}
       </h3>
@@ -400,7 +400,7 @@ export function renderBrandViews(
       </div>
     </section>
 
-    <section class="card" aria-labelledby="brand-videos-title">
+    <section class="page-section" aria-labelledby="brand-videos-title">
       <h3 id="brand-videos-title" style="margin:0 0 0.45rem;color:var(--primary-ink);">
         ${escapeHtml(isAr ? '▶️ مختارات مرئية من قناة أبشروا (@apopara14)' : '▶️ Featured Spiritual Guides from Abshirou YouTube (@apopara14)')}
       </h3>
@@ -430,7 +430,7 @@ export function renderBrandViews(
       </div>
     </section>
 
-    <section class="card" aria-labelledby="brand-share-title">
+    <section class="page-section" aria-labelledby="brand-share-title">
       <h3 id="brand-share-title" style="margin:0 0 0.35rem;color:var(--primary-ink);">
         ${escapeHtml(isAr ? '📣 شارك دعوة أبشروا مع أهلك وأصدقائك' : '📣 Share Abshirou Umrah Invitation')}
       </h3>

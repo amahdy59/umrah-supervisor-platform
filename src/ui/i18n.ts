@@ -3,6 +3,23 @@ export type UiLanguage = 'ar' | 'en';
 const LANG_STORAGE_KEY = 'umrah_ui_lang';
 
 const DICTIONARY: Record<string, { ar: string; en: string }> = {
+  'workspace.title': { ar: 'خطوة بخطوة، على مهل', en: 'One step at a time' },
+  'workspace.intro': { ar: 'اختر نسكك وتابع أشواطك. تقدمك محفوظ على هذا الجهاز.', en: 'Choose your ritual and track your laps. Progress stays on this device.' },
+  'workspace.tawaf': { ar: 'الطواف', en: 'Tawaf' },
+  'workspace.sai': { ar: 'السعي', en: 'Sa’i' },
+  'workspace.saved': { ar: 'حفظ تلقائي', en: 'Saved on this device' },
+  'workspace.support': { ar: 'إرشاد وتعلّم', en: 'Guidance & learning' },
+  'workspace.supportIntro': { ar: 'راجع ما تحتاجه، في الوقت المناسب لك.', en: 'Explore the guidance you need, at your own pace.' },
+  'workspace.progress': { ar: 'خطوات عمرتي', en: 'My Umrah steps' },
+  'workspace.talbiyah': { ar: 'استمع إلى التلبية', en: 'Listen to Talbiyah' },
+  'workspace.details': { ar: 'إرشاد لهذه المرحلة', en: 'Guidance for this stage' },
+  'workspace.tawafReading': { ar: 'الدعاء وإرشاد الطواف', en: 'Tawaf supplication & guidance' },
+  'workspace.saiReading': { ar: 'إرشاد السعي والاستماع', en: 'Sa’i guidance & audio' },
+  'workspace.practice': { ar: 'تدرّب على مواقف العمرة', en: 'Practise Umrah scenarios' },
+  'workspace.fiqhTitle': { ar: 'إجابة واضحة، ومصدر تقرؤه', en: 'Clear answers. Sources to explore.' },
+  'workspace.fiqhIntro': { ar: 'ابحث حسب الموقف، ثم افتح التفصيل عندما تحتاجه.', en: 'Find your situation, then open the details when you need them.' },
+  'workspace.walletTitle': { ar: 'كل ما تحتاجه لرحلتك', en: 'Your everyday travel companion' },
+  'workspace.walletIntro': { ar: 'جهّز حقيبتك، واحفظ تصاريحك، واعثر على الأساسيات.', en: 'Prepare your bag, keep your permits and find daily essentials.' },
   // App Shell & Skip Link
   'nav.skip': { ar: 'تخطي إلى المحتوى الرئيسي', en: 'Skip to main content' },
   'app.pilgrim.title': { ar: 'أبشروا | رفيق المعتمر — الشيخ مصطفى فليفل', en: 'Abshirou | Pilgrim Companion — Sheikh Mostafa Flefel' },
@@ -124,7 +141,7 @@ const DICTIONARY: Record<string, { ar: string; en: string }> = {
   'talbiyah.playBtn': { ar: 'تشغيل التلبية بالتكرار التلقائي', en: 'Play Talbiyah Loop' },
   'talbiyah.pauseBtn': { ar: 'إيقاف التلبية النبوية', en: 'Pause Talbiyah' },
   'talbiyah.stopBtn': { ar: '⏹️ إيقاف', en: '⏹️ Stop' },
-  'tawaf.title': { ar: '🕋 عداد الطواف التفاعلي (7 أشواط)', en: '🕋 Interactive Tawaf Counter (7 Laps)' },
+  'tawaf.title': { ar: 'عداد الطواف', en: 'Tawaf counter' },
   'tawaf.reset': { ar: 'إعادة', en: 'Reset' },
   'tawaf.hint': {
     ar: 'الشوط الحالي (يبدأ وينتهي بمحاذاة الحجر الأسود — الكعبة عن يسارك)',
@@ -136,11 +153,11 @@ const DICTIONARY: Record<string, { ar: string; en: string }> = {
     ar: '⚖️ نسيت أنا في أي شوط؟ احسب القاعدة الفقهية',
     en: '⚖️ Forgot lap count? Fiqh Uncertainty Rule',
   },
-  'tawaf.focusBtn': { ar: '🎯 وضع الطواف المركّز (بدون تشتيت)', en: '🎯 Tawaf Focus Mode (Distraction-Free)' },
-  'sai.title': { ar: '🚶‍♂️ عداد السعي بين الصفا والمروة', en: "🚶‍♂️ Sa'i Counter (Safa & Marwah)" },
+  'tawaf.focusBtn': { ar: 'فتح وضع التركيز', en: 'Open focus mode' },
+  'sai.title': { ar: 'عداد السعي', en: 'Sa’i counter' },
   'sai.nextBtn': { ar: '✅ وصول الشوط للتالي', en: '✅ Reached Hill — Next Lap' },
   'sai.safaBtn': { ar: '⛰️ ذكر الوقوف على الصفا والمروة (صحيح مسلم)', en: '⛰️ Dhikr on Safa & Marwah (Sahih Muslim)' },
-  'sai.focusBtn': { ar: '🎯 وضع السعي المركّز (بدون تشتيت)', en: "🎯 Sa'i Focus Mode (Distraction-Free)" },
+  'sai.focusBtn': { ar: 'فتح وضع التركيز', en: 'Open focus mode' },
 
   // Atlas, Ziyarat & Gates Headers & Filters
   'atlas.title': {
@@ -383,8 +400,9 @@ const DICTIONARY: Record<string, { ar: string; en: string }> = {
   'prefs.displaySec': { ar: 'المظهر واللغة', en: 'Appearance & Language' },
   'prefs.offlineTitle': { ar: 'العمل بدون إنترنت والتخزين', en: 'Offline Access & Device Storage' },
   'prefs.offlineChecking': { ar: 'جارٍ التحقق من ملفات التطبيق...', en: 'Checking offline app files…' },
-  'prefs.offlinePhotos': { ar: 'تتوفر الصور بدون إنترنت بعد فتحها أثناء الاتصال. احتفظ بنسخة احتياطية من بياناتك.', en: 'Photos are available offline after opening them online. Keep a backup of your saved data.' },
+  'prefs.offlinePhotos': { ar: 'تتوفر الصور بدون إنترنت بعد فتحها أثناء الاتصال، أو يمكنك تنزيلها مسبقاً بضغطة واحدة.', en: 'Photos work offline after viewing them online, or you can pre-save the full photo pack below.' },
   'prefs.offlineCheck': { ar: 'تحقّق مجدداً', en: 'Check Again' },
+  'prefs.offlineCachePhotos': { ar: '📥 حفظ جميع الصور أوفلاين (23 صورة)', en: '📥 Save All Photos Offline (23)' },
   'prefs.themeTitle': { ar: 'مظهر الشاشة (نهاري / ليلي)', en: 'Color Theme (Light / Dark)' },
   'prefs.themeDesc': {
     ar: 'التبديل بين الوضع النهاري الواضح والوضع الليلي المريح للإضاءة المنخفضة.',
@@ -418,7 +436,7 @@ const DICTIONARY: Record<string, { ar: string; en: string }> = {
   'common.cancel': { ar: 'إلغاء', en: 'Cancel' },
   'common.ok': { ar: 'حسناً', en: 'OK' },
   'common.listen': { ar: '🔊 استمع', en: '🔊 Listen' },
-  'stepper.title': { ar: '🧭 مسار إتمام مناسك العمرة (5 خطوات)', en: '🧭 5-Step Umrah Ritual Journey Tracker' },
+  'stepper.title': { ar: '🧭 تذكير ذاتي بخطوات العمرة (5 مراحل)', en: '🧭 5-Step Personal Umrah Checklist' },
   'stepper.s1': { ar: '1. الإحرام والميقات', en: '1. Ihram & Miqat' },
   'stepper.s2': { ar: '2. الطواف (7 أشواط)', en: '2. Tawaf (7 Laps)' },
   'stepper.s3': { ar: '3. ركعتا المقام وزمزم', en: '3. Maqam Prayer & Zamzam' },
@@ -431,7 +449,7 @@ const DICTIONARY: Record<string, { ar: string; en: string }> = {
   },
   'atlas.searchLabel': { ar: 'ابحث برقم البوابة أو اسم المعلم أو الخدمة:', en: 'Search by gate number, landmark, or service:' },
   'atlas.searchPh': { ar: 'مثال: بوابة 79، بوابة 25، الروضة، قباء، كرسي، زمزم...', en: 'e.g., Gate 79, Gate 25, Rawdah, Quba, Wheelchair, Zamzam...' },
-  'quiz.cardTitle': { ar: '🎓 اختبر جاهزيتك الفقهية والميدانية للعمرة', en: '🎓 Interactive Umrah Fiqh & Field Readiness Quiz' },
+  'quiz.cardTitle': { ar: '🎓 تدريب عملي على مواقف العمرة وأحكامها', en: '🎓 Umrah Scenarios & Fiqh Practice' },
   'quiz.cardBadge': { ar: '6 مواقف عملية بالأدلة', en: '6 Verified Scenarios' },
   'quiz.restartBtn': { ar: '🔄 إعادة الاختبار', en: '🔄 Restart Quiz' },
   'fiqh.room1': {

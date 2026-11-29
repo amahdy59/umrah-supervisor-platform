@@ -57,6 +57,20 @@ test.describe('Desktop Light: Umrah Platform E2E & WCAG 2 AA', () => {
     await expect(page.locator('#focus-ritual-modal')).toBeHidden();
     await expect(page.locator('#tawaf-lap-num')).toContainText('2');
 
+    // Switching the active counter preserves independent progress and supports RTL keys.
+    await page.locator('#ritual-tab-sai').click();
+    await expect(page.locator('#ritual-panel-tawaf')).toBeHidden();
+    await expect(page.locator('#ritual-panel-sai')).toBeVisible();
+    await page.locator('#btn-sai-next').click();
+    await page.locator('#ritual-tab-sai').focus();
+    await page.keyboard.press('Home');
+    await expect(page.locator('#ritual-tab-tawaf')).toBeFocused();
+    await expect(page.locator('#tawaf-lap-num')).toContainText('2');
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.locator('#ritual-tab-sai')).toBeFocused();
+    await expect(page.locator('#sai-lap-num')).toContainText('2');
+    await page.keyboard.press('Home');
+
     // Check WebP image loading & tap-to-zoom lightbox in Haram Atlas
     await page.click('[data-tab-target="haram-atlas"]');
     await expect(page.locator('#haram-atlas-cards article').first()).toBeVisible();

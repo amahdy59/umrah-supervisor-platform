@@ -1,6 +1,32 @@
 import { getCurrentLanguage } from './i18n.js';
 import { getStorageHealth } from './storage.js';
 
+export const OFFLINE_PHOTO_URLS = [
+  '/images/brand/sheikh-kaaba-dua.jpg',
+  '/images/brand/sheikh-mostafa-avatar.jpg',
+  '/images/brand/sheikh-nabawi-rawdah.jpg',
+  '/images/madinah/baqi-cemetery.webp',
+  '/images/madinah/mount-uhud.webp',
+  '/images/madinah/nabawi-bab-salam.webp',
+  '/images/madinah/nabawi-bab-uthman-25.webp',
+  '/images/madinah/nabawi-rawdah.webp',
+  '/images/madinah/nabawi-umbrellas.webp',
+  '/images/madinah/qiblatayn-mosque.webp',
+  '/images/madinah/quba-mosque.webp',
+  '/images/makkah/bab-al-umrah.webp',
+  '/images/makkah/gate-abdulaziz.webp',
+  '/images/makkah/gate-fahd.webp',
+  '/images/makkah/gate-main-entrance.webp',
+  '/images/makkah/jabal-al-nour.webp',
+  '/images/makkah/jabal-arafat.webp',
+  '/images/makkah/jabal-thawr.webp',
+  '/images/makkah/kaaba-courtyard.webp',
+  '/images/makkah/kaaba-door.webp',
+  '/images/makkah/king-abdullah-gate.webp',
+  '/images/makkah/safa-marwah-masa.webp',
+  '/images/makkah/zamzam-stations.webp',
+] as const;
+
 interface OfflineStatus { ready: boolean; cached: number; required: number }
 
 export async function getOfflineStatus(): Promise<OfflineStatus | null> {
@@ -44,4 +70,60 @@ export async function updateOfflineSettings(): Promise<void> {
       ? ` ${mb(health.usedBytesApprox)} MB used of about ${mb(health.quotaBytesApprox)} MB.`
       : ` المستخدم ${mb(health.usedBytesApprox)} م.ب من نحو ${mb(health.quotaBytesApprox)} م.ب.`;
   }
+}
+
+export async function cacheOfflinePhotoPack(): Promise<{ saved: number; total: number }> {
+  const offline = document.getElementById('settings-offline-status');
+  const btn = document.getElementById('btn-cache-offline-photos') as HTMLButtonElement | null;
+  const isEn = getCurrentLanguage() === 'en';
+  if (btn) btn.disabled = true;
+  if (offline) {
+    offline.textContent = isEn
+      ? `📥 Downloading Haramain photo pack (0/${OFFLINE_PHOTO_URLS.length})…`
+      : `📥 جارٍ حفظ صور الحرمين والبوابات بدون إنترنت (0/${OFFLINE_PHOTO_URLS.length})…`;
+  }
+
+  let saved = 0;
+  let activeCache: Cache | null = null;
+  if ('caches' in globalThis) {
+    try {
+      const keys = await caches.keys();
+      const swKey = keys.find((k) => k.startsWith('umrah-companion-')) || 'umrah-companion-photos-v1';
+      activeCache = await caches.open(swKey);
+    } catch {
+      activeCache = null;
+    }
+  }
+
+  for (const url of OFFLINE_PHOTO_URLS) {
+    try {
+      const existing = activeCache ? await activeCache.match(url) : undefined;
+      if (existing) {
+        saved += 1;
+        continue;
+      }
+      const res = await fetch(url);
+      if (res.ok) {
+        if (activeCache) await activeCache.put(url, res.clone());
+        saved += 1;
+      }
+    } catch {
+      // keep trying remaining photos
+    }
+  }
+
+  await updateOfflineSettings();
+  if (offline) {
+    const suffix =
+      saved === OFFLINE_PHOTO_URLS.length
+        ? isEn
+          ? ` • Photo pack saved (${saved}/${OFFLINE_PHOTO_URLS.length}).`
+          : ` • تم حفظ حزمة الصور كاملة (${saved}/${OFFLINE_PHOTO_URLS.length}).`
+        : isEn
+          ? ` • Saved ${saved}/${OFFLINE_PHOTO_URLS.length} photos (connect online for the rest).`
+          : ` • حُفظت ${saved}/${OFFLINE_PHOTO_URLS.length} صورة (اتصل بالإنترنت لإكمال الباقي).`;
+    offline.textContent = `${offline.textContent || ''}${suffix}`;
+  }
+  if (btn) btn.disabled = false;
+  return { saved, total: OFFLINE_PHOTO_URLS.length };
 }

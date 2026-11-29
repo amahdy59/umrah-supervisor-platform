@@ -54,7 +54,7 @@ export function renderZiyaratAndFieldGuides(searchQuery: string = ''): void {
     const times = s.recommendedTimes ? (isEn && en?.timesEn ? en.timesEn : s.recommendedTimes) : '';
 
     return `
-    <article class="card">
+    <article class="editorial-item">
       ${
         s.imageUrl
           ? `<button type="button" class="img-zoom-btn" data-zoom-src="${escapeHtml(s.imageUrl)}" data-zoom-title="${escapeHtml(title)}" data-zoom-alt="${escapeHtml(alt)}" aria-label="${isEn ? `Zoom photo of ${escapeHtml(title)}` : `تكبير صورة ${escapeHtml(title)}`}">
@@ -62,16 +62,16 @@ export function renderZiyaratAndFieldGuides(searchQuery: string = ''): void {
             </button>`
           : ''
       }
-      <div class="card-header">
+      <div class="section-head" style="margin-block-end:0.45rem;">
         <h3 class="card-title">${escapeHtml(title)}</h3>
         <span class="badge badge-primary">${cityLabel}</span>
       </div>
-      <p style="font-size:0.92rem;line-height:1.75;margin-bottom:0.75rem;">${escapeHtml(virtue)}</p>
-      <div class="info-box-neutral" style="margin-bottom:0.5rem;">
-        <strong>${isEn ? 'Sunnah Etiquette:' : 'الآداب والهَدْي:'}</strong> ${escapeHtml(etiquette)}
-      </div>
-      ${warning ? `<div class="info-box-danger" style="margin-bottom:0.5rem;"><strong>${isEn ? '⚠️ Caution:' : '⚠️ تحذيرات هامة:'}</strong> ${escapeHtml(warning)}</div>` : ''}
-      ${times ? `<div style="font-size:0.84rem;color:var(--gold-dark);font-weight:700;">⏰ ${escapeHtml(times)}</div>` : ''}
+      <p style="font-size:0.9rem;line-height:1.75;margin-bottom:0.55rem;">${escapeHtml(virtue)}</p>
+      <p style="font-size:0.87rem;line-height:1.7;color:var(--text-muted);margin-bottom:0.45rem;">
+        <strong style="color:var(--text);">${isEn ? 'Sunnah Etiquette:' : 'الآداب والهَدْي:'}</strong> ${escapeHtml(etiquette)}
+      </p>
+      ${warning ? `<div class="info-box-danger" style="margin-bottom:0.45rem;"><strong>${isEn ? '⚠️ Caution:' : '⚠️ تنبيه:'}</strong> ${escapeHtml(warning)}</div>` : ''}
+      ${times ? `<div style="font-size:0.83rem;color:var(--gold-dark);font-weight:700;">⏰ ${escapeHtml(times)}</div>` : ''}
       ${renderReferencePillsHtml(s.references, isEn)}
     </article>
   `;
@@ -182,26 +182,26 @@ export function renderHaramAtlasSection(filter: string = 'ALL', searchQuery: str
             : '';
 
           return `
-        <article class="card" id="atlas-card-${escapeHtml(item.id)}">
+        <article class="editorial-item" id="atlas-card-${escapeHtml(item.id)}">
           <button type="button" class="img-zoom-btn" data-zoom-src="${escapeHtml(item.imageUrl)}" data-zoom-title="${escapeHtml(title)}" data-zoom-alt="${escapeHtml(alt)}" aria-label="${isEn ? `Zoom photo of ${escapeHtml(title)}` : `تكبير صورة ${escapeHtml(title)}`}">
             <img class="landmark-card-img" src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(alt)}" loading="lazy" decoding="async" width="800" height="500">
           </button>
-          <div class="card-header">
+          <div class="section-head" style="margin-block-end:0.35rem;">
             <h3 class="card-title">${escapeHtml(title)}</h3>
             <span class="badge ${item.city === 'MADINAH' ? 'badge-warning' : 'badge-primary'}">
               ${escapeHtml(badgeText)}
             </span>
           </div>
-          <div style="font-size:0.82rem;font-weight:700;color:var(--gold-dark);margin-bottom:0.4rem;">
+          <div style="font-size:0.82rem;font-weight:700;color:var(--gold-dark);margin-bottom:0.35rem;">
             🧭 ${escapeHtml(direction)} • ${escapeHtml(area)}
           </div>
-          <p style="font-size:0.9rem;line-height:1.75;margin-bottom:0.65rem;">${escapeHtml(summary)}</p>
-          <div class="info-box-neutral">
-            <strong>${isEn ? 'Available Services & Benefits:' : 'الخدمات والمنافع المتاحة هنا:'}</strong>
+          <p style="font-size:0.9rem;line-height:1.72;margin-bottom:0.55rem;">${escapeHtml(summary)}</p>
+          <div style="font-size:0.86rem;">
+            <strong style="color:var(--text);">${isEn ? 'Services & Benefits:' : 'الخدمات والمنافع المتاحة:'}</strong>
             <ul class="benefits-list">
               ${benefits.map((b) => `<li>${escapeHtml(b)}</li>`).join('')}
             </ul>
-            ${hotelNote ? `<div style="margin-top:0.45rem;font-size:0.84rem;color:var(--primary-ink);font-weight:700;">🏨 ${escapeHtml(hotelNote)}</div>` : ''}
+            ${hotelNote ? `<div style="margin-top:0.4rem;font-size:0.83rem;color:var(--primary-ink);font-weight:700;">🏨 ${escapeHtml(hotelNote)}</div>` : ''}
           </div>
           ${renderReferencePillsHtml(item.references, isEn)}
         </article>
@@ -220,7 +220,7 @@ export function renderHaramAtlasSection(filter: string = 'ALL', searchQuery: str
         const title = isEn && en ? en.titleEn : b.titleAr;
         const alt = isEn && en ? en.titleEn : b.imageAltAr || b.titleAr;
         return `
-      <article class="info-box-neutral" id="benefit-card-${escapeHtml(b.id)}">
+      <article class="editorial-item" id="benefit-card-${escapeHtml(b.id)}">
         ${
           b.imageUrl
             ? `<button type="button" class="img-zoom-btn" data-zoom-src="${escapeHtml(b.imageUrl)}" data-zoom-title="${escapeHtml(title)}" data-zoom-alt="${escapeHtml(alt)}" aria-label="${isEn ? `Zoom photo of ${escapeHtml(title)}` : `تكبير صورة ${escapeHtml(title)}`}">
@@ -228,11 +228,11 @@ export function renderHaramAtlasSection(filter: string = 'ALL', searchQuery: str
               </button>`
             : ''
         }
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.4rem;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.35rem;">
           <strong style="color:var(--primary-ink);">${escapeHtml(title)}</strong>
           <span class="badge badge-success">${escapeHtml(isEn && en ? en.categoryEn : b.categoryAr)}</span>
         </div>
-        <div style="font-size:0.84rem;color:var(--gold-dark);font-weight:700;margin-bottom:0.35rem;">📍 ${escapeHtml(isEn && en ? en.whereToFindEn : b.whereToFindAr)}</div>
+        <div style="font-size:0.84rem;color:var(--gold-dark);font-weight:700;margin-bottom:0.3rem;">📍 ${escapeHtml(isEn && en ? en.whereToFindEn : b.whereToFindAr)}</div>
         <p style="font-size:0.88rem;line-height:1.7;">${escapeHtml(isEn && en ? en.howToBenefitEn : b.howToBenefitAr)}</p>
         ${renderReferencePillsHtml(b.references, isEn)}
       </article>
@@ -255,7 +255,7 @@ export function renderHaramAtlasSection(filter: string = 'ALL', searchQuery: str
   }
   for (const id of ['miqat-routes-grid', 'haram-benefits-grid', 'haramain-field-guides']) {
     const grid = document.getElementById(id);
-    const card = grid?.closest<HTMLElement>('.card');
+    const card = grid?.closest<HTMLElement>('.atlas-section, .page-section, .card');
     if (card && grid) card.hidden = grid.children.length === 0;
   }
   const status = document.getElementById('atlas-search-status');

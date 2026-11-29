@@ -46,6 +46,7 @@ import { renderBrandViews } from './pilgrim/brand-view.js';
 import { renderUmrahReadinessQuiz } from './pilgrim/quiz-view.js';
 import { renderEverydayEssentials, openEverydayEssentials } from './pilgrim/essentials-view.js';
 import { renderLearningPath } from './pilgrim/learning-path-view.js';
+import { initRitualWorkspace, selectRitualWorkspace } from './pilgrim/ritual-workspace.js';
 import { LEARNING_DESTINATIONS, type LearningDestination } from '../guidance/learning-path.js';
 import { renderEditorialMethodologyHtml, renderReferencePillsHtml } from './references-ui.js';
 import {
@@ -456,28 +457,28 @@ function renderStagePriorityCard(): void {
     primaryBtnHtml = `<button type="button" class="btn btn-gold" data-jump-to-tab="services">${isEn ? '🛫 View GACA Zamzam Rules' : '🛫 استعراض ضوابط المطار الرسمية'}</button>`;
   } else {
     // IN_MAKKAH
-    title = isEn
-      ? `🕋 In Makkah: Calm Tawaf & Sa’i (${isFemale ? 'Women’s Mode' : 'Men’s Mode'})`
-      : `🕋 في رحاب الحرم المكي: (${isFemale ? 'إرشاد المعتمرة' : 'إرشاد المعتمر'})`;
+    title = isEn ? 'Your time in Makkah' : 'رحلتك في مكة المكرمة';
     body = isEn
       ? isFemale
         ? 'Walk calmly in Tawaf and Sa’i (no Ramal or Herwala for women). Keep to shaded edges away from heavy pushing, and follow Gate 79/62/45 signs back to your hotel.'
-        : 'ابدأ الطواف بمحاذة الحجر الأسود (والكعبة عن يسارك) دون مزاحمة لتقبيل الحجر؛ تكفي الإشارة باليد اليمنى والتكبير (البخاري 1613).'
+        : 'Begin Tawaf aligned with the Black Stone (Kaaba on your left) without pushing through crowds; pointing with the right hand while saying Allahu Akbar suffices (Bukhari 1613).'
       : isFemale
         ? 'المشي بسكينة ووقار في جميع الأشواط (لا رمل ولا هرولة للنساء)، وتجنبي الزحام عند الحجر الأسود بالوقوف في الأطراف والعودة عبر بوابة فندقك المعتمدة.'
         : 'ابدأ بمحاذاة الحجر الأسود (والكعبة عن يسارك) واكتفِ بالإشارة والتكبير عن بعد دون مزاحمة (صحيح البخاري 1613)، واتجه لبوابة فندقك الموصى بها بعد السعي.';
     primaryBtnHtml = `<button type="button" class="btn btn-primary" data-jump-to-tab="haram-atlas">${isEn ? '🚪 Haram Gates & Hotel Wayfinder' : '🚪 بوابات الحرم والعودة للفندق'}</button>`;
   }
 
+  const detailsWereOpen = container.querySelector<HTMLDetailsElement>('details')?.open;
   container.innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.45rem;">
-      <strong style="color:var(--primary-ink);font-size:0.98rem;">${escapeHtml(title)}</strong>
+    <div class="stage-context-header">
+      <strong>${escapeHtml(title)}</strong>
       <span class="badge badge-primary">${escapeHtml(badge)}${isFemale ? (isEn ? ' • Women Profile' : ' • ملف معتمرة') : ''}</span>
     </div>
-    <p style="font-size:0.88rem;line-height:1.7;color:var(--text-muted);margin-bottom:0.65rem;">${escapeHtml(body)}</p>
-    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+    <details class="stage-context-detail" ${detailsWereOpen ? 'open' : ''}><summary>${t('workspace.details')}</summary>
+    <p>${escapeHtml(body)}</p>
+    <div class="essentials-links">
       ${primaryBtnHtml}
-    </div>
+    </div></details>
   `;
 
   container.querySelector('[data-jump-to-tab]')?.addEventListener('click', (e) => {
@@ -1152,6 +1153,7 @@ function renderFocusModal(): void {
 }
 
 function openFocusRitual(mode: 'tawaf' | 'sai'): void {
+  selectRitualWorkspace(mode);
   activeFocusMode = mode;
   openDialogById('focus-ritual-modal');
   renderFocusModal();
@@ -1243,55 +1245,72 @@ function setSaiLapDirectly(targetLap: number): void {
 }
 
 function incrementTawaf(): void {
+  const isEn = getCurrentLanguage() === 'en';
   const res = tawafCounter.completeCurrentLap();
   saveCounterState();
   renderTawafUI();
   playLapChime();
   if (res.hapticFeedbackPattern === 'VIBRATE_COMPLETE') {
-    markJourneyStep('ihram', true);
     markJourneyStep('tawaf', true);
     if ('vibrate' in navigator) navigator.vibrate([200, 100, 200]);
     closeDialogById('focus-ritual-modal');
     const body = document.getElementById('completion-modal-body');
     const title = document.getElementById('completion-modal-title');
-    if (title) title.textContent = '🎉 اكتمل الطواف بفضل الله (7 أشواط)';
+    if (title) {
+      title.textContent = isEn ? '🎉 Completed 7 Circuits of Tawaf' : '🎉 اكتمل الطواف بفضل الله (7 أشواط)';
+    }
     if (body) {
       body.innerHTML = `
-        <p>${escapeHtml(res.nextActionPrompt || '')}</p>
+        <p>${escapeHtml(
+          isEn
+            ? 'Next: Pray 2 light rak’ahs behind Maqam Ibrahim (or anywhere in the mosque if crowded), drink Zamzam water, then head to Mount Safa for Sa’i.'
+            : res.nextActionPrompt || ''
+        )}</p>
         <ul style="margin:0.75rem 1.25rem;line-height:1.9;">
-          <li>صلِّ ركعتين خفيفتين خلف مقام إبراهيم عليه السلام (سنة الطواف).</li>
-          <li>اشرب من ماء زمزم وتضلع منه وادعُ الله بما تحب.</li>
-          <li>توجّه إلى الصفا لبدء أشواط السعي السبعة.</li>
+          <li>${isEn ? 'Pray two light rak’ahs behind Maqam Ibrahim (Sunnah of Tawaf).' : 'صلِّ ركعتين خفيفتين خلف مقام إبراهيم عليه السلام (سنة الطواف).'}</li>
+          <li>${isEn ? 'Drink Zamzam water and make personal supplication.' : 'اشرب من ماء زمزم وتضلع منه وادعُ الله بما تحب.'}</li>
+          <li>${isEn ? 'Proceed to Mount Safa to begin the 7 laps of Sa’i.' : 'توجّه إلى الصفا لبدء أشواط السعي السبعة.'}</li>
         </ul>
         <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.5rem;">
-          <button type="button" id="btn-tawaf-done-zamzam" class="btn btn-secondary" style="flex:1;">📸 صورة مقام إبراهيم وزمزم بالأطلس</button>
-          <button type="button" id="btn-tawaf-done-start-sai" class="btn btn-gold" style="flex:1;">🎯 بدء السعي المركز الآن</button>
+          <button type="button" id="btn-tawaf-confirm-maqam" class="btn btn-secondary btn-compact">${
+            isEn ? '✓ I prayed Maqam & drank Zamzam' : '✓ أتممت ركعتي المقام وزمزم'
+          }</button>
+          <button type="button" id="btn-tawaf-done-zamzam" class="btn btn-secondary btn-compact">${
+            isEn ? '📸 View Maqam & Zamzam in Atlas' : '📸 صورة مقام إبراهيم وزمزم بالأطلس'
+          }</button>
+          <button type="button" id="btn-tawaf-done-start-sai" class="btn btn-gold btn-compact">${
+            isEn ? '🎯 Open Sa’i Focus Mode' : '🎯 بدء السعي المركز الآن'
+          }</button>
         </div>
       `;
     }
     openDialogById('completion-modal');
-    document.getElementById('btn-tawaf-done-zamzam')?.addEventListener('click', () => {
+    document.getElementById('btn-tawaf-confirm-maqam')?.addEventListener('click', (ev) => {
       markJourneyStep('maqam', true);
+      (ev.currentTarget as HTMLButtonElement).disabled = true;
+      showToast(isEn ? '✅ Marked Maqam & Zamzam step' : '✅ تم تأشير خطوة المقام وزمزم');
+    });
+    document.getElementById('btn-tawaf-done-zamzam')?.addEventListener('click', () => {
       closeDialogById('completion-modal');
       switchTab('kaaba-core');
     });
     document.getElementById('btn-tawaf-done-start-sai')?.addEventListener('click', () => {
-      markJourneyStep('maqam', true);
       closeDialogById('completion-modal');
       openFocusRitual('sai');
     });
-    showToast('🎉 اكتمل الطواف (7 أشواط)');
+    showToast(isEn ? '🎉 Tawaf completed (7 laps)' : '🎉 اكتمل الطواف (7 أشواط)');
   } else {
     if ('vibrate' in navigator) navigator.vibrate(100);
-    showToast(`✅ بدأ الشوط رقم (${res.nextLap}) في الطواف`);
+    showToast(isEn ? `✅ Started Tawaf Lap ${res.nextLap}` : `✅ بدأ الشوط رقم (${res.nextLap}) في الطواف`);
   }
 }
 
 function undoTawaf(): void {
+  const isEn = getCurrentLanguage() === 'en';
   const lap = tawafCounter.undoLap();
   saveCounterState();
   renderTawafUI();
-  showToast(`↩️ تم التراجع إلى الشوط رقم (${lap})`);
+  showToast(isEn ? `↩️ Returned to Lap ${lap}` : `↩️ تم التراجع إلى الشوط رقم (${lap})`);
 }
 
 function resetTawaf(btn?: HTMLElement): void {
@@ -1318,6 +1337,7 @@ function resetTawaf(btn?: HTMLElement): void {
 }
 
 function incrementSai(): void {
+  const isEn = getCurrentLanguage() === 'en';
   const res = saiCounter.completeCurrentLap();
   saveCounterState();
   renderSaiUI();
@@ -1328,24 +1348,44 @@ function incrementSai(): void {
     closeDialogById('focus-ritual-modal');
     const body = document.getElementById('completion-modal-body');
     const title = document.getElementById('completion-modal-title');
-    if (title) title.textContent = '🎉 تقبل الله طاعتكم! اكتمل السعي (7 أشواط)';
+    if (title) {
+      title.textContent = isEn ? '🎉 Completed 7 Laps of Sa’i' : '🎉 تقبل الله طاعتكم! اكتمل السعي (7 أشواط)';
+    }
     if (body) {
       body.innerHTML = `
-        <p>${escapeHtml(res.nextActionPrompt || '')}</p>
+        <p>${escapeHtml(
+          isEn
+            ? 'Final ritual step: Shave or trim your hair (Halq or Taqsir) to exit the state of Ihram.'
+            : res.nextActionPrompt || ''
+        )}</p>
         <div class="info-box-warn" style="margin-top:0.75rem;">
-          <strong>⚠️ تنبيه عملي للتحلل:</strong><br>
-          • <strong>للرجال:</strong> يُفضل التوجه إلى صالونات الحلاقة المرخصة بأبراج البيت أو جبل عمر أو الشبيكة والتأكد من شفرة معقمة جديدة.<br>
-          • <strong>للنساء:</strong> تقص قدر أنملة (~1.5–2 سم) من أطراف الشعر <strong>في غرفتها بالفندق</strong> ولا يجوز كشف شعرها أمام الرجال عند المروة.
+          <strong>${isEn ? '⚠️ Practical Tahallul Guidance:' : '⚠️ تنبيه عملي للتحلل:'}</strong><br>
+          ${
+            isEn
+              ? '• <strong>Men:</strong> Visit licensed barbershops around Abraj Al-Bait, Jabal Omar, or Ash-Shubaikah and confirm a new sterile blade.<br>• <strong>Women:</strong> Trim a fingertip’s length from the ends of your hair <strong>privately in your hotel room</strong>—never uncover hair in public at Marwah.'
+              : '• <strong>للرجال:</strong> يُفضل التوجه إلى صالونات الحلاقة المرخصة بأبراج البيت أو جبل عمر أو الشبيكة والتأكد من شفرة معقمة جديدة.<br>• <strong>للنساء:</strong> تقص قدر أنملة من أطراف الشعر <strong>في غرفتها بالفندق</strong> ولا يجوز كشف شعرها أمام الرجال عند المروة.'
+          }
         </div>
         <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.65rem;">
-          <button type="button" id="btn-sai-done-cert" class="btn btn-gold" style="flex:1;">📜 إصدار شهادة إتمام العمرة</button>
-          <button type="button" id="btn-sai-done-gate45" class="btn btn-primary" style="flex:1;">🚪 عرض مخرج المروة وباب الفتح (45)</button>
+          <button type="button" id="btn-sai-confirm-tahallul" class="btn btn-secondary btn-compact">${
+            isEn ? '✓ I completed Halq / Taqsir' : '✓ أتممت الحلق أو التقصير'
+          }</button>
+          <button type="button" id="btn-sai-done-cert" class="btn btn-gold btn-compact">${
+            isEn ? '📜 Open Completion Certificate' : '📜 عرض شهادة إتمام العمرة'
+          }</button>
+          <button type="button" id="btn-sai-done-gate45" class="btn btn-primary btn-compact">${
+            isEn ? '🚪 View Marwah / Gate 45 Exit' : '🚪 عرض مخرج المروة وباب الفتح (45)'
+          }</button>
         </div>
       `;
     }
     openDialogById('completion-modal');
-    document.getElementById('btn-sai-done-cert')?.addEventListener('click', () => {
+    document.getElementById('btn-sai-confirm-tahallul')?.addEventListener('click', (ev) => {
       markJourneyStep('tahallul', true);
+      (ev.currentTarget as HTMLButtonElement).disabled = true;
+      showToast(isEn ? '✅ Marked Tahallul step complete' : '✅ تم تأشير خطوة التحلل');
+    });
+    document.getElementById('btn-sai-done-cert')?.addEventListener('click', () => {
       closeDialogById('completion-modal');
       openDialogById('certificate-modal');
     });
@@ -1353,18 +1393,19 @@ function incrementSai(): void {
       closeDialogById('completion-modal');
       switchTab('haram-atlas');
     });
-    showToast('🎉 اكتمل السعي (7 أشواط)');
+    showToast(isEn ? '🎉 Sa’i completed (7 laps)' : '🎉 اكتمل السعي (7 أشواط)');
   } else {
     if ('vibrate' in navigator) navigator.vibrate(100);
-    showToast(`✅ بدأ الشوط رقم (${res.nextLap}) في السعي`);
+    showToast(isEn ? `✅ Started Sa’i Lap ${res.nextLap}` : `✅ بدأ الشوط رقم (${res.nextLap}) في السعي`);
   }
 }
 
 function undoSai(): void {
+  const isEn = getCurrentLanguage() === 'en';
   const lap = saiCounter.undoLap();
   saveCounterState();
   renderSaiUI();
-  showToast(`↩️ تم التراجع إلى الشوط رقم (${lap})`);
+  showToast(isEn ? `↩️ Returned to Sa’i Lap ${lap}` : `↩️ تم التراجع إلى الشوط رقم (${lap})`);
 }
 
 function resetSai(btn?: HTMLElement): void {
@@ -1451,10 +1492,15 @@ function showSafaMarwaDhikr(): void {
 }
 
 async function triggerSOSAlert(): Promise<void> {
+  const isEn = getCurrentLanguage() === 'en';
   openDialogById('sos-modal');
   const statusEl = document.getElementById('sos-gps-status');
   const actionsEl = document.getElementById('sos-action-links');
-  if (statusEl) statusEl.textContent = '📡 جاري تحديد موقعك الجغرافي (GPS) ومستوى البطارية...';
+  if (statusEl) {
+    statusEl.textContent = isEn
+      ? '📡 Detecting your GPS coordinates and battery level...'
+      : '📡 جاري تحديد موقعك الجغرافي (GPS) ومستوى البطارية...';
+  }
 
   let batteryLevel = 100;
   try {
@@ -1491,7 +1537,7 @@ async function triggerSOSAlert(): Promise<void> {
         latitude: lat,
         longitude: lng,
         batteryLevel,
-        notes: 'بلاغ معتمر تائه من تطبيق رفيق المعتمر',
+        notes: isEn ? 'Lost pilgrim alert from Pilgrim Companion' : 'بلاغ معتمر تائه من تطبيق رفيق المعتمر',
       });
       const distKm = (alert.distanceToHotelMeters / 1000).toFixed(2);
       const mapsUrl = `https://maps.google.com/?q=${lat.toFixed(6)},${lng.toFixed(6)}`;
@@ -1503,58 +1549,95 @@ async function triggerSOSAlert(): Promise<void> {
         notes: `Distance to hotel: ${distKm} km`,
       });
       if (statusEl) {
-        statusEl.innerHTML = `
+        statusEl.innerHTML = isEn
+          ? `
+          ✅ Location detected! Distance to (${escapeHtml(profile.hotelNameEn)}): <strong>${distKm} km</strong> | Battery: <strong>${batteryLevel}%</strong><br>
+          <a href="${mapsUrl}" target="_blank" rel="noopener" style="color:var(--primary-ink);font-weight:800;">📍 Open my location on Google Maps</a>
+        `
+          : `
           ✅ تم تحديد موقعك بدقة! المسافة إلى (${escapeHtml(profile.hotelNameAr)}): <strong>${distKm} كم</strong> | البطارية: <strong>${batteryLevel}%</strong><br>
           <a href="${mapsUrl}" target="_blank" rel="noopener" style="color:var(--primary-ink);font-weight:800;">📍 فتح موقعي على خرائط جوجل</a>
         `;
       }
-      waMessage = [
-        `🆘 *نداء طوارئ - معتمر تائه (${profile.tripCode})*`,
-        `👤 الاسم: ${profile.fullName}`,
-        `🏨 الفندق: ${profile.hotelNameAr} (غرفة ${profile.roomNumber})`,
-        `📏 المسافة التقريبية للفندق: ${distKm} كم`,
-        `🔋 شحن البطارية: ${batteryLevel}%`,
-        `📍 موقعي الحالي (GPS): ${mapsUrl}`,
-        `⚠️ أقف الآن عند أقرب باب أو عمود مميز بانتظار توجيهكم.`,
-      ].join('\n');
+      waMessage = isEn
+        ? [
+            `🆘 *SOS Alert - Lost Pilgrim (${profile.tripCode})*`,
+            `👤 Name: ${profile.fullName}`,
+            `🏨 Hotel: ${profile.hotelNameEn} (Room ${profile.roomNumber})`,
+            `📏 Approx. distance to hotel: ${distKm} km`,
+            `🔋 Battery: ${batteryLevel}%`,
+            `📍 Live GPS: ${mapsUrl}`,
+            `⚠️ Standing safely near the closest numbered gate/pillar awaiting guidance.`,
+          ].join('\n')
+        : [
+            `🆘 *نداء طوارئ - معتمر تائه (${profile.tripCode})*`,
+            `👤 الاسم: ${profile.fullName}`,
+            `🏨 الفندق: ${profile.hotelNameAr} (غرفة ${profile.roomNumber})`,
+            `📏 المسافة التقريبية للفندق: ${distKm} كم`,
+            `🔋 شحن البطارية: ${batteryLevel}%`,
+            `📍 موقعي الحالي (GPS): ${mapsUrl}`,
+            `⚠️ أقف الآن عند أقرب باب أو عمود مميز بانتظار توجيهكم.`,
+          ].join('\n');
     } else {
       if (statusEl) {
-        statusEl.textContent = `⚠️ ${gpsError || 'لم يتم تفعيل GPS'} — يمكنك إرسال رسالة طوارئ فورية للمشرف مع ذكر رقم البوابة أو العمود الظاهر أمامك.`;
+        statusEl.textContent = isEn
+          ? `⚠️ ${gpsError || 'GPS unavailable'} — you can still send an instant WhatsApp alert and type the visible gate/pillar number.`
+          : `⚠️ ${gpsError || 'لم يتم تفعيل GPS'} — يمكنك إرسال رسالة طوارئ فورية للمشرف مع ذكر رقم البوابة أو العمود الظاهر أمامك.`;
       }
-      waMessage = [
-        `🆘 *نداء طوارئ - معتمر تائه (${profile.tripCode})*`,
-        `👤 الاسم: ${profile.fullName}`,
-        `🏨 الفندق: ${profile.hotelNameAr} (غرفة ${profile.roomNumber})`,
-        `🔋 البطارية: ${batteryLevel}%`,
-        `📍 أقف الآن عند بوابة رقم: [ اكتب رقم البوابة ]`,
-      ].join('\n');
+      waMessage = isEn
+        ? [
+            `🆘 *SOS Alert - Lost Pilgrim (${profile.tripCode})*`,
+            `👤 Name: ${profile.fullName}`,
+            `🏨 Hotel: ${profile.hotelNameEn} (Room ${profile.roomNumber})`,
+            `🔋 Battery: ${batteryLevel}%`,
+            `📍 Standing near Gate #: [ enter gate number ]`,
+          ].join('\n')
+        : [
+            `🆘 *نداء طوارئ - معتمر تائه (${profile.tripCode})*`,
+            `👤 الاسم: ${profile.fullName}`,
+            `🏨 الفندق: ${profile.hotelNameAr} (غرفة ${profile.roomNumber})`,
+            `🔋 البطارية: ${batteryLevel}%`,
+            `📍 أقف الآن عند بوابة رقم: [ اكتب رقم البوابة ]`,
+          ].join('\n');
     }
 
     const waUrl = buildWhatsAppUrl(waMessage, profile.supervisorPhone);
     if (actionsEl) {
       actionsEl.innerHTML = `
         <a href="${waUrl}" target="_blank" rel="noopener" class="btn btn-danger" style="text-decoration:none;flex:1;">
-          📲 إرسال الموقع بالواتساب للمشرف الآن
+          ${isEn ? '📲 Send Location via WhatsApp Now' : '📲 إرسال الموقع بالواتساب للمشرف الآن'}
         </a>
         <a href="tel:${escapeHtml(profile.supervisorPhone.replace(/\s+/g, ''))}" class="btn btn-primary" style="text-decoration:none;">
-          📞 اتصال بالمشرف
+          ${isEn ? '📞 Call Supervisor' : '📞 اتصال بالمشرف'}
         </a>
-        <button type="button" class="btn btn-secondary" id="copy-sos-msg-btn">📋 نسخ الرسالة</button>
+        <button type="button" class="btn btn-secondary" id="copy-sos-msg-btn">${isEn ? '📋 Copy Message' : '📋 نسخ الرسالة'}</button>
       `;
       document.getElementById('copy-sos-msg-btn')?.addEventListener('click', () => {
-        void copyToClipboard(waMessage, '✅ تم نسخ رسالة الطوارئ مع رابط الخريطة');
+        void copyToClipboard(
+          waMessage,
+          isEn ? '✅ Copied emergency message and map link' : '✅ تم نسخ رسالة الطوارئ مع رابط الخريطة'
+        );
       });
     }
   };
 
   if (!('geolocation' in navigator)) {
-    finalizeAlert(undefined, undefined, 'المتصفح لا يدعم خدمة الموقع GPS');
+    finalizeAlert(
+      undefined,
+      undefined,
+      isEn ? 'Browser does not support GPS geolocation' : 'المتصفح لا يدعم خدمة الموقع GPS'
+    );
     return;
   }
 
   navigator.geolocation.getCurrentPosition(
     (pos) => finalizeAlert(pos.coords.latitude, pos.coords.longitude),
-    () => finalizeAlert(undefined, undefined, 'تعذر التقاط إشارة GPS (قد تكون داخل مبنى الحرم)'),
+    () =>
+      finalizeAlert(
+        undefined,
+        undefined,
+        isEn ? 'Could not acquire GPS signal indoors' : 'تعذر التقاط إشارة GPS (قد تكون داخل مبنى الحرم)'
+      ),
     { enableHighAccuracy: true, timeout: 8000, maximumAge: 30000 }
   );
 }
@@ -1789,16 +1872,21 @@ function handleNusukImageUpload(slot: 'umrah' | 'rawdah', file: File): void {
       const storageKey = slot === 'umrah' ? STORAGE_KEYS.NUSUK_UMRAH_IMG : STORAGE_KEYS.NUSUK_RAWDAH_IMG;
       canvas.toBlob(
         (blob) => {
+          const isEn = getCurrentLanguage() === 'en';
           if (!blob) {
-            showToast('⚠️ تعذر معالجة صورة التصريح');
+            showToast(isEn ? '⚠️ Could not process permit screenshot' : '⚠️ تعذر معالجة صورة التصريح');
             return;
           }
           void idbSetBlob(storageKey, blob).then((saved) => {
             if (saved) {
               void loadNusukWalletImages();
-              showToast('✅ تم حفظ صورة التصريح في قاعدة البيانات المحلية (IndexedDB)');
+              showToast(
+                isEn
+                  ? '✅ Permit screenshot saved locally for offline access'
+                  : '✅ تم حفظ صورة التصريح في قاعدة البيانات المحلية (IndexedDB)'
+              );
             } else {
-              showToast('⚠️ تعذر حفظ الصورة في المتصفح');
+              showToast(isEn ? '⚠️ Could not save screenshot in browser' : '⚠️ تعذر حفظ الصورة في المتصفح');
             }
           });
         },
@@ -1824,6 +1912,10 @@ function renderCurrencyAndTaxi(): void {
   updateCurrencyCalculation();
 
   const isEn = getCurrentLanguage() === 'en';
+  for (const emptyId of ['nusuk-empty-umrah', 'nusuk-empty-rawdah']) {
+    const el = document.getElementById(emptyId);
+    if (el) el.textContent = isEn ? 'No screenshot uploaded yet' : 'لم تُرفع صورة بعد';
+  }
   const taxiContainer = document.getElementById('taxi-routes-list');
   if (taxiContainer) {
     taxiContainer.innerHTML = currencyService
@@ -1831,12 +1923,12 @@ function renderCurrencyAndTaxi(): void {
       .map((r) => {
         const en = TAXI_ROUTES_EN[r.id];
         return `
-      <div class="info-box-neutral">
+      <div class="divided-row">
         <div style="display:flex;justify-content:space-between;font-weight:800;color:var(--primary-ink);gap:0.5rem;">
           <span>${r.city === 'MAKKAH' ? '🕋' : '🕌'} ${escapeHtml(isEn && en ? `${en.fromEn} → ${en.toEn}` : `${r.fromAr} ← ${r.toAr}`)}</span>
           <span style="color:var(--gold-dark);white-space:nowrap;">${r.fairPriceMinSAR}–${r.fairPriceMaxSAR} ${isEn ? 'SAR' : 'ريال'}</span>
         </div>
-        <div style="font-size:0.84rem;color:var(--text-muted);margin-top:0.25rem;">${isEn ? `~${r.distanceKm} km` : `المسافة ~${r.distanceKm} كم`} • ${escapeHtml(isEn && en ? en.adviceEn : r.adviceAr)}</div>
+        <div style="font-size:0.84rem;color:var(--text-muted);margin-top:0.2rem;">${isEn ? `~${r.distanceKm} km` : `المسافة ~${r.distanceKm} كم`} • ${escapeHtml(isEn && en ? en.adviceEn : r.adviceAr)}</div>
         ${renderReferencePillsHtml(r.references, isEn)}
       </div>
     `;
@@ -1846,19 +1938,18 @@ function renderCurrencyAndTaxi(): void {
 
   const resContainer = document.getElementById('official-resources-grid');
   if (resContainer) {
-    const isEn = getCurrentLanguage() === 'en';
     resContainer.innerHTML = OFFICIAL_SAUDI_RESOURCES.map((res) => {
       const en = OFFICIAL_RESOURCES_EN[res.id];
       return `
-      <div class="info-box-neutral" style="display:flex;flex-direction:column;justify-content:space-between;gap:0.6rem;">
+      <div class="editorial-item" style="display:flex;flex-direction:column;justify-content:space-between;gap:0.55rem;">
         <div>
-          <div style="display:flex;justify-content:space-between;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.25rem;">
+          <div style="display:flex;justify-content:space-between;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.2rem;">
             <strong style="color:var(--primary-ink);">${escapeHtml(isEn && en ? en.titleEn : res.titleAr)}</strong>
             <span class="badge badge-primary">${escapeHtml(res.lastVerified)}</span>
           </div>
           <p style="font-size:0.86rem;color:var(--text-muted);line-height:1.6;">${escapeHtml(isEn && en ? en.summaryEn : res.summaryAr)}</p>
         </div>
-        <a href="${escapeHtml(res.urlOrTel)}" ${res.urlOrTel.startsWith('http') ? 'target="_blank" rel="noopener"' : ''} class="btn btn-secondary" style="text-decoration:none;font-size:0.86rem;">
+        <a href="${escapeHtml(res.urlOrTel)}" ${res.urlOrTel.startsWith('http') ? 'target="_blank" rel="noopener"' : ''} class="btn btn-secondary btn-compact" style="text-decoration:none;align-self:flex-start;">
           ${escapeHtml(isEn && en ? en.actionEn : res.actionLabelAr)}
         </a>
       </div>
@@ -1868,6 +1959,7 @@ function renderCurrencyAndTaxi(): void {
 }
 
 function updateCurrencyCalculation(): void {
+  const isEn = getCurrentLanguage() === 'en';
   const sarInput = document.getElementById('calc-sar') as HTMLInputElement | null;
   const rateInput = document.getElementById('rate-sar-egp') as HTMLInputElement | null;
   const sar = Math.max(0, parseFloat(sarInput?.value || '0') || 0);
@@ -1884,7 +1976,7 @@ function updateCurrencyCalculation(): void {
   const usd = currencyService.convertSARtoUSD(sar);
   const egpEl = document.getElementById('calc-egp');
   const usdEl = document.getElementById('calc-usd');
-  if (egpEl) egpEl.textContent = `${egp.toLocaleString('ar-EG')} ج.م`;
+  if (egpEl) egpEl.textContent = isEn ? `${egp.toLocaleString('en-US')} EGP` : `${egp.toLocaleString('ar-EG')} ج.م`;
   if (usdEl) usdEl.textContent = `$${usd.toLocaleString('en-US')}`;
 }
 
@@ -1914,6 +2006,11 @@ function navigateLearningPath(destination: LearningDestination): void {
   switchTab(route.tab, true, false);
   const target = 'topic' in route ? openEverydayEssentials(route.topic) : document.querySelector<HTMLElement>(route.selector);
   if (!target) return;
+  let disclosure = target.closest<HTMLDetailsElement>('details');
+  while (disclosure) {
+    disclosure.open = true;
+    disclosure = disclosure.parentElement?.closest<HTMLDetailsElement>('details') ?? null;
+  }
   const focusTarget = target.matches('button, input, select, summary, a[href]') ? target : target.querySelector<HTMLElement>('button, input, summary, a[href]') ?? target;
   if (!focusTarget.matches('button, input, select, summary, a[href]')) focusTarget.setAttribute('tabindex', '-1');
   focusTarget.focus({ preventScroll: true });
@@ -2000,6 +2097,7 @@ window.addEventListener('DOMContentLoaded', () => {
   const sharedParams = readProfileLink(new URL(window.location.href));
   loadProfile(sharedParams);
   loadJourneySteps();
+  initRitualWorkspace();
   renderLearningPath(navigateLearningPath);
   const initialTab = sharedParams.get('tab');
   const badgeToken = sharedParams.get('token');
@@ -2347,12 +2445,12 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('nusuk-clear-umrah')?.addEventListener('click', () => {
     try { localStorage.removeItem(STORAGE_KEYS.NUSUK_UMRAH_IMG); } catch {}
     void idbDeleteBlob(STORAGE_KEYS.NUSUK_UMRAH_IMG).then(() => loadNusukWalletImages());
-    showToast('تم مسح صورة تصريح العمرة');
+    showToast(getCurrentLanguage() === 'en' ? 'Cleared Umrah permit screenshot' : 'تم مسح صورة تصريح العمرة');
   });
   document.getElementById('nusuk-clear-rawdah')?.addEventListener('click', () => {
     try { localStorage.removeItem(STORAGE_KEYS.NUSUK_RAWDAH_IMG); } catch {}
     void idbDeleteBlob(STORAGE_KEYS.NUSUK_RAWDAH_IMG).then(() => loadNusukWalletImages());
-    showToast('تم مسح صورة تصريح الروضة');
+    showToast(getCurrentLanguage() === 'en' ? 'Cleared Rawdah permit screenshot' : 'تم مسح صورة تصريح الروضة');
   });
 
   document.querySelectorAll<HTMLButtonElement>('[data-atlas-filter]').forEach((btn) => {

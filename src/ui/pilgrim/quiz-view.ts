@@ -179,6 +179,7 @@ let selectedOptionIdx: number | null = null;
 let quizScore = 0;
 let quizCompleted = false;
 let activeGender: 'MALE' | 'FEMALE' = 'MALE';
+const answeredChoices = new Map<string, number>();
 
 function getFilteredQuestions(gender: 'MALE' | 'FEMALE'): QuizQuestion[] {
   return QUIZ_QUESTIONS.filter((q) => !q.genderFilter || q.genderFilter === gender);
@@ -190,6 +191,7 @@ export function resetUmrahQuiz(gender: 'MALE' | 'FEMALE' = activeGender): void {
   selectedOptionIdx = null;
   quizScore = 0;
   quizCompleted = false;
+  answeredChoices.clear();
   renderUmrahReadinessQuiz(gender);
 }
 
@@ -199,6 +201,7 @@ export function renderUmrahReadinessQuiz(gender: 'MALE' | 'FEMALE' = activeGende
     selectedOptionIdx = null;
     quizScore = 0;
     quizCompleted = false;
+    answeredChoices.clear();
   }
   activeGender = gender;
   const container = document.getElementById('umrah-readiness-quiz-container');
@@ -220,34 +223,59 @@ export function renderUmrahReadinessQuiz(gender: 'MALE' | 'FEMALE' = activeGende
 
   if (quizCompleted) {
     const pct = Math.round((quizScore / questions.length) * 100);
+    const missedQuestions = questions.filter((item) => answeredChoices.get(item.id) !== item.correctIndex);
+    const reviewHtml =
+      missedQuestions.length > 0
+        ? `
+          <div style="margin:0.85rem 0;text-align:start;border-top:1px solid var(--border);padding-top:0.75rem;">
+            <strong style="font-size:0.9rem;color:var(--primary-ink);display:block;margin-bottom:0.45rem;">
+              ${isEn ? 'Topics recommended for review:' : 'مسائل يُنصح بمراجعتها:'}
+            </strong>
+            <div class="divided-list">
+              ${missedQuestions
+                .map(
+                  (item) => `
+                  <div class="divided-row" style="font-size:0.87rem;line-height:1.7;">
+                    <strong style="color:var(--text);display:block;margin-bottom:0.2rem;">${escapeHtml(isEn ? item.questionEn : item.questionAr)}</strong>
+                    <span style="color:var(--text-muted);">${escapeHtml(isEn ? item.explanationEn : item.explanationAr)}</span>
+                    ${renderReferencePillsHtml(QUIZ_SOURCES[item.id], isEn)}
+                  </div>
+                `
+                )
+                .join('')}
+            </div>
+          </div>
+        `
+        : '';
+
     container.innerHTML = `
-      <div class="card" aria-labelledby="quiz-heading">
+      <div class="card" style="margin-bottom:1.15rem;" aria-labelledby="quiz-heading">
         <div class="card-header">
           <h2 id="quiz-heading" class="card-title">${escapeHtml(t('quiz.cardTitle'))}</h2>
-          <span class="badge badge-success">${quizScore} / ${questions.length} (${pct}%)</span>
+          <span class="badge badge-success">${isEn ? `Practice score: ${quizScore}/${questions.length}` : `نتيجة التدريب: ${quizScore}/${questions.length}`} (${pct}%)</span>
         </div>
-        <div class="info-box-neutral" style="text-align:center;margin-bottom:0.85rem;">
-          <div style="font-size:2rem;margin-bottom:0.25rem;" aria-hidden="true">${pct >= 80 ? '🌟' : '📖'}</div>
-          <strong style="font-size:1.1rem;color:var(--primary-ink);display:block;margin-bottom:0.35rem;">
+        <div style="padding:0.35rem 0 0.75rem;">
+          <strong style="font-size:1.05rem;color:var(--primary-ink);display:block;margin-bottom:0.3rem;">
             ${
               isEn
-                ? `You scored ${quizScore} out of ${questions.length} (${pct}% Readiness)`
-                : `أجبت إجابة صحيحة على ${quizScore} من أصل ${questions.length} مواقف (${pct}% جاهزية فقهية)`
+                ? `Practice score: ${quizScore} of ${questions.length} scenarios answered accurately`
+                : `نتيجة التدريب العملي: أجبت بدقة على ${quizScore} من أصل ${questions.length} مواقف مختارة`
             }
           </strong>
-          <p style="font-size:0.88rem;color:var(--text-muted);">
+          <p style="font-size:0.88rem;color:var(--text-muted);line-height:1.65;">
             ${
-              pct === 100
+              missedQuestions.length === 0
                 ? isEn
-                  ? 'Excellent! You are well-prepared for the core fiqh situations of Umrah.'
-                  : 'ما شاء الله! إلمام ممتاز بأهم المواقف الفقهية والعملية قبل أداء العمرة.'
+                  ? 'Well done on these selected scenarios. Use the Fiqh reference below whenever a specific question arises.'
+                  : 'أحسنت في هذه المواقف التدريبية المختارة؛ ويمكنك الرجوع لموسوعة المسائل بالأسفل متى احتجت تفصيلاً أو دليلاً.'
                 : isEn
-                  ? 'Review the fiqh encyclopedia below or retake the quiz to master all scenarios.'
-                  : 'يمكنك مراجعة موسوعة المسائل بالأسفل أو إعادة الاختبار لتثبيت الأحكام بالدليل.'
+                  ? 'Review the missed scenarios below with their direct scholarly sources, or retake the practice set.'
+                  : 'راجع المواقف التي تحتاج تثبيتاً أدناه مع مصادرها المباشرة، أو أعد التدريب متى شئت.'
             }
           </p>
+          ${reviewHtml}
         </div>
-        <button type="button" id="btn-quiz-restart" class="btn btn-primary" style="width:100%;">
+        <button type="button" id="btn-quiz-restart" class="btn btn-primary btn-compact">
           ${escapeHtml(t('quiz.restartBtn'))}
         </button>
       </div>
@@ -356,6 +384,7 @@ export function renderUmrahReadinessQuiz(gender: 'MALE' | 'FEMALE' = activeGende
       if (selectedOptionIdx !== null) return;
       const idx = Number(btn.dataset.quizOption);
       selectedOptionIdx = idx;
+      answeredChoices.set(q.id, idx);
       if (idx === q.correctIndex) {
         quizScore += 1;
       }

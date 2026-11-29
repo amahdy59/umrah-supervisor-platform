@@ -1,0 +1,98 @@
+/* Pilgrim hierarchy: quiet context, one active tool, supporting reading below. */
+.pilgrim-companion main { max-inline-size: 1080px; }
+.pilgrim-companion .prayer-section-wrap { gap: 0.2rem; margin-block-end: 1rem; }
+.pilgrim-companion .prayer-hero-card { padding: 0.7rem 1rem; border-radius: 14px; }
+.pilgrim-companion .prayer-hero-top-row { gap: 0.35rem; margin-block-end: 0.4rem; padding-block-end: 0.4rem; }
+.pilgrim-companion .prayer-hero-countdown { font-size: clamp(1.4rem, 4vw, 1.8rem); letter-spacing: 0.015em; }
+.pilgrim-companion .prayer-hero-sub { display: none; }
+.pilgrim-companion .prayer-city-btn { min-block-size: 44px; }
+.pilgrim-companion .prayer-schedule-date { color: var(--text-muted); font-size: 0.82rem; line-height: 1.8; margin-block: 0.5rem 0.8rem; }
+.pilgrim-companion .prayer-cards-disclosure > summary { min-block-size: 44px; font-size: 0.8rem; }
+
+.pilgrim-companion #stage-priority-card { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.2rem 1rem; border: none; background: transparent; padding: 0.25rem 0 0.6rem; margin-block-end: 0.35rem !important; }
+.stage-context-header { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.stage-context-header > strong { font-size: 0.95rem; color: var(--primary-ink); }
+.stage-context-header .badge { display: none; }
+.stage-context-detail { margin-block-start: 0.25rem; }
+.stage-context-detail[open] { flex-basis: 100%; }
+.stage-context-detail > summary { display: inline-flex; align-items: center; gap: 0.5rem; min-block-size: 44px; cursor: pointer; color: var(--text-muted); font-size: 0.83rem; list-style: none; }
+.stage-context-detail > summary::after { content: '+'; font-weight: 700; }
+.stage-context-detail[open] > summary::after { content: '−'; }
+.stage-context-detail p { max-inline-size: 70ch; color: var(--text-muted); font-size: 0.88rem; line-height: 1.85; margin-block-end: 0.65rem; }
+
+.ritual-workspace { border: 1px solid var(--border); border-radius: 20px; background: var(--card-bg); margin-block: 0 1.25rem; box-shadow: 0 8px 28px light-dark(rgba(6, 78, 59, 0.045), rgba(0, 0, 0, 0.15)); overflow: clip; }
+.workspace-heading { display: flex; align-items: start; justify-content: space-between; flex-wrap: wrap; gap: 0.6rem; padding: clamp(1rem, 3vw, 1.7rem); padding-block-end: 1rem; }
+.workspace-heading h2, .section-intro h2 { font-size: clamp(1.2rem, 3.3vw, 1.65rem); font-weight: 800; line-height: 1.6; color: var(--primary-ink); margin: 0; letter-spacing: -0.02em; }
+.workspace-heading p, .section-intro p { font-size: 0.87rem; line-height: 1.85; color: var(--text-muted); margin-block: 0.3rem 0; max-inline-size: 64ch; }
+.workspace-saved { display: inline-flex; gap: 0.35rem; align-items: center; color: var(--text-muted); font-size: 0.73rem; white-space: nowrap; }
+.workspace-saved > span:first-child { color: var(--success); }
+.ritual-mode-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem; padding: 0.3rem; margin-inline: clamp(1rem, 3vw, 1.7rem); background: var(--surface-muted); border: 1px solid var(--border); border-radius: 12px; }
+.ritual-mode-tabs > button { min-block-size: 48px; border: 1px solid transparent; border-radius: 9px; background: transparent; color: var(--text-muted); font: inherit; font-weight: 700; cursor: pointer; }
+.ritual-mode-tabs > button[aria-selected="true"] { background: var(--card-bg); color: var(--primary-ink); border-color: var(--control-border); box-shadow: 0 1px 3px light-dark(rgba(0,0,0,0.04), rgba(0,0,0,0.2)); }
+.ritual-mode-tabs > button:hover { text-decoration: underline; text-underline-offset: 0.3em; }
+.ritual-mode-tabs > button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.ritual-counter-panel { padding: clamp(1rem, 3vw, 1.7rem); max-inline-size: 720px; margin-inline: auto; }
+.ritual-counter-panel[hidden] { display: none; }
+.ritual-counter-panel .card-header { align-items: center; }
+.ritual-counter-panel .card-title { font-size: 0.91rem; color: var(--text-muted); }
+.ritual-counter-panel .lap-display { font-size: clamp(4rem, 14vw, 5.8rem); line-height: 1.2; padding-block: 0.55rem; font-variant-numeric: tabular-nums; }
+.ritual-counter-panel .lap-total { font-size: 1.15rem; font-weight: 500; color: var(--text-muted); }
+.ritual-counter-panel .dua-box { background: var(--surface-muted); border: none; border-radius: 12px; padding: 0.85rem 1rem; }
+.ritual-counter-panel .btn { min-block-size: 46px; }
+.ritual-counter-panel #btn-tawaf-next, .ritual-counter-panel #btn-sai-next { min-block-size: 54px; font-size: 1rem; }
+.ritual-counter-panel #btn-focus-tawaf, .ritual-counter-panel #btn-focus-sai { background: transparent; color: var(--primary-ink); border: 1px solid var(--control-border); }
+.ritual-counter-panel #btn-focus-tawaf:hover, .ritual-counter-panel #btn-focus-sai:hover { background: var(--surface-muted); }
+.counter-reading { border-block-start: 1px solid var(--border); margin-block-start: 1rem; text-align: start; }
+.counter-reading > summary { display: flex; align-items: center; justify-content: space-between; min-block-size: 48px; gap: 0.6rem; cursor: pointer; color: var(--primary-ink); font-size: 0.86rem; font-weight: 700; list-style: none; }
+.counter-reading > summary::after { content: '+'; }
+.counter-reading[open] > summary::after { content: '−'; }
+.counter-reading > summary:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; border-radius: 5px; }
+.counter-reading .dua-box { margin-block: 0.5rem; }
+.pilgrim-companion .quick-help-strip { gap: 0.45rem; margin-block: 0 1.25rem; }
+.pilgrim-companion .quick-help-btn { min-block-size: 44px; }
+
+.section-intro { margin-block: 0.3rem 1.25rem; }
+.support-heading { margin-block-start: 1.75rem; }
+.support-heading h2 { font-size: 1.1rem; }
+.pilgrim-companion .quiet-disclosure, .pilgrim-companion .learning-path { border: none; border-block-end: 1px solid var(--border); border-radius: 0; background: transparent; padding: 0.8rem 0; margin: 0; }
+.quiet-disclosure-summary { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; min-block-size: 48px; cursor: pointer; color: var(--primary-ink); list-style: none; }
+.quiet-disclosure-summary::after { content: '+'; font-weight: 700; }
+.quiet-disclosure[open] > .quiet-disclosure-summary::after { content: '−'; }
+.quiet-disclosure-summary > h2 { flex: 1; }
+.quiet-disclosure-summary .badge { font-size: 0.73rem; }
+.quiet-disclosure .journey-stepper-grid { padding-block: 0.65rem; }
+.quiet-disclosure .surface-quote-box { margin-block-start: 0.75rem; }
+.practice-disclosure { margin-block-start: 1.5rem !important; }
+.practice-disclosure .card { box-shadow: none; border: none; padding-inline: 0; background: transparent; }
+.stage-context-detail > summary:focus-visible, .quiet-disclosure-summary:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; border-radius: 5px; }
+
+@media (max-width: 560px) {
+  .pilgrim-companion main { padding-inline: 0.85rem; margin-block-start: 0.8rem; }
+  .pilgrim-companion .prayer-hero-top-row { flex-wrap: nowrap; }
+  .pilgrim-companion .prayer-hero-date-block { flex: 1; min-inline-size: 0; }
+  .pilgrim-companion #prayer-city-title { font-size: 0.7rem !important; line-height: 1.65; }
+  .pilgrim-companion .prayer-hero-city-row { flex-wrap: nowrap; }
+  .pilgrim-companion .prayer-city-btn { padding-inline: 0.65rem; font-size: 0.76rem; }
+  .workspace-heading { gap: 0.3rem; padding-block: 0.85rem 0.65rem; }
+  .workspace-heading h2 { font-size: 1.2rem; line-height: 1.5; }
+  .workspace-heading p { font-size: 0.8rem; }
+  .ritual-mode-tabs > button { min-block-size: 44px; }
+  .ritual-counter-panel .card-header { margin-block-end: 0.5rem; }
+  .ritual-counter-panel .lap-display { padding-block: 0.25rem; line-height: 1.05; }
+  .pilgrim-companion .prayer-section-wrap { margin-block-end: 0.6rem; }
+  .workspace-saved { display: none; }
+  .stage-context-header .badge { font-size: 0.72rem; }
+}
+@media (min-width: 768px) {
+  .pilgrim-companion[data-active-tab="rituals"] #prayer-hero { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem 1rem; }
+  .pilgrim-companion[data-active-tab="rituals"] .prayer-hero-top-row { margin: 0; padding: 0; border: none; }
+  .pilgrim-companion[data-active-tab="rituals"] #prayer-city-title { display: none; }
+  .pilgrim-companion[data-active-tab="rituals"] .prayer-hero-body { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem; padding: 0; }
+  .pilgrim-companion[data-active-tab="rituals"] .prayer-hero-next-name { font-size: 1rem; }
+  .pilgrim-companion[data-active-tab="rituals"] .prayer-hero-countdown { font-size: 1.25rem; }
+  .pilgrim-companion[data-active-tab="rituals"] #prayer-hero-progress { display: none; }
+}
+@media (forced-colors: active) {
+  .ritual-mode-tabs > button[aria-selected="true"] { outline: 2px solid Highlight; }
+  .ritual-workspace { border-color: CanvasText; }
+}

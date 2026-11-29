@@ -659,6 +659,7 @@ function renderGroupsOverviewBoard(): void {
   const grid = document.getElementById('multi-groups-board');
   if (!grid) return;
 
+  const isEn = getCurrentLanguage() === 'en';
   const reg = buildRegistryFromState();
   grid.innerHTML = rootState.groups
     .map((g) => {
@@ -670,19 +671,19 @@ function renderGroupsOverviewBoard(): void {
       const pct = target > 0 ? Math.round((paid / target) * 100) : 0;
 
       return `
-      <article class="info-box-neutral" style="${isCurrent ? 'border:2px solid var(--primary);' : ''}">
+      <article class="info-box-neutral" style="${isCurrent ? 'border-inline-start-color:var(--primary);' : ''}">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.4rem;margin-bottom:0.4rem;">
           <strong>${escapeHtml(g.settings.tripTitle)}</strong>
-          <span class="badge ${g.settings.status === TripStatus.COMPLETED ? 'badge-primary' : 'badge-success'}">${escapeHtml(TRIP_STAGE_LABELS[g.settings.status])}</span>
+          <span class="badge ${g.settings.status === TripStatus.COMPLETED ? 'badge-primary' : 'badge-success'}">${escapeHtml(getTripStageLabel(g.settings.status))}</span>
         </div>
         <div style="font-size:0.84rem;color:var(--text-muted);margin-bottom:0.55rem;">
-          📅 ${escapeHtml(g.settings.startDate)} ← ${escapeHtml(g.settings.endDate)} • 🏨 ${escapeHtml(g.settings.hotelNameAr)}<br>
-          👥 ${g.pilgrims.length} معتمر (${boarded} بالباص) • 💰 التحصيل: ${pct}%
+          📅 ${escapeHtml(g.settings.startDate)} ← ${escapeHtml(g.settings.endDate)} • 🏨 ${escapeHtml(isEn ? g.settings.hotelNameEn : g.settings.hotelNameAr)}<br>
+          ${isEn ? `👥 ${g.pilgrims.length} pilgrims (${boarded} boarded) • 💰 Collected: ${pct}%` : `👥 ${g.pilgrims.length} معتمر (${boarded} بالباص) • 💰 التحصيل: ${pct}%`}
         </div>
         <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
-          ${isCurrent ? '<span class="badge badge-warning">الفوج المحدد الآن ✓</span>' : `<button type="button" class="btn btn-primary btn-compact" data-select-group="${escapeHtml(g.id)}">فتح وإدارة الفوج</button>`}
-          ${allowedNext.map((ns) => `<button type="button" class="btn btn-secondary btn-compact" data-advance-group="${escapeHtml(g.id)}" data-next-stage="${ns}">⏭️ نقل إلى: ${escapeHtml(TRIP_STAGE_LABELS[ns])}</button>`).join('')}
-          <button type="button" class="btn btn-secondary btn-compact" data-clone-group="${escapeHtml(g.id)}">📋 استنساخ للفوج التالي</button>
+          ${isCurrent ? `<span class="badge badge-warning">${isEn ? 'Active Group ✓' : 'الفوج المحدد الآن ✓'}</span>` : `<button type="button" class="btn btn-primary btn-compact" data-select-group="${escapeHtml(g.id)}">${isEn ? 'Open Group' : 'فتح وإدارة الفوج'}</button>`}
+          ${allowedNext.map((ns) => `<button type="button" class="btn btn-secondary btn-compact" data-advance-group="${escapeHtml(g.id)}" data-next-stage="${ns}">⏭️ ${isEn ? `Move to: ${escapeHtml(getTripStageLabel(ns))}` : `نقل إلى: ${escapeHtml(getTripStageLabel(ns))}`}</button>`).join('')}
+          <button type="button" class="btn btn-secondary btn-compact" data-clone-group="${escapeHtml(g.id)}">${isEn ? '📋 Clone Next Group' : '📋 استنساخ للفوج التالي'}</button>
         </div>
       </article>
     `;

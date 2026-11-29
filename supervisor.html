@@ -171,25 +171,25 @@
 
     <!-- TAB 1: MULTI-GROUP BOARD, MANIFEST & ROOMING -->
     <section id="tab-manifest" class="tab-view active">
-      <div class="card" style="margin-bottom:1.35rem;">
-        <div class="card-header">
-          <h2 class="card-title" data-i18n="sup.board.title">🗂️ لوحة إدارة الأفواج المتزامنة والمتتابعة</h2>
+      <section class="page-section" aria-labelledby="sup-board-heading">
+        <div class="section-head">
+          <h2 id="sup-board-heading" class="card-title" data-i18n="sup.board.title">🗂️ لوحة إدارة الأفواج المتزامنة والمتتابعة</h2>
           <div style="display:flex;gap:0.45rem;align-items:center;flex-wrap:wrap;">
             <span class="badge badge-primary" data-i18n="sup.badge.multiGroup">إدارة عدة أفواج معاً وتجهيز الفوج التالي</span>
             <button type="button" id="btn-pull-cloud-group" class="btn btn-secondary btn-compact" data-i18n="sup.board.pullBtn">☁️ سحب من السحابة (D1)</button>
           </div>
         </div>
         <div id="multi-groups-board" class="grid-2" style="margin-bottom:0;"></div>
-      </div>
+      </section>
 
-      <div class="card" style="margin-bottom:1.35rem;">
-        <div class="card-header">
-          <h2 class="card-title" data-i18n="sup.manifest.title">🚌 كشف حضور باص الفوج النشط + روابط QR</h2>
-          <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+      <section class="page-section" aria-labelledby="sup-manifest-heading">
+        <div class="section-head">
+          <h2 id="sup-manifest-heading" class="card-title" data-i18n="sup.manifest.title">🚌 كشف حضور باص الفوج النشط + روابط QR</h2>
+          <div style="display:flex;gap:0.45rem;align-items:center;flex-wrap:wrap;">
             <span class="badge badge-primary" id="manifest-count-badge"></span>
-            <button type="button" id="btn-open-add-pilgrim" class="btn btn-primary" style="font-size:0.84rem;" data-i18n="sup.btn.addPilgrim">➕ إضافة معتمر</button>
-            <button type="button" id="btn-board-all" class="btn btn-secondary" style="font-size:0.84rem;" data-i18n="sup.manifest.boardAll">✅ تأكيد ركوب الجميع</button>
-            <button type="button" id="btn-export-csv" class="btn btn-secondary" style="font-size:0.84rem;" data-i18n="sup.manifest.exportCsv">📊 تصدير سجل الفوج (Excel .xlsx)</button>
+            <button type="button" id="btn-open-add-pilgrim" class="btn btn-primary btn-compact" data-i18n="sup.btn.addPilgrim">➕ إضافة معتمر</button>
+            <button type="button" id="btn-board-all" class="btn btn-secondary btn-compact" data-i18n="sup.manifest.boardAll">✅ تأكيد ركوب الجميع</button>
+            <button type="button" id="btn-export-csv" class="btn btn-secondary btn-compact" data-i18n="sup.manifest.exportCsv">📊 تصدير سجل الفوج (Excel .xlsx)</button>
           </div>
         </div>
 
@@ -214,33 +214,33 @@
             <tbody id="manifest-tbody"></tbody>
           </table>
         </div>
-      </div>
+      </section>
 
-      <div class="card">
-        <div class="card-header">
-          <h2 class="card-title" data-i18n="sup.rooming.title">🏨 محرك تسكين الغرف (بضوابط الفصل والسعة)</h2>
+      <section class="page-section" aria-labelledby="sup-rooming-heading">
+        <div class="section-head">
+          <h2 id="sup-rooming-heading" class="card-title" data-i18n="sup.rooming.title">🏨 محرك تسكين الغرف (بضوابط الفصل والسعة)</h2>
           <div style="display:flex;gap:0.45rem;align-items:center;flex-wrap:wrap;">
             <span class="badge badge-success" data-i18n="sup.badge.roomGuard">يمنع الخلط غير العائلي وتجاوز السعة</span>
-            <button type="button" id="btn-open-add-room" class="btn btn-secondary" style="font-size:0.84rem;" data-i18n="sup.btn.openRoom">➕ فتح غرفة</button>
-            <button type="button" id="btn-open-assign-room" class="btn btn-primary" style="font-size:0.84rem;" data-i18n="sup.btn.assignRoom">🏨 تسكين معتمر</button>
+            <button type="button" id="btn-open-add-room" class="btn btn-secondary btn-compact" data-i18n="sup.btn.openRoom">➕ فتح غرفة</button>
+            <button type="button" id="btn-open-assign-room" class="btn btn-primary btn-compact" data-i18n="sup.btn.assignRoom">🏨 تسكين معتمر</button>
           </div>
         </div>
 
         <div id="rooms-grid" class="grid-2" style="margin-bottom:0;"></div>
-      </div>
+      </section>
     </section>
 
     <!-- TAB 2: PERSISTENT PEOPLE DIRECTORY (CRM) -->
     <section id="tab-people" class="tab-view" hidden>
-      <div class="card">
-        <div class="card-header">
-          <h2 class="card-title" data-i18n="sup.people.title">👥 سجل الأشخاص الدائم عبر الرحلات (CRM)</h2>
+      <section class="page-section" aria-labelledby="sup-people-heading">
+        <div class="section-head">
+          <h2 id="sup-people-heading" class="card-title" data-i18n="sup.people.title">👥 سجل الأشخاص الدائم عبر الرحلات (CRM)</h2>
           <div style="display:flex;gap:0.45rem;align-items:center;flex-wrap:wrap;">
             <span class="badge badge-warning" id="people-count-badge"></span>
-            <button type="button" id="btn-open-add-person" class="btn btn-primary" style="font-size:0.84rem;" data-i18n="sup.btn.addPerson">➕ إضافة شخص للسجل</button>
+            <button type="button" id="btn-open-add-person" class="btn btn-primary btn-compact" data-i18n="sup.btn.addPerson">➕ إضافة شخص للسجل</button>
           </div>
         </div>
-        <p style="font-size:0.9rem;color:var(--text-muted);margin-bottom:1rem;" data-i18n="sup.people.intro">
+        <p class="section-lead" data-i18n="sup.people.intro">
           احتفظ بملفات الأشخاص الدائمة (الجواز وتاريخ انتهائه، المرافق، الاحتياجات الطبية، وتاريخ عمراتهم السابقة)، وأدرجهم في أي فوج جديد بنقرة واحدة مع فحص تلقائي لصلاحية الجواز (6 أشهر).
         </p>
 
@@ -265,14 +265,14 @@
             <tbody id="people-tbody"></tbody>
           </table>
         </div>
-      </div>
+      </section>
     </section>
 
     <!-- TAB 3: ENHANCED INSTALLMENT PLANS & GAMEYA -->
     <section id="tab-gameya" class="tab-view" hidden>
-      <div class="card">
-        <div class="card-header">
-          <h2 class="card-title" data-i18n="sup.gameya.title">💰 خطط الأقساط المرنة والجمعية</h2>
+      <section class="page-section" aria-labelledby="sup-gameya-heading">
+        <div class="section-head">
+          <h2 id="sup-gameya-heading" class="card-title" data-i18n="sup.gameya.title">💰 خطط الأقساط المرنة والجمعية</h2>
           <div style="display:flex;gap:0.45rem;align-items:center;flex-wrap:wrap;">
             <span class="badge badge-primary" data-i18n="sup.badge.gamSummary">6 خطط سداد + دفعات جزئية + سجل إيصالات</span>
             <button type="button" id="btn-open-add-gameya" class="btn btn-primary btn-compact" data-i18n="sup.btn.addMember">➕ إضافة مشترك</button>
@@ -318,72 +318,68 @@
         </div>
 
         <div id="gameya-rosca-board" style="margin-top:1.15rem;" hidden></div>
-      </div>
+      </section>
     </section>
 
     <!-- TAB 4: WHATSAPP BROADCASTS & SISTERS COORDINATION -->
     <section id="tab-whatsapp" class="tab-view" hidden>
-      <div class="card" style="margin-bottom:1.25rem;">
-        <div class="card-header">
-          <h2 class="card-title" data-i18n="sup.whatsapp.title">💬 رسائل الواتساب الموجهة للفوج</h2>
+      <section class="page-section" aria-labelledby="sup-wa-heading">
+        <div class="section-head">
+          <h2 id="sup-wa-heading" class="card-title" data-i18n="sup.whatsapp.title">💬 رسائل الواتساب الموجهة للفوج</h2>
           <div style="display:flex;gap:0.45rem;align-items:center;flex-wrap:wrap;">
             <span class="badge badge-success" data-i18n="sup.badge.waAuto">تترتب تلقائياً حسب مرحلة الفوج الحالية</span>
             <a href="/?tab=haram-atlas" target="_blank" rel="noopener" class="btn btn-secondary btn-compact" style="text-decoration:none;" data-i18n="sup.link.visitorAtlas">⛩️ دليل الحرمين والزوار (تطبيق المعتمر) ↗</a>
           </div>
         </div>
-        <p style="font-size:0.9rem;color:var(--text-muted);margin-bottom:0.85rem;" data-i18n="sup.wa.intro">
+        <p class="section-lead" data-i18n="sup.wa.intro">
           إرسال وتعديل رسائل الواتساب الجاهزة للفوج ومجموعة الأخوات بالبيانات الحية. (المعالم والأبواب والمناسك مخصصة في تطبيق المعتمر/الزائر).
         </p>
         <div class="atlas-filter-bar" role="group" aria-label="أقسام رسائل الواتساب" style="margin-bottom:0;">
           <button type="button" class="btn btn-secondary atlas-filter-btn" data-comms-subtab="BROADCASTS" aria-pressed="true" data-i18n="sup.whatsapp.subTabs.posts">💬 منشورات الواتساب (موجهة بالمرحلة)</button>
           <button type="button" class="btn btn-secondary atlas-filter-btn" data-comms-subtab="WOMEN" aria-pressed="false" data-i18n="sup.whatsapp.subTabs.women">🧕 رسائل وتوجيه الأخوات</button>
         </div>
-      </div>
+      </section>
 
-      <div id="sup-comms-broadcasts-panel">
+      <div id="sup-comms-broadcasts-panel" style="padding-top:1rem;">
         <div id="whatsapp-posts-container"></div>
       </div>
 
       <div id="sup-comms-women-panel" hidden>
-        <div class="card" style="margin-bottom:1.25rem;background:var(--women-bg);border-color:var(--women-border);">
-          <div class="card-header" style="border-bottom-color:var(--women-border);">
+        <section class="page-section">
+          <div class="section-head">
             <h3 class="card-title" style="color:var(--women-accent);" data-i18n="sup.women.title">🧕 رسائل الواتساب والردود السريعة لمجموعة الأخوات</h3>
             <a href="/?tab=women-fiqh" target="_blank" rel="noopener" class="btn btn-secondary btn-compact" style="text-decoration:none;" data-i18n="sup.link.womenFiqh">📖 مرجع فقه المعتمرة الكامل ↗</a>
           </div>
-          <p style="font-size:0.92rem;line-height:1.75;">
+          <p class="section-lead">
             قوالب رسائل واتساب جاهزة لمجموعة الأخوات وردود فقهية مختصرة تُرسل بنقرة واحدة (التفاصيل والمصادر الموسعة مخصصة في تطبيق المعتمرة).
           </p>
-        </div>
-
-        <div class="card" style="margin-bottom:1.25rem;">
-          <div class="card-header"><h3 class="card-title" data-i18n="sup.wa.womenPostsTitle">💬 منشورات التجمع والإحرام للأخوات</h3></div>
           <div class="grid-2" style="margin-bottom:0;">
             <div>
               <div class="whatsapp-box" id="post-women-ihram"></div>
-              <button type="button" class="btn btn-secondary" style="margin-top:0.6rem;" data-copy-box="post-women-ihram" data-i18n="sup.wa.copyPost">📋 نسخ المنشور</button>
+              <button type="button" class="btn btn-secondary btn-compact" style="margin-top:0.6rem;" data-copy-box="post-women-ihram" data-i18n="sup.wa.copyPost">📋 نسخ المنشور</button>
             </div>
             <div>
               <div class="whatsapp-box" id="post-women-rawdah"></div>
-              <button type="button" class="btn btn-secondary" style="margin-top:0.6rem;" data-copy-box="post-women-rawdah" data-i18n="sup.wa.copyPost">📋 نسخ المنشور</button>
+              <button type="button" class="btn btn-secondary btn-compact" style="margin-top:0.6rem;" data-copy-box="post-women-rawdah" data-i18n="sup.wa.copyPost">📋 نسخ المنشور</button>
             </div>
           </div>
-        </div>
+        </section>
 
-        <div class="card">
-          <div class="card-header">
+        <section class="page-section">
+          <div class="section-head">
             <h3 class="card-title" data-i18n="sup.wa.womenQuickTitle">📲 ردود واتساب فورية لاستفسارات الأخوات (نسخ أو إرسال)</h3>
             <span class="badge badge-women">دون تكرار موسوعة المعتمرة</span>
           </div>
           <div id="women-quick-replies-grid" class="grid-2" style="margin-bottom:0;"></div>
-        </div>
+        </section>
       </div>
     </section>
 
     <!-- TAB 5: SOS & OFFICIAL RESOURCES -->
     <section id="tab-sos" class="tab-view" hidden>
-      <div class="card" style="margin-bottom:1.25rem;">
-        <div class="card-header">
-          <h2 class="card-title" data-i18n="sup.sos.title">🚨 غرفة متابعة بلاغات التائهين (GPS + خرائط)</h2>
+      <section class="page-section" aria-labelledby="sup-sos-heading">
+        <div class="section-head">
+          <h2 id="sup-sos-heading" class="card-title" data-i18n="sup.sos.title">🚨 غرفة متابعة بلاغات التائهين (GPS + خرائط)</h2>
           <div style="display:flex;gap:0.45rem;align-items:center;flex-wrap:wrap;">
             <span class="badge badge-danger">حساب المسافة للفندق</span>
             <button type="button" id="btn-open-add-sos" class="btn btn-danger btn-compact" data-i18n="sup.btn.addSos">🆘 تسجيل بلاغ نشط</button>
@@ -397,40 +393,41 @@
           <strong data-i18n="sup.sos.quickTaxiLbl">🚕 بطاقة الفندق السريعة للتاكسي:</strong>
           <div id="sup-taxi-hotel-box" style="margin-top:0.25rem;"></div>
         </div>
-      </div>
+      </section>
 
-      <div class="card">
-        <div class="card-header"><h2 class="card-title" data-i18n="sup.sos.officialTitle">🏛️ أرقام الطوارئ ومنصات المملكة الرسمية</h2></div>
+      <section class="page-section">
+        <div class="section-head"><h2 class="card-title" data-i18n="sup.sos.officialTitle">🏛️ أرقام الطوارئ ومنصات المملكة الرسمية</h2></div>
         <div id="sup-official-resources" class="grid-2" style="margin-bottom:0;"></div>
-      </div>
+      </section>
     </section>
 
     <!-- TAB 6: LUGGAGE, MEDICAL REGISTRY & PRINT CENTER -->
     <section id="tab-logistics-health" class="tab-view" hidden>
-      <div class="card" style="margin-bottom:1.5rem;" id="sup-print-center-card">
-        <div class="card-header">
-          <h2 class="card-title" data-i18n="sup.print.title">🖨️ مركز الطباعة النظيفة وأكواد QR الحقيقية</h2>
+      <section class="page-section" id="sup-print-center-card" aria-labelledby="sup-print-heading">
+        <div class="section-head">
+          <h2 id="sup-print-heading" class="card-title" data-i18n="sup.print.title">🖨️ مركز الطباعة النظيفة وأكواد QR الحقيقية</h2>
           <span class="badge badge-success">طباعة بدون قوائم أو أزرار</span>
         </div>
         <div class="grid-2" style="margin-bottom:0;">
           <div class="info-box-neutral">
-            <h3 style="font-size:1rem;margin-bottom:0.5rem;" data-i18n="sup.print.wbCardTitle">🪪 معصم وبطاقة المعتمر الذكية (QR حقيقي)</h3>
+            <h3 style="font-size:0.98rem;margin-bottom:0.45rem;" data-i18n="sup.print.wbCardTitle">🪪 معصم وبطاقة المعتمر الذكية (QR حقيقي)</h3>
             <label for="print-wristband-pilgrim" class="field-label" data-i18n="sup.print.choosePilgrim">اختر المعتمر:</label>
-            <select id="print-wristband-pilgrim" class="field-input" style="margin-bottom:0.75rem;"></select>
-            <button type="button" id="btn-open-wristband" class="btn btn-primary" style="width:100%;" data-i18n="sup.print.previewWb">معاينة وطباعة البطاقة</button>
+            <select id="print-wristband-pilgrim" class="field-input" style="margin-bottom:0.65rem;"></select>
+            <button type="button" id="btn-open-wristband" class="btn btn-primary btn-compact" data-i18n="sup.print.previewWb">معاينة وطباعة البطاقة</button>
           </div>
 
           <div class="info-box-neutral">
-            <h3 style="font-size:1rem;margin-bottom:0.5rem;" data-i18n="sup.print.agCardTitle">📄 إقرار سداد والتزام خطة الرحلة</h3>
+            <h3 style="font-size:0.98rem;margin-bottom:0.45rem;" data-i18n="sup.print.agCardTitle">📄 إقرار سداد والتزام خطة الرحلة</h3>
             <label for="print-agreement-member" class="field-label" data-i18n="sup.print.chooseMember">اختر المشترك:</label>
-            <select id="print-agreement-member" class="field-input" style="margin-bottom:0.75rem;"></select>
-            <button type="button" id="btn-open-agreement" class="btn btn-primary" style="width:100%;" data-i18n="sup.print.previewAg">معاينة وطباعة الإقرار</button>
+            <select id="print-agreement-member" class="field-input" style="margin-bottom:0.65rem;"></select>
+            <button type="button" id="btn-open-agreement" class="btn btn-primary btn-compact" data-i18n="sup.print.previewAg">معاينة وطباعة الإقرار</button>
           </div>
         </div>
-      </div>
-      <div class="card" style="margin-bottom:1.5rem;">
-        <div class="card-header">
-          <h2 class="card-title" data-i18n="sup.luggage.title">🧳 نظام فرز وتوصيل أمتعة الفوج (بعدادات حية)</h2>
+      </section>
+
+      <section class="page-section" aria-labelledby="sup-luggage-heading">
+        <div class="section-head">
+          <h2 id="sup-luggage-heading" class="card-title" data-i18n="sup.luggage.title">🧳 نظام فرز وتوصيل أمتعة الفوج (بعدادات حية)</h2>
           <div style="display:flex;gap:0.45rem;align-items:center;flex-wrap:wrap;">
             <button type="button" id="btn-open-add-bag" class="btn btn-primary btn-compact" data-i18n="sup.btn.addBag">➕ إضافة حقيبة</button>
             <button type="button" id="btn-open-luggage-print" class="btn btn-secondary btn-compact" data-i18n="sup.btn.printLuggage">🖨️ طباعة بطاقات الأمتعة + QR</button>
@@ -438,10 +435,10 @@
         </div>
 
         <div class="metrics-grid" style="margin-bottom:1rem;">
-          <div class="info-box-neutral" style="text-align:center;"><div data-i18n="sup.lug.total">الإجمالي</div><strong id="count-lug-total" style="font-size:1.3rem;">0</strong></div>
-          <div class="info-box-warn" style="text-align:center;"><div data-i18n="sup.lug.bus">بالحافلة</div><strong id="count-lug-bus" style="font-size:1.3rem;">0</strong></div>
-          <div class="info-box-neutral" style="text-align:center;"><div data-i18n="sup.lug.lobby">ببهو الاستقبال</div><strong id="count-lug-lobby" style="font-size:1.3rem;">0</strong></div>
-          <div class="info-box-neutral" style="text-align:center;border-color:var(--success);"><div data-i18n="sup.lug.rooms">سُلّمت للغرف</div><strong id="count-lug-room" style="font-size:1.3rem;color:var(--success);">0</strong></div>
+          <div class="metric-cell" style="text-align:center;"><div style="font-size:0.82rem;color:var(--text-muted);" data-i18n="sup.lug.total">الإجمالي</div><strong id="count-lug-total" style="font-size:1.25rem;">0</strong></div>
+          <div class="metric-cell" style="text-align:center;"><div style="font-size:0.82rem;color:var(--gold-dark);" data-i18n="sup.lug.bus">بالحافلة</div><strong id="count-lug-bus" style="font-size:1.25rem;color:var(--gold-dark);">0</strong></div>
+          <div class="metric-cell" style="text-align:center;"><div style="font-size:0.82rem;color:var(--text-muted);" data-i18n="sup.lug.lobby">ببهو الاستقبال</div><strong id="count-lug-lobby" style="font-size:1.25rem;">0</strong></div>
+          <div class="metric-cell" style="text-align:center;"><div style="font-size:0.82rem;color:var(--success);" data-i18n="sup.lug.rooms">سُلّمت للغرف</div><strong id="count-lug-room" style="font-size:1.25rem;color:var(--success);">0</strong></div>
         </div>
 
         <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="luggage-caption">
@@ -459,19 +456,19 @@
             <tbody id="luggage-tbody"></tbody>
           </table>
         </div>
-      </div>
+      </section>
 
-      <div class="card">
-        <div class="card-header">
-          <h2 class="card-title" data-i18n="sup.medical.title">♿ السجل الطبي ورعاية كبار السن</h2>
+      <section class="page-section" aria-labelledby="sup-medical-heading">
+        <div class="section-head">
+          <h2 id="sup-medical-heading" class="card-title" data-i18n="sup.medical.title">♿ السجل الطبي ورعاية كبار السن</h2>
           <div style="display:flex;gap:0.45rem;align-items:center;flex-wrap:wrap;">
             <span class="badge badge-warning" id="medical-count-badge">0 حالات</span>
             <button type="button" id="btn-open-add-med" class="btn btn-primary btn-compact" data-i18n="sup.btn.addMed">➕ إضافة حالة طبية</button>
           </div>
         </div>
 
-        <div id="medical-cards-list" style="display:flex;flex-direction:column;gap:0.75rem;"></div>
-      </div>
+        <div id="medical-cards-list" class="divided-list"></div>
+      </section>
     </section>
 
   </main>
@@ -627,8 +624,11 @@
       <h3 id="settings-offline-title" class="prefs-section-title" data-i18n="prefs.offlineTitle">العمل بدون إنترنت والتخزين</h3>
       <p id="settings-offline-status" role="status" data-i18n="prefs.offlineChecking">جارٍ التحقق من ملفات التطبيق...</p>
       <p id="settings-storage-status" class="prefs-intro" role="status"></p>
-      <p class="prefs-intro" data-i18n="prefs.offlinePhotos">تتوفر الصور بدون إنترنت بعد فتحها أثناء الاتصال. احتفظ بنسخة احتياطية من بياناتك.</p>
-      <button type="button" id="btn-check-offline-status" class="btn btn-secondary btn-compact" data-i18n="prefs.offlineCheck">تحقّق مجدداً</button>
+      <p class="prefs-intro" data-i18n="prefs.offlinePhotos">تتوفر الصور بدون إنترنت بعد فتحها أثناء الاتصال، أو يمكنك تنزيلها مسبقاً بضغطة واحدة.</p>
+      <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+        <button type="button" id="btn-check-offline-status" class="btn btn-secondary btn-compact" data-i18n="prefs.offlineCheck">تحقّق مجدداً</button>
+        <button type="button" id="btn-cache-offline-photos" class="btn btn-secondary btn-compact" data-i18n="prefs.offlineCachePhotos">📥 حفظ جميع الصور أوفلاين (23 صورة)</button>
+      </div>
     </section>
     <section class="prefs-section" data-sup-settings-sec="SECURITY" aria-labelledby="sup-security-sync-title" hidden>
       <h3 id="sup-security-sync-title" class="prefs-section-title" data-i18n="sup.prefs.securitySyncSec">الأمان والمزامنة والنسخ الاحتياطي</h3>

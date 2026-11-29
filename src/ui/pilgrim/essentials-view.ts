@@ -45,7 +45,7 @@ export function renderEverydayEssentials(defaultCity: 'MAKKAH' | 'MADINAH' = cit
   const reviewed = new Date(`${ESSENTIALS_REVIEWED}T12:00:00Z`).toLocaleDateString(isEn ? 'en-GB' : 'ar-EG', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Riyadh' });
 
   if (!container.dataset.initialized) {
-    container.innerHTML = `<details id="essentials-disclosure" class="card essentials-shell">
+    container.innerHTML = `<details id="essentials-disclosure" class="essentials-shell">
       <summary class="essentials-launcher"><span><strong data-essentials-title></strong><span class="text-muted" data-essentials-intro></span></span><span aria-hidden="true">＋</span></summary>
       <div class="essentials-body"><div class="essentials-review" data-essentials-review></div>
         <div class="essentials-topic-list" role="group" data-essentials-topics></div>
