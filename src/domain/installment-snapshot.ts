@@ -27,7 +27,7 @@ export function parseInstallmentSnapshot(value: unknown): PilgrimInstallmentSumm
   const money = [p.totalTarget, p.totalPaid, p.downPayment];
   if (!Object.values(GameyaType).includes(p.planType)
     || money.some(n => typeof n !== 'number' || !Number.isFinite(n) || n < 0 || n > 1e9
-      || Math.abs(n * 100 - Math.round(n * 100)) > 0.00001)
+      || Number(n.toFixed(2)) !== n)
     || p.totalTarget <= 0 || p.totalPaid > p.totalTarget || p.downPayment > p.totalTarget
     || !Number.isInteger(p.installmentCount) || p.installmentCount < 1 || p.installmentCount > 48
     || !isCalendarDate(p.startDateIso)
@@ -48,7 +48,7 @@ export function parseInstallmentSnapshot(value: unknown): PilgrimInstallmentSumm
 
 export function validPaymentAmount(amount: number, remaining: number): boolean {
   return Number.isFinite(amount) && amount > 0 && Math.round(amount * 100) <= Math.round(remaining * 100)
-    && Math.abs(amount * 100 - Math.round(amount * 100)) < 0.00001;
+    && Number(amount.toFixed(2)) === amount;
 }
 
 export function remainingInstallmentBalance(target: number, paid: number): number {

@@ -21,7 +21,7 @@ describe('Installment snapshots and balances', () => {
       { startDateIso: '2026-02-30' }, { departureDateIso: 'not a date' },
       { totalTarget: Infinity }, { totalPaid: 1001 }, { downPayment: -1 },
       { installmentCount: 49 }, { installmentCount: 1.5 }, { turnMonth: 0 },
-      { totalPaid: 1.001 }, { planType: 'invalid' }, { memberName: null },
+      { totalPaid: 1.001 }, { totalTarget: 0.000000001 }, { planType: 'invalid' }, { memberName: null },
     ]) expect(parseInstallmentSnapshot({ ...snapshot, ...patch })).toBeNull();
   });
   it('uses the trip departure date for the final payment', () => {
@@ -46,7 +46,7 @@ describe('Installment snapshots and balances', () => {
     expect(validPaymentAmount(0.15, 0.15)).toBe(true);
     expect(remainingInstallmentBalance(1000, 999.85)).toBe(0.15);
     expect(validPaymentAmount(0.15, remainingInstallmentBalance(1000, 999.85))).toBe(true);
-    for (const value of [0, -1, NaN, Infinity, 100.01, 0.001]) expect(validPaymentAmount(value, 100)).toBe(false);
+    for (const value of [0, -1, NaN, Infinity, 100.01, 0.001, 0.000000001]) expect(validPaymentAmount(value, 100)).toBe(false);
   });
   it('reads schedule metadata from fragments then removes it from the address bar', () => {
     const url = new URL('https://example.test/?tab=rituals#payDeparture=2027-01-20&payTurn=4&name=Test');
