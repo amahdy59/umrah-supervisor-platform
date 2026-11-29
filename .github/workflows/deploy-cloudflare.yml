@@ -6,6 +6,10 @@ on:
       - main
   workflow_dispatch:
 
+concurrency:
+  group: pages-production
+  cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -25,11 +29,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run Unit & Integration Tests
-        run: npm test
+      - name: Validate content, run unit tests and build
+        run: npm run check
 
-      - name: Build Application
-        run: npm run build
+      - name: Audit dependencies
+        run: npm audit --audit-level=low
 
       - name: Install Playwright Chromium & Run E2E Accessibility Audit
         run: npx playwright install chromium && npm run test:e2e
@@ -41,3 +45,11 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy dist --project-name=umrah-supervisor
           gitHubToken: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify production deployment
+        run: npm run verify:deployment -- https://umrah-supervisor.pages.dev --require-auth
+        env:
+          UMRAH_VERIFY_SECRET: ${{ secrets.UMRAH_VERIFY_SECRET }}
+
+      - name: Verify live offline behavior in Chromium
+        run: npm run test:deployment

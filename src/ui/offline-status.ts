@@ -1,6 +1,9 @@
 import { getCurrentLanguage } from './i18n.js';
 import { getStorageHealth } from './storage.js';
 
+// Separate from release caches: an app update must not discard downloaded photos.
+export const OFFLINE_PHOTO_CACHE = 'umrah-photos-v1';
+
 export const OFFLINE_PHOTO_URLS = [
   '/images/brand/sheikh-kaaba-dua.jpg',
   '/images/brand/sheikh-mostafa-avatar.jpg',
@@ -85,45 +88,62 @@ export async function cacheOfflinePhotoPack(): Promise<{ saved: number; total: n
 
   let saved = 0;
   let activeCache: Cache | null = null;
+  let storageFailed = false;
   if ('caches' in globalThis) {
     try {
-      const keys = await caches.keys();
-      const swKey = keys.find((k) => k.startsWith('umrah-companion-')) || 'umrah-companion-photos-v1';
-      activeCache = await caches.open(swKey);
+      activeCache = await caches.open(OFFLINE_PHOTO_CACHE);
     } catch {
       activeCache = null;
     }
   }
 
-  for (const url of OFFLINE_PHOTO_URLS) {
-    try {
-      const existing = activeCache ? await activeCache.match(url) : undefined;
-      if (existing) {
-        saved += 1;
-        continue;
+  try {
+    if (!activeCache) {
+      storageFailed = true;
+    } else for (const url of OFFLINE_PHOTO_URLS) {
+      try {
+        const existing = await activeCache.match(url);
+        if (existing?.ok && existing.headers.get('content-type')?.startsWith('image/')) {
+          saved += 1;
+          continue;
+        }
+        const res = await fetch(url, { signal: AbortSignal.timeout(15_000) });
+        if (res.ok && res.headers.get('content-type')?.startsWith('image/')) {
+          try {
+            await activeCache.put(url, res);
+            const stored = await activeCache.match(url);
+            if (stored?.ok && stored.headers.get('content-type')?.startsWith('image/')) saved += 1;
+            else storageFailed = true;
+          } catch {
+            storageFailed = true;
+          }
+        }
+      } catch {
+        // keep trying remaining photos
       }
-      const res = await fetch(url);
-      if (res.ok) {
-        if (activeCache) await activeCache.put(url, res.clone());
-        saved += 1;
-      }
-    } catch {
-      // keep trying remaining photos
+      if (offline) offline.textContent = isEn
+        ? `📥 Downloading Haramain photo pack (${saved}/${OFFLINE_PHOTO_URLS.length})…`
+        : `📥 جارٍ حفظ صور الحرمين والبوابات بدون إنترنت (${saved}/${OFFLINE_PHOTO_URLS.length})…`;
     }
-  }
 
-  await updateOfflineSettings();
-  if (offline) {
-    const suffix =
-      saved === OFFLINE_PHOTO_URLS.length
-        ? isEn
-          ? ` • Photo pack saved (${saved}/${OFFLINE_PHOTO_URLS.length}).`
-          : ` • تم حفظ حزمة الصور كاملة (${saved}/${OFFLINE_PHOTO_URLS.length}).`
-        : isEn
-          ? ` • Saved ${saved}/${OFFLINE_PHOTO_URLS.length} photos (connect online for the rest).`
-          : ` • حُفظت ${saved}/${OFFLINE_PHOTO_URLS.length} صورة (اتصل بالإنترنت لإكمال الباقي).`;
-    offline.textContent = `${offline.textContent || ''}${suffix}`;
+    await updateOfflineSettings().catch(() => { /* Photo result remains available if storage health fails. */ });
+    if (offline) {
+      const suffix =
+        saved === OFFLINE_PHOTO_URLS.length
+          ? isEn
+            ? ` • Photo pack saved (${saved}/${OFFLINE_PHOTO_URLS.length}).`
+            : ` • تم حفظ حزمة الصور كاملة (${saved}/${OFFLINE_PHOTO_URLS.length}).`
+          : storageFailed
+            ? isEn
+              ? ` • Verified ${saved}/${OFFLINE_PHOTO_URLS.length} photos. Device storage is unavailable or full; free space or allow site storage, then retry.`
+              : ` • تم التحقق من ${saved}/${OFFLINE_PHOTO_URLS.length} صورة. تخزين الجهاز غير متاح أو ممتلئ؛ أفرغ مساحة أو اسمح بالتخزين ثم أعد المحاولة.`
+            : isEn
+            ? ` • Saved ${saved}/${OFFLINE_PHOTO_URLS.length} photos (connect online for the rest).`
+            : ` • حُفظت ${saved}/${OFFLINE_PHOTO_URLS.length} صورة (اتصل بالإنترنت لإكمال الباقي).`;
+      offline.textContent = `${offline.textContent || ''}${suffix}`;
+    }
+    return { saved, total: OFFLINE_PHOTO_URLS.length };
+  } finally {
+    if (btn) btn.disabled = false;
   }
-  if (btn) btn.disabled = false;
-  return { saved, total: OFFLINE_PHOTO_URLS.length };
 }

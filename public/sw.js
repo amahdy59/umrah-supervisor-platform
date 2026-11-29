@@ -1,4 +1,5 @@
 const CACHE_NAME = 'umrah-companion-v18-__BUILD_REVISION__';
+const PHOTO_CACHE_NAME = 'umrah-photos-v1';
 const PRECACHE_URLS = [
   '/',
   // Cloudflare canonicalizes *.html with a redirect. Cache the final URLs so
@@ -42,14 +43,31 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys.filter((key) => key.startsWith('umrah-companion-') && key !== CACHE_NAME).map((key) => caches.delete(key))
-      )
-    )
-  );
-  event.waitUntil(self.clients.claim());
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    const oldKeys = keys.filter((key) => key.startsWith('umrah-companion-') && key !== CACHE_NAME);
+    for (const key of oldKeys) {
+      const oldCache = await caches.open(key);
+      // Migrate photos saved by earlier releases before removing their app shells.
+      // If storage fails, retain that cache and its photos for a later attempt.
+      try {
+        const photos = await caches.open(PHOTO_CACHE_NAME);
+        for (const request of await oldCache.keys()) {
+          const url = new URL(request.url);
+          if (url.origin !== self.location.origin || !url.pathname.startsWith('/images/')) continue;
+          if (await photos.match(request)) continue;
+          const response = await oldCache.match(request);
+          if (response?.ok && response.headers.get('content-type')?.startsWith('image/')) {
+            await photos.put(request, response);
+          }
+        }
+        await caches.delete(key);
+      } catch {
+        // Keep the previous photo copies if quota or storage permissions fail.
+      }
+    }
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener('fetch', (event) => {
@@ -95,7 +113,8 @@ self.addEventListener('fetch', (event) => {
         return fetch(event.request).then((response) => {
           if (response.ok) {
             const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+            const cacheName = url.pathname.startsWith('/images/') ? PHOTO_CACHE_NAME : CACHE_NAME;
+            event.waitUntil(caches.open(cacheName).then((cache) => cache.put(event.request, copy)).catch(() => {}));
           }
           return response;
         });
@@ -111,7 +130,7 @@ self.addEventListener('fetch', (event) => {
         .then((response) => {
           if (response.ok) {
             const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+            event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {}));
           }
           return response;
         })

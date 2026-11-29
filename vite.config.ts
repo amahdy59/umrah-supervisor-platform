@@ -1,7 +1,7 @@
 import { defineConfig } from 'vitest/config';
 import { resolve } from 'path';
 import { existsSync, readdirSync, readFileSync, writeFileSync, statSync } from 'fs';
-import { createHash } from 'node:crypto';
+import { createBuildRevision } from './scripts/build-revision.js';
 
 function injectSwAssetsPlugin() {
   return {
@@ -21,16 +21,13 @@ function injectSwAssetsPlugin() {
 
       const swSource = readFileSync(swPath, 'utf8');
       if (!swSource.includes('/* __VITE_BUILD_ASSETS__ */')) throw new Error('Missing offline asset injection marker');
-      const revision = createHash('sha256').update(swSource);
       const publicDir = resolve(import.meta.dirname, 'public');
-      for (const file of (readdirSync(publicDir, { recursive: true }) as string[]).sort()) {
-        const path = resolve(publicDir, file);
-        if (statSync(path).isFile()) revision.update(file).update(readFileSync(path));
-      }
-      for (const file of [...assetFiles.map((f) => resolve(assetsDir, f)), resolve(distDir, 'index.html'), resolve(distDir, 'supervisor.html')]) {
-        revision.update(readFileSync(file));
-      }
-      const version = revision.digest('hex').slice(0, 16);
+      const publicFiles = (readdirSync(publicDir, { recursive: true }) as string[])
+        .filter((file) => statSync(resolve(publicDir, file)).isFile())
+        .map((file) => ({ path: file, content: readFileSync(resolve(publicDir, file)) }));
+      const builtFiles = [...assetFiles.map((f) => resolve(assetsDir, f)), resolve(distDir, 'index.html'), resolve(distDir, 'supervisor.html')]
+        .map((file) => readFileSync(file));
+      const version = createBuildRevision(swSource, publicFiles, builtFiles);
       writeFileSync(swPath, swSource
         .replace('  /* __VITE_BUILD_ASSETS__ */', assetUrls)
         .replace('__BUILD_REVISION__', version), 'utf8');
@@ -40,6 +37,9 @@ function injectSwAssetsPlugin() {
 
 export default defineConfig({
   plugins: [injectSwAssetsPlugin()],
+  // Match the same-origin production host. Vite's default Vary: Origin makes
+  // precached module requests miss their cache during offline browser tests.
+  preview: { cors: false },
   build: {
     rolldownOptions: {
       input: {

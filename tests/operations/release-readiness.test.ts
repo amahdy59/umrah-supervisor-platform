@@ -151,7 +151,7 @@ describe('Atomic service worker installation', () => {
   });
 
   it('cleans only this app’s old caches and leaves API navigations alone', async () => {
-    const { listeners, remove } = worker({});
+    const { listeners, remove } = worker({ keys: async () => [] });
     const promises: Promise<unknown>[] = [];
     listeners.activate({ waitUntil: (promise: Promise<unknown>) => promises.push(promise) });
     await Promise.all(promises);

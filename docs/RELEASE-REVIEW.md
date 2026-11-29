@@ -39,6 +39,18 @@ Ask each participant to:
 6. Find a useful phrase in Arabic or another offered language and show it to a helper.
 7. Distinguish emergency services from health advice and tourism complaints without making a test call.
 8. After installation, turn on airplane mode and reopen the guide.
+9. Advance Tawaf twice, switch to Sa’i, then return and confirm both counters kept their progress. Undo a mistaken tap and explain the resulting lap number.
+10. Save the photo pack, close the app, then reopen in airplane mode and find an unvisited gate photo. Repeat after installing an app update online.
+
+Use the following anonymised record for each session; leave the outcome blank until observed:
+
+| Participant alias | Device / OS / browser | Language / accessibility settings | Task | Independent / assisted / blocked | Time | Observed problem | Follow-up / retest |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Pending | | | | | | | |
+
+Prioritise an older visitor and a low-cost Android device; include iPhone offline installation and a screen-reader user where available. Investigate any lost counter progress, inaccessible action, misleading completion message or unavailable saved guide before the next trip.
+
+Qualified scholarly review should record reviewer name and qualifications, date, the exact release reviewed, sources consulted, differing views considered and corrections required. Review the ritual sequence, completion prompts, women's guidance and all quiz scenarios. Keep sign-off pending until the reviewer explicitly supplies it; opening source links or passing automated checks is not approval.
 
 Record device, interface language, independent completion, assistance needed, time to find the answer, confusing wording and any accessibility barrier. Fix blockers and repeat the affected tasks. Store anonymised findings in this document. Participant feedback, owner review and qualified scholarly approval remain pending; the owner explicitly chose to review after deployment.
 

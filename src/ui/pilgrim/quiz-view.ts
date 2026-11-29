@@ -343,8 +343,8 @@ export function renderUmrahReadinessQuiz(gender: 'MALE' | 'FEMALE' = activeGende
                   ? 'Next Scenario ➡️'
                   : 'الموقف التالي ⬅️'
                 : isEn
-                  ? '🎉 View Final Readiness Score'
-                  : '🎉 عرض نتيجة الجاهزية النهائية'
+                  ? '🎉 View Practice Score'
+                  : '🎉 عرض نتيجة التدريب'
             }
           </button>
         </div>

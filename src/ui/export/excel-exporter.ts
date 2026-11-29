@@ -1,4 +1,4 @@
-import ExcelJS from 'exceljs';
+import writeExcelFile, { type CellObject, type Feature, type Sheet } from 'write-excel-file/universal';
 import { GameyaType, PaymentMethod } from '../../financial/gameya.js';
 import { TripStatus } from '../../operations/trip-logistics.js';
 import { buildSharedScheduleSummary } from '../../domain/shared-domain.js';
@@ -33,13 +33,13 @@ const STAGE_LABELS: Record<TripStatus, { ar: string; en: string }> = {
   [TripStatus.COMPLETED]: { ar: 'رحلة مكتملة', en: 'Completed' },
 };
 
-const COLOR_EMERALD_DARK = 'FF064E3B';
-const COLOR_EMERALD_HEAD = 'FF065F46';
-const COLOR_EMERALD_SOFT = 'FFECFDF5';
-const COLOR_GOLD_TEXT = 'FFFDE68A';
-const COLOR_GOLD_ACCENT = 'FFB45309';
-const COLOR_BORDER = 'FFD1D5DB';
-const COLOR_ZEBRA = 'FFF8FAFC';
+const COLOR_EMERALD_DARK = '#064E3B';
+const COLOR_EMERALD_HEAD = '#065F46';
+const COLOR_EMERALD_SOFT = '#ECFDF5';
+const COLOR_GOLD_TEXT = '#FDE68A';
+const COLOR_GOLD_ACCENT = '#B45309';
+const COLOR_BORDER = '#D1D5DB';
+const COLOR_ZEBRA = '#F8FAFC';
 
 function colLetter(colNumber: number): string {
   let letter = '';
@@ -62,123 +62,113 @@ function parseIsoDate(iso?: string): Date | string {
   return Number.isNaN(dt.getTime()) ? iso : dt;
 }
 
+type ExportValue = string | number | Date | { formula: string };
+type ExportSheet = Omit<Sheet<Blob>, 'data'> & { data: (CellObject | null)[][] };
+
+function addRow(sheet: ExportSheet, values: ExportValue[]): CellObject[] {
+  const row: CellObject[] = values.map((value) =>
+    value && typeof value === 'object' && 'formula' in value
+      ? { type: 'Formula', value: value.formula }
+      : { type: value instanceof Date ? Date : typeof value === 'number' ? Number : String, value }
+  );
+  sheet.data.push(row);
+  return row;
+}
+
 function setupBrandedSheet(
-  wb: ExcelJS.Workbook,
-  sheetName: string,
-  title: string,
-  subtitle: string,
-  headers: string[],
-  isEn: boolean
-): ExcelJS.Worksheet {
-  const safeName = sheetName.replace(/[*?:\\/[\]]/g, '').slice(0, 31) || 'Sheet';
-  const ws = wb.addWorksheet(safeName, {
-    views: [{ state: 'frozen', ySplit: 4, rightToLeft: !isEn }],
-    pageSetup: {
-      paperSize: 9,
-      orientation: 'landscape',
-      fitToPage: true,
-      fitToWidth: 1,
-      fitToHeight: 0,
-    },
-  });
-
-  const lastCol = colLetter(Math.max(1, headers.length));
-
-  ws.mergeCells(`A1:${lastCol}1`);
-  const r1 = ws.getCell('A1');
-  r1.value = title;
-  r1.font = { name: 'Cairo', size: 13, bold: true, color: { argb: 'FFFFFFFF' } };
-  r1.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: COLOR_EMERALD_DARK } };
-  r1.alignment = { horizontal: isEn ? 'left' : 'right', vertical: 'middle' };
-  ws.getRow(1).height = 28;
-
-  ws.mergeCells(`A2:${lastCol}2`);
-  const r2 = ws.getCell('A2');
-  r2.value = subtitle;
-  r2.font = { name: 'Cairo', size: 10, bold: true, color: { argb: COLOR_GOLD_TEXT } };
-  r2.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: COLOR_EMERALD_DARK } };
-  r2.alignment = { horizontal: isEn ? 'left' : 'right', vertical: 'middle' };
-  ws.getRow(2).height = 20;
-
-  ws.getRow(3).height = 8;
-
-  const headerRow = ws.getRow(4);
-  headerRow.values = headers;
-  headerRow.height = 24;
-  headerRow.eachCell((cell) => {
-    cell.font = { name: 'Cairo', size: 10.5, bold: true, color: { argb: 'FFFFFFFF' } };
-    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: COLOR_EMERALD_HEAD } };
-    cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
-    cell.border = {
-      top: { style: 'thin', color: { argb: COLOR_EMERALD_HEAD } },
-      bottom: { style: 'medium', color: { argb: COLOR_GOLD_ACCENT } },
-      left: { style: 'thin', color: { argb: 'FF047857' } },
-      right: { style: 'thin', color: { argb: 'FF047857' } },
-    };
-  });
-
-  ws.autoFilter = {
-    from: { row: 4, column: 1 },
-    to: { row: 4, column: headers.length },
+  sheets: ExportSheet[], sheetName: string, title: string, subtitle: string,
+  headers: string[], isEn: boolean
+): ExportSheet {
+  const sheet: ExportSheet = {
+    sheet: sheetName.replace(/[*?:\\/[\]]/g, '').slice(0, 31) || 'Sheet',
+    rightToLeft: !isEn, stickyRowsCount: 4, orientation: 'landscape',
+    columns: headers.map(() => ({ width: 12 })),
+    data: [],
   };
-
-  return ws;
+  sheets.push(sheet);
+  const heading = (value: string, fontSize: number, textColor: string, height: number): (CellObject | null)[] => [
+    { type: String, value, columnSpan: headers.length, fontSize, fontWeight: 'bold',
+      textColor, backgroundColor: COLOR_EMERALD_DARK, align: isEn ? 'left' : 'right',
+      alignVertical: 'center', height },
+    ...headers.slice(1).map(() => null),
+  ];
+  sheet.data.push(heading(title, 13, '#FFFFFF', 28), heading(subtitle, 10, COLOR_GOLD_TEXT, 20), [{ height: 8 }]);
+  sheet.data.push(headers.map((value) => ({
+    type: String, value, height: 24, fontSize: 10.5, fontWeight: 'bold', textColor: '#FFFFFF',
+    backgroundColor: COLOR_EMERALD_HEAD, align: 'center', alignVertical: 'center', wrap: true,
+    borderStyle: 'thin', borderColor: '#047857', topBorderColor: COLOR_EMERALD_HEAD,
+    bottomBorderStyle: 'medium', bottomBorderColor: COLOR_GOLD_ACCENT,
+  })));
+  return sheet;
 }
 
-function styleDataRow(row: ExcelJS.Row, indexZeroBased: number): void {
-  const fillColor = indexZeroBased % 2 === 1 ? COLOR_ZEBRA : 'FFFFFFFF';
-  row.height = 21;
-  row.eachCell((cell) => {
-    cell.font = cell.font || { name: 'Cairo', size: 10 };
-    if (!cell.fill) {
-      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: fillColor } };
-    }
-    if (!cell.alignment) {
-      cell.alignment = { vertical: 'middle', wrapText: true };
-    }
-    cell.border = {
-      top: { style: 'thin', color: { argb: COLOR_BORDER } },
-      bottom: { style: 'thin', color: { argb: COLOR_BORDER } },
-      left: { style: 'thin', color: { argb: COLOR_BORDER } },
-      right: { style: 'thin', color: { argb: COLOR_BORDER } },
-    };
+function styleDataRow(row: CellObject[], indexZeroBased: number): void {
+  for (const cell of row) Object.assign(cell, {
+    fontSize: 10, height: 21, backgroundColor: indexZeroBased % 2 === 1 ? COLOR_ZEBRA : '#FFFFFF',
+    alignVertical: 'center', wrap: true, borderStyle: 'thin', borderColor: COLOR_BORDER,
   });
 }
 
-function styleStatusCell(cell: ExcelJS.Cell, tone: 'success' | 'warning' | 'danger'): void {
+function styleStatusCell(cell: CellObject, tone: 'success' | 'warning' | 'danger'): void {
   const palette = {
-    success: { bg: 'FFDCFCE7', fg: 'FF166534' },
-    warning: { bg: 'FFFEF3C7', fg: 'FF92400E' },
-    danger: { bg: 'FFFEE2E2', fg: 'FF991B1B' },
+    success: { bg: '#DCFCE7', fg: '#166534' },
+    warning: { bg: '#FEF3C7', fg: '#92400E' },
+    danger: { bg: '#FEE2E2', fg: '#991B1B' },
   }[tone];
-  cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: palette.bg } };
-  cell.font = { name: 'Cairo', size: 10, bold: true, color: { argb: palette.fg } };
-  cell.alignment = { horizontal: 'center', vertical: 'middle' };
+  Object.assign(cell, { backgroundColor: palette.bg, textColor: palette.fg, fontWeight: 'bold', align: 'center' });
 }
 
-function applyAutoColumnWidths(ws: ExcelJS.Worksheet, minWidth = 12, maxWidth = 38): void {
-  ws.columns.forEach((column) => {
-    let widest = minWidth;
-    column.eachCell?.({ includeEmpty: false }, (cell, rowNumber) => {
-      if (rowNumber <= 3) return;
-      const val = cell.value;
-      const str =
-        val && typeof val === 'object' && 'formula' in val
-          ? '123,456 ج.م'
-          : val instanceof Date
-            ? '2026-12-31'
-            : String(val ?? '');
-      widest = Math.max(widest, str.length + 5);
-    });
-    column.width = Math.min(maxWidth, widest);
+function styleTotalRow(row: CellObject[]): void {
+  for (const cell of row) Object.assign(cell, {
+    height: 24, fontSize: 10.5, fontWeight: 'bold', textColor: COLOR_EMERALD_DARK,
+    backgroundColor: COLOR_EMERALD_SOFT, topBorderStyle: 'thin', topBorderColor: COLOR_EMERALD_HEAD,
+    bottomBorderStyle: 'double', bottomBorderColor: COLOR_EMERALD_DARK,
   });
+}
+
+function applyAutoColumnWidths(sheet: ExportSheet, minWidth = 12, maxWidth = 38): void {
+  sheet.columns = sheet.columns!.map((_, column) => {
+    let widest = minWidth;
+    for (const row of sheet.data.slice(3)) {
+      const cell = row[column];
+      const text = cell?.type === 'Formula' ? '123,456 ج.م' : cell?.value instanceof Date ? '2026-12-31' : String(cell?.value ?? '');
+      widest = Math.max(widest, text.length + 5);
+    }
+    return { width: Math.min(maxWidth, widest) };
+  });
+}
+
+/** Keep filters, A4 fit-to-width printing and formula recalculation in the smaller writer. */
+const workbookFeatures: Feature<Blob> = {
+  files: { transform: {
+    '[Content_Types].xml': { insert: () => '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>' },
+    '_rels/.rels': { insert: () => '<Relationship Id="rId-abshirou-core" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>' },
+    'xl/worksheets/sheet{id}.xml': {
+      transform: (xml, options) => xml.replace('</sheetData>', `</sheetData><autoFilter ref="A4:${colLetter(options.columns!.length)}4"/>`),
+      transformElementAttributes: (tag, attributes) => tag === 'pageSetup'
+        ? { ...attributes, paperSize: 9, fitToWidth: 1, fitToHeight: 0 } : attributes,
+      insert: () => '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>',
+    },
+    'xl/workbook.xml': { transformElementAttributes: (tag, attributes) => tag === 'calcPr'
+      ? { ...attributes, fullCalcOnLoad: 1, calcMode: 'auto' } : attributes },
+  }, write: { files: () => ({
+    'docProps/core.xml': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      + '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">'
+      + '<dc:creator>Abshirou Umrah Platform — Sheikh Mostafa Flefel</dc:creator>'
+      + `<dcterms:created xsi:type="dcterms:W3CDTF">${new Date().toISOString()}</dcterms:created></cp:coreProperties>`,
+  }) } },
+};
+
+async function serializeWorkbook(sheets: ExportSheet[]): Promise<Uint8Array> {
+  const blob = await writeExcelFile(sheets, { fontFamily: 'Cairo', fontSize: 10, features: [workbookFeatures] }).toBlob();
+  return new Uint8Array(await blob.arrayBuffer());
 }
 
 function computeMemberOverdueCount(m: GameyaRecord, departureDateStr: string): number {
   return buildSharedScheduleSummary(m, departureDateStr).summary.overdueCount;
 }
 
-function appendInstallmentWorksheets(wb: ExcelJS.Workbook, group: GroupWorkspace, isEn: boolean): void {
+function appendInstallmentWorksheets(wb: ExportSheet[], group: GroupWorkspace, isEn: boolean): void {
   const s = group.settings;
   const brandLine = isEn
     ? `Abshirou • Granada Tourism (License #1094) • ${s.supervisorName} • Exported ${new Date().toISOString().slice(0, 10)}`
@@ -217,7 +207,7 @@ function appendInstallmentWorksheets(wb: ExcelJS.Workbook, group: GroupWorkspace
             ? 'Active'
             : 'قيد السداد';
 
-    const row = wsInst.addRow([
+    const row = addRow(wsInst, [
       idx + 1,
       m.name,
       m.phone || '-',
@@ -231,19 +221,19 @@ function appendInstallmentWorksheets(wb: ExcelJS.Workbook, group: GroupWorkspace
       statusLabel,
     ]);
     styleDataRow(row, idx);
-    row.getCell(3).numFmt = '@';
-    row.getCell(5).numFmt = 'yyyy-mm-dd';
-    row.getCell(6).numFmt = curFmt;
-    row.getCell(7).numFmt = curFmt;
-    row.getCell(8).numFmt = curFmt;
-    row.getCell(9).numFmt = '0.0%';
-    row.getCell(10).alignment = { horizontal: 'center', vertical: 'middle' };
-    styleStatusCell(row.getCell(11), rem === 0 ? 'success' : overdue > 0 ? 'danger' : 'warning');
+    row[2].format = '@';
+    row[4].format = 'yyyy-mm-dd';
+    row[5].format = curFmt;
+    row[6].format = curFmt;
+    row[7].format = curFmt;
+    row[8].format = '0.0%';
+    row[9].align = 'center';
+    styleStatusCell(row[10], rem === 0 ? 'success' : overdue > 0 ? 'danger' : 'warning');
   });
 
   if (group.gameya.length > 0) {
     const lastRow = 4 + group.gameya.length;
-    const totRow = wsInst.addRow([
+    const totRow = addRow(wsInst, [
       '',
       isEn ? 'Totals' : 'الإجمالي الكلي',
       '',
@@ -256,19 +246,11 @@ function appendInstallmentWorksheets(wb: ExcelJS.Workbook, group: GroupWorkspace
       { formula: `SUM(J5:J${lastRow})` },
       '',
     ]);
-    totRow.height = 24;
-    totRow.eachCell((cell) => {
-      cell.font = { name: 'Cairo', size: 10.5, bold: true, color: { argb: COLOR_EMERALD_DARK } };
-      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: COLOR_EMERALD_SOFT } };
-      cell.border = {
-        top: { style: 'thin', color: { argb: COLOR_EMERALD_HEAD } },
-        bottom: { style: 'double', color: { argb: COLOR_EMERALD_DARK } },
-      };
-    });
-    totRow.getCell(6).numFmt = curFmt;
-    totRow.getCell(7).numFmt = curFmt;
-    totRow.getCell(8).numFmt = curFmt;
-    totRow.getCell(9).numFmt = '0.0%';
+    styleTotalRow(totRow);
+    totRow[5].format = curFmt;
+    totRow[6].format = curFmt;
+    totRow[7].format = curFmt;
+    totRow[8].format = '0.0%';
   }
   applyAutoColumnWidths(wsInst);
 
@@ -290,7 +272,7 @@ function appendInstallmentWorksheets(wb: ExcelJS.Workbook, group: GroupWorkspace
   group.gameya.forEach((m) => {
     m.payments.forEach((p) => {
       paySeq++;
-      const row = wsPay.addRow([
+      const row = addRow(wsPay, [
         paySeq,
         p.id,
         m.name,
@@ -301,17 +283,17 @@ function appendInstallmentWorksheets(wb: ExcelJS.Workbook, group: GroupWorkspace
         p.amount,
       ]);
       styleDataRow(row, paySeq - 1);
-      row.getCell(2).numFmt = '@';
-      row.getCell(4).numFmt = '@';
-      row.getCell(5).numFmt = 'yyyy-mm-dd';
-      row.getCell(7).numFmt = '@';
-      row.getCell(8).numFmt = curFmt;
+      row[1].format = '@';
+      row[3].format = '@';
+      row[4].format = 'yyyy-mm-dd';
+      row[6].format = '@';
+      row[7].format = curFmt;
     });
   });
 
   if (paySeq > 0) {
     const lastPayRow = 4 + paySeq;
-    const totPay = wsPay.addRow([
+    const totPay = addRow(wsPay, [
       '',
       isEn ? 'Total Recorded Payments' : 'إجمالي المدفوعات المسجلة',
       '',
@@ -321,16 +303,8 @@ function appendInstallmentWorksheets(wb: ExcelJS.Workbook, group: GroupWorkspace
       '',
       { formula: `SUM(H5:H${lastPayRow})` },
     ]);
-    totPay.height = 24;
-    totPay.eachCell((cell) => {
-      cell.font = { name: 'Cairo', size: 10.5, bold: true, color: { argb: COLOR_EMERALD_DARK } };
-      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: COLOR_EMERALD_SOFT } };
-      cell.border = {
-        top: { style: 'thin', color: { argb: COLOR_EMERALD_HEAD } },
-        bottom: { style: 'double', color: { argb: COLOR_EMERALD_DARK } },
-      };
-    });
-    totPay.getCell(8).numFmt = curFmt;
+    styleTotalRow(totPay);
+    totPay[7].format = curFmt;
   }
   applyAutoColumnWidths(wsPay);
 }
@@ -344,9 +318,7 @@ export async function buildGroupExcelBuffer(
   lang: UiLanguage = 'ar'
 ): Promise<Uint8Array> {
   const isEn = lang === 'en';
-  const wb = new ExcelJS.Workbook();
-  wb.creator = 'Abshirou Umrah Platform — Sheikh Mostafa Flefel';
-  wb.created = new Date();
+  const wb: ExportSheet[] = [];
 
   const s = group.settings;
   const brandLine = isEn
@@ -392,11 +364,11 @@ export async function buildGroupExcelBuffer(
     ],
   ];
   summaryRows.forEach((item, idx) => {
-    const r = wsSummary.addRow([item[0], item[1], item[2]]);
+    const r = addRow(wsSummary, [item[0], item[1], item[2]]);
     styleDataRow(r, idx);
-    r.getCell(1).font = { name: 'Cairo', size: 10.5, bold: true, color: { argb: COLOR_EMERALD_DARK } };
-    if (item[3]) r.getCell(2).numFmt = item[3];
-    if (idx === 3) r.getCell(3).numFmt = '@';
+    Object.assign(r[0], { fontSize: 10.5, fontWeight: 'bold', textColor: COLOR_EMERALD_DARK });
+    if (item[3]) r[1].format = item[3];
+    if (idx === 3) r[2].format = '@';
   });
   applyAutoColumnWidths(wsSummary, 18, 44);
 
@@ -412,7 +384,7 @@ export async function buildGroupExcelBuffer(
     isEn
   );
   group.pilgrims.forEach((p, idx) => {
-    const row = wsPilgrims.addRow([
+    const row = addRow(wsPilgrims, [
       idx + 1,
       p.fullName,
       p.gender === 'MALE' ? (isEn ? 'Male' : 'رجل') : isEn ? 'Female' : 'امرأة',
@@ -423,10 +395,10 @@ export async function buildGroupExcelBuffer(
       p.nusukReady ? (isEn ? 'Ready' : 'جاهز') : isEn ? 'Pending' : 'معلق',
     ]);
     styleDataRow(row, idx);
-    row.getCell(4).numFmt = '@';
-    row.getCell(5).numFmt = '@';
-    styleStatusCell(row.getCell(7), p.boarded ? 'success' : 'warning');
-    styleStatusCell(row.getCell(8), p.nusukReady ? 'success' : 'warning');
+    row[3].format = '@';
+    row[4].format = '@';
+    styleStatusCell(row[6], p.boarded ? 'success' : 'warning');
+    styleStatusCell(row[7], p.nusukReady ? 'success' : 'warning');
   });
   applyAutoColumnWidths(wsPilgrims);
 
@@ -446,7 +418,7 @@ export async function buildGroupExcelBuffer(
   );
   let opIdx = 0;
   group.luggage.forEach((b) => {
-    const row = wsOps.addRow([
+    const row = addRow(wsOps, [
       isEn ? 'Luggage' : 'أمتعة',
       b.pilgrimName,
       b.roomNumber,
@@ -455,7 +427,7 @@ export async function buildGroupExcelBuffer(
       b.status,
     ]);
     styleDataRow(row, opIdx++);
-    row.getCell(4).numFmt = '@';
+    row[3].format = '@';
   });
   group.medical.forEach((med) => {
     const needs = [
@@ -465,7 +437,7 @@ export async function buildGroupExcelBuffer(
     ]
       .filter(Boolean)
       .join(' • ');
-    const row = wsOps.addRow([
+    const row = addRow(wsOps, [
       isEn ? 'Medical Care' : 'رعاية صحية',
       med.pilgrimName,
       med.roomNumber,
@@ -477,8 +449,7 @@ export async function buildGroupExcelBuffer(
   });
   applyAutoColumnWidths(wsOps);
 
-  const rawBuffer = await wb.xlsx.writeBuffer();
-  return new Uint8Array(rawBuffer);
+  return serializeWorkbook(wb);
 }
 
 /**
@@ -490,12 +461,9 @@ export async function buildInstallmentsExcelBuffer(
   lang: UiLanguage = 'ar'
 ): Promise<Uint8Array> {
   const isEn = lang === 'en';
-  const wb = new ExcelJS.Workbook();
-  wb.creator = 'Abshirou Umrah Platform — Sheikh Mostafa Flefel';
-  wb.created = new Date();
+  const wb: ExportSheet[] = [];
   appendInstallmentWorksheets(wb, group, isEn);
-  const rawBuffer = await wb.xlsx.writeBuffer();
-  return new Uint8Array(rawBuffer);
+  return serializeWorkbook(wb);
 }
 
 function triggerExcelBrowserDownload(bytes: Uint8Array, filename: string): void {

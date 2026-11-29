@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import ExcelJS from 'exceljs';
+import { unzipSync, strFromU8 } from 'fflate';
 import { GameyaType, PaymentMethod } from '../../src/financial/gameya.js';
 import { Gender, RoomType, TripStatus } from '../../src/operations/trip-logistics.js';
 import { LuggageStatus } from '../../src/operations/luggage-tracker.js';
@@ -154,6 +155,8 @@ describe('Formatted Multi-Sheet Excel (.xlsx) Exporter', () => {
 
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(bytes.buffer as ArrayBuffer);
+    expect(wb.creator).toBe('Abshirou Umrah Platform — Sheikh Mostafa Flefel');
+    expect(wb.created).toBeInstanceOf(Date);
 
     const names = wb.worksheets.map((ws) => ws.name);
     expect(names).toEqual([
@@ -165,6 +168,13 @@ describe('Formatted Multi-Sheet Excel (.xlsx) Exporter', () => {
     ]);
 
     const manifestSheet = wb.getWorksheet('كشف المعتمرين والتسكين')!;
+    expect(manifestSheet.getCell('A1').isMerged).toBe(true);
+    expect(manifestSheet.getCell('A1').font).toMatchObject({ name: 'Cairo', size: 13, bold: true });
+    expect(manifestSheet.getCell('A1').fill).toMatchObject({ type: 'pattern', fgColor: { argb: 'FF064E3B' } });
+    expect(manifestSheet.getRow(1).height).toBe(28);
+    expect(manifestSheet.autoFilter).toBe('A4:H4');
+    expect(manifestSheet.pageSetup).toMatchObject({ orientation: 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0 });
+    expect(manifestSheet.getColumn(2).width).toBeGreaterThanOrEqual(12);
     const manifestView = manifestSheet.views[0] as { rightToLeft?: boolean; ySplit?: number } | undefined;
     expect(manifestView?.rightToLeft).toBe(true);
     expect(manifestView?.ySplit).toBe(4);
@@ -174,6 +184,10 @@ describe('Formatted Multi-Sheet Excel (.xlsx) Exporter', () => {
     expect(manifestSheet.getCell('E5').numFmt).toBe('@');
 
     const installmentsSheet = wb.getWorksheet('خطط الأقساط')!;
+    expect(installmentsSheet.getCell('E5').value).toEqual(new Date('2026-10-01T00:00:00Z'));
+    expect(installmentsSheet.getCell('F5').numFmt).toBe('#,##0 "ج.م"');
+    expect(installmentsSheet.getCell('I5').numFmt).toBe('0.0%');
+    expect(installmentsSheet.getCell('K6').font.color).toEqual({ argb: 'FF166534' });
     expect(installmentsSheet.getCell('H5').value).toEqual({ formula: 'MAX(0,F5-G5)' });
     expect(installmentsSheet.getCell('I5').value).toEqual({ formula: 'IF(F5>0,G5/F5,0)' });
     expect(installmentsSheet.getCell('F7').value).toEqual({ formula: 'SUM(F5:F6)' });
@@ -181,6 +195,9 @@ describe('Formatted Multi-Sheet Excel (.xlsx) Exporter', () => {
 
     const ledgerSheet = wb.getWorksheet('سجل المدفوعات')!;
     expect(ledgerSheet.getCell('H8').value).toEqual({ formula: 'SUM(H5:H7)' });
+    const workbookXml = strFromU8(unzipSync(bytes)['xl/workbook.xml']);
+    expect(workbookXml).toContain('fullCalcOnLoad="1"');
+    expect(workbookXml.match(/<calcPr\b/g)).toHaveLength(1);
   });
 
   it('generates English LTR workbooks and standalone Installments workbook cleanly', async () => {
@@ -202,5 +219,21 @@ describe('Formatted Multi-Sheet Excel (.xlsx) Exporter', () => {
     const wbInst = new ExcelJS.Workbook();
     await wbInst.xlsx.load(instBytes.buffer as ArrayBuffer);
     expect(wbInst.worksheets.map((s) => s.name)).toEqual(['Installments', 'Payment Ledger']);
+  });
+
+  it('keeps formula-like names and identifiers literal and exports empty groups without invalid ranges', async () => {
+    const group = createSampleGroup();
+    group.pilgrims[0].fullName = '=HYPERLINK("https://example.com")';
+    group.pilgrims[0].passportNumber = '+0012345';
+    group.gameya = [];
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load((await buildGroupExcelBuffer(group, 'en')).buffer as ArrayBuffer);
+    const manifest = wb.getWorksheet('Pilgrims Manifest')!;
+    expect(manifest.getCell('B5').value).toBe(group.pilgrims[0].fullName);
+    expect(manifest.getCell('B5').type).toBe(ExcelJS.ValueType.String);
+    expect(manifest.getCell('D5').value).toBe('+0012345');
+    expect(wb.getWorksheet('Summary')!.getCell('B12').value).toBe(0);
+    expect(wb.getWorksheet('Installments')!.rowCount).toBe(4);
+    expect(wb.getWorksheet('Payment Ledger')!.rowCount).toBe(4);
   });
 });
