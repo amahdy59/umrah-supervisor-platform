@@ -6,7 +6,8 @@ import { expectAlignedControlIcons } from './icon-alignment-helper.js';
 async function checkTable(page: Page, table: Locator): Promise<void> {
   await expect(table).toBeVisible();
   expect(await table.getByRole('columnheader').count()).toBeGreaterThan(0);
-  const errors = await table.evaluate(el => {
+  // Overflow instructions are updated by ResizeObserver after layout settles.
+  await expect.poll(() => table.evaluate(el => {
     const region = el.closest('.table-wrapper')!;
     const cards = getComputedStyle(el.querySelector('tbody tr')!).display === 'grid';
     const issues: string[] = [];
@@ -18,8 +19,7 @@ async function checkTable(page: Page, table: Locator): Promise<void> {
     }
     if (region.scrollWidth > region.clientWidth + 2 && !region.getAttribute('aria-describedby')) issues.push('missing overflow instructions');
     return issues;
-  });
-  expect(errors).toEqual([]);
+  })).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBe(true);
 }
 
