@@ -186,9 +186,9 @@ export function openMyInstallmentsModal(): void {
     <tr data-my-payment-status="${it.status === InstallmentStatus.PAID ? 'paid' : 'unpaid'}">
       <th scope="row">${escapeHtml(label)}</th>
       <td data-label="${isEn ? 'Due date' : 'الاستحقاق'}">${it.dueDate.toLocaleDateString(locale)}</td>
-      <td data-label="${isEn ? 'Amount' : 'المطلوب'}">${it.amountDue.toDecimal().toLocaleString(locale)}${curSuffix}</td>
-      <td data-label="${isEn ? 'Paid' : 'المسدد'}">${it.amountPaid.toDecimal().toLocaleString(locale)}${curSuffix}</td>
-      <td data-label="${isEn ? 'Remaining' : 'المتبقي'}">${it.remainingBalance.toDecimal().toLocaleString(locale)}${curSuffix}</td>
+      <td class="table-numeric" data-label="${isEn ? 'Amount' : 'المطلوب'}">${it.amountDue.toDecimal().toLocaleString(locale)}${curSuffix}</td>
+      <td class="table-numeric" data-label="${isEn ? 'Paid' : 'المسدد'}">${it.amountPaid.toDecimal().toLocaleString(locale)}${curSuffix}</td>
+      <td class="table-numeric" data-label="${isEn ? 'Remaining' : 'المتبقي'}">${it.remainingBalance.toDecimal().toLocaleString(locale)}${curSuffix}</td>
       <td data-label="${isEn ? 'Status' : 'الحالة'}"><span class="badge ${badgeCls}">${statusText}</span></td>
     </tr>
   `;
@@ -226,7 +226,7 @@ export function openMyInstallmentsModal(): void {
     <div class="table-wrapper" tabindex="0" role="region" aria-label="${isEn ? 'My payment schedule' : 'جدول أقساطي'}">
       <table class="schedule-table" role="table">
         <caption class="sr-only">${isEn ? 'Personal Umrah installment schedule' : 'جدول أقساط المعتمر التفصيلي'}</caption>
-        <thead><tr><th scope="col">${isEn ? 'Item' : 'البند'}</th><th scope="col">${isEn ? 'Due Date' : 'الاستحقاق'}</th><th scope="col">${isEn ? 'Amount' : 'المطلوب'}</th><th scope="col">${isEn ? 'Paid' : 'المسدد'}</th><th scope="col">${isEn ? 'Remaining' : 'المتبقي'}</th><th scope="col">${isEn ? 'Status' : 'الحالة'}</th></tr></thead>
+        <thead><tr><th scope="col">${isEn ? 'Item' : 'البند'}</th><th scope="col">${isEn ? 'Due Date' : 'الاستحقاق'}</th><th scope="col" class="table-numeric">${isEn ? 'Amount' : 'المطلوب'}</th><th scope="col" class="table-numeric">${isEn ? 'Paid' : 'المسدد'}</th><th scope="col" class="table-numeric">${isEn ? 'Remaining' : 'المتبقي'}</th><th scope="col">${isEn ? 'Status' : 'الحالة'}</th></tr></thead>
         <tbody>${rowsHtml}</tbody>
       </table>
     </div>

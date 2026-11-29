@@ -40,6 +40,7 @@ import {
   showUndoToast,
   handleTwoStepDelete,
   copyToClipboard,
+  restoreControlFocus,
   setupDialogs,
   openDialogById,
   openDialogElement,
@@ -937,7 +938,7 @@ function renderManifestTable(): void {
           </button>
         </td>
         <td class="table-actions-cell">
-          <div style="display:flex;gap:0.35rem;flex-wrap:wrap;">
+          <div class="table-action-buttons">
             <a href="${waLink}" target="_blank" rel="noopener" class="btn btn-secondary btn-compact" style="text-decoration:none;">${waLabel}</a>
             <button type="button" class="btn btn-primary btn-compact" data-share-pilgrim="${escapeHtml(p.id)}">${qrLabel}</button>
             <details class="row-more-actions"><summary>${isEn ? 'More actions' : 'إجراءات أخرى'}</summary><div>
@@ -960,6 +961,7 @@ function renderManifestTable(): void {
       renderTopMetrics();
       renderGroupsOverviewBoard();
       renderManifestTable();
+      restoreControlFocus(btn);
       showToast(p.boarded ? `✅ تم تسجيل صعود ${p.fullName}` : `⏳ تم تحويل ${p.fullName} إلى غير صاعد`);
     });
   });
@@ -1244,13 +1246,13 @@ function renderPeopleDirectory(): void {
       <tr class="${passportValid ? '' : 'row-pending'}">
         <th scope="row">${escapeHtml(p.fullName)}</th>
         <td data-label="${escapeHtml(t('sup.col.passport'))}">
-          <div>${escapeHtml(p.passportNumber)}</div>
+          <div><bdi dir="ltr">${escapeHtml(p.passportNumber)}</bdi></div>
           <div style="font-size:0.78rem;color:${passportValid ? 'var(--text-muted)' : 'var(--danger)'};font-weight:${passportValid ? '500' : '700'};">
-            ${p.passportExpiryDate ? (isEn ? `Expires: ${escapeHtml(p.passportExpiryDate)}` : `ينتهي: ${escapeHtml(p.passportExpiryDate)}`) : isEn ? 'No expiry set' : 'بدون تاريخ انتهاء'}
+            ${p.passportExpiryDate ? (isEn ? `Expires: <bdi dir="ltr">${escapeHtml(p.passportExpiryDate)}</bdi>` : `ينتهي: <bdi dir="ltr">${escapeHtml(p.passportExpiryDate)}</bdi>`) : isEn ? 'No expiry set' : 'بدون تاريخ انتهاء'}
             ${passportValid ? '' : isEn ? ' ⚠️ < 6 months!' : ' ⚠️ أقل من 6 أشهر!'}
           </div>
         </td>
-        <td data-label="${escapeHtml(t('sup.col.phone'))}" dir="ltr">${escapeHtml(p.phone)}</td>
+        <td data-label="${escapeHtml(t('sup.col.phone'))}"><bdi dir="ltr">${escapeHtml(p.phone)}</bdi></td>
         <td data-label="${escapeHtml(t('sup.col.health'))}">
           ${p.requiresWheelchair ? `<span class="badge badge-danger">${isEn ? 'Wheelchair' : 'كرسي'}</span> ` : ''}
           ${p.requiresInsulinRefrigeration ? `<span class="badge badge-danger">${isEn ? 'Insulin' : 'إنسولين'}</span> ` : ''}
@@ -1260,7 +1262,7 @@ function renderPeopleDirectory(): void {
           <div style="font-size:0.82rem;">${p.pastTrips.length > 0 ? escapeHtml(p.pastTrips.join('، ')) : isEn ? 'First Trip' : 'أول رحلة'}</div>
         </td>
         <td class="table-actions-cell">
-          <div style="display:flex;gap:0.35rem;flex-wrap:wrap;">
+          <div class="table-action-buttons">
             ${
               alreadyInActive
                 ? `<span class="badge badge-primary">${isEn ? 'Enrolled ✓' : 'مدرج بالفوج ✓'}</span>`
@@ -1694,9 +1696,9 @@ function openScheduleModalForMember(m: GameyaRecord): void {
       <tr>
         <th scope="row">${escapeHtml(label)}</th>
         <td data-label="${escapeHtml(t('sup.col.dueDate'))}">${it.dueDate.toLocaleDateString(loc)}</td>
-        <td data-label="${escapeHtml(t('sup.col.dueAmount'))}">${it.amountDue.toDecimal().toLocaleString(loc)} ${curr}</td>
-        <td data-label="${escapeHtml(t('sup.col.paidAmount'))}">${it.amountPaid.toDecimal().toLocaleString(loc)} ${curr}</td>
-        <td data-label="${isEn ? 'Remaining' : 'المتبقي'}">${it.remainingBalance.toDecimal().toLocaleString(loc)} ${curr}</td>
+        <td class="table-numeric" data-label="${escapeHtml(t('sup.col.dueAmount'))}">${it.amountDue.toDecimal().toLocaleString(loc)} ${curr}</td>
+        <td class="table-numeric" data-label="${escapeHtml(t('sup.col.paidAmount'))}">${it.amountPaid.toDecimal().toLocaleString(loc)} ${curr}</td>
+        <td class="table-numeric" data-label="${isEn ? 'Remaining' : 'المتبقي'}">${it.remainingBalance.toDecimal().toLocaleString(loc)} ${curr}</td>
         <td data-label="${escapeHtml(t('sup.col.status'))}"><span class="badge ${badgeCls}">${badgeText}</span></td>
         <td data-label="${isEn ? 'Payment' : 'دفعة'}">${it.remainingBalance.toDecimal() > 0 ? `<button type="button" class="btn btn-secondary btn-compact" data-pay-installment="${it.remainingBalance.toDecimal()}">${isEn ? 'Use amount' : 'استخدام المبلغ'}</button>` : '—'}</td>
       </tr>
@@ -1752,9 +1754,9 @@ function openScheduleModalForMember(m: GameyaRecord): void {
           <tr>
             <th scope="col">${isEn ? 'Item' : 'البند'}</th>
             <th scope="col">${isEn ? 'Due Date' : 'الاستحقاق'}</th>
-            <th scope="col">${isEn ? 'Required' : 'المطلوب'}</th>
-            <th scope="col">${isEn ? 'Paid' : 'المسدد'}</th>
-            <th scope="col">${isEn ? 'Remaining' : 'المتبقي'}</th>
+            <th scope="col" class="table-numeric">${isEn ? 'Required' : 'المطلوب'}</th>
+            <th scope="col" class="table-numeric">${isEn ? 'Paid' : 'المسدد'}</th>
+            <th scope="col" class="table-numeric">${isEn ? 'Remaining' : 'المتبقي'}</th>
             <th scope="col">${isEn ? 'Status' : 'الحالة'}</th>
             <th scope="col">${isEn ? 'Payment' : 'دفعة'}</th>
           </tr>
@@ -2194,15 +2196,15 @@ function renderGameyaTable(): void {
           <div><span class="badge badge-primary">${escapeHtml(getPlanLabel(m.planType))}</span></div>
           ${m.planType === GameyaType.ROTATING_ROSCA ? `<div style="font-size:0.78rem;color:var(--text-muted);margin-top:0.2rem;">${isEn ? `Turn: Month ${m.turnMonth}` : `الدور: شهر ${m.turnMonth}`}</div>` : ''}
         </td>
-        <td data-label="${escapeHtml(t('sup.col.total'))}">
+        <td class="table-numeric" data-label="${escapeHtml(t('sup.col.total'))}">
           <div style="font-weight:700;margin-bottom:0.25rem;">${m.totalTarget.toLocaleString(loc)} ${curr} <span style="font-size:0.78rem;color:var(--primary-ink);">(${pct}%)</span></div>
           <progress class="umrah-progress" max="100" value="${pct}" aria-label="${pct}%"></progress>
         </td>
-        <td data-label="${escapeHtml(t('sup.col.paidRemaining'))}">
+        <td class="table-numeric" data-label="${escapeHtml(t('sup.col.paidRemaining'))}">
           <div style="font-weight:700;color:var(--success);">${m.totalPaid.toLocaleString(loc)} ${curr}</div>
           <div style="font-size:0.78rem;color:var(--gold-dark);font-weight:600;">${isEn ? `Left: ${remaining.toLocaleString(loc)} ${curr}` : `متبقي: ${remaining.toLocaleString(loc)} ${curr}`}</div>
         </td>
-        <td data-label="${escapeHtml(t('sup.col.nextDue'))}">
+        <td class="table-numeric" data-label="${escapeHtml(t('sup.col.nextDue'))}">
           <div>${escapeHtml(nextDueLabel)}</div>
           ${nextDueDateStr ? `<div style="font-size:0.78rem;color:var(--text-muted);">${escapeHtml(nextDueDateStr)}</div>` : ''}
         </td>
@@ -2212,7 +2214,7 @@ function renderGameyaTable(): void {
           </span>
         </td>
         <td class="table-actions-cell">
-          <div style="display:flex;gap:0.35rem;flex-wrap:wrap;">
+          <div class="table-action-buttons">
             ${remaining > 0 ? `<button type="button" class="btn btn-primary btn-compact" data-open-pay="${escapeHtml(m.id)}">${isEn ? '💳 Pay' : '💳 دفعة'}</button>` : ''}
             <button type="button" class="btn btn-secondary btn-compact" data-view-schedule="${escapeHtml(m.id)}">${isEn ? '📅 Ledger' : '📅 الجدول'}</button>
             <details class="row-more-actions"><summary>${isEn ? 'More actions' : 'إجراءات أخرى'}</summary><div>
@@ -2528,7 +2530,7 @@ function renderLuggageSection(): void {
               <td data-label="${escapeHtml(t('sup.col.room'))}">${escapeHtml(bag.roomNumber)}</td>
               <td data-label="${escapeHtml(t('sup.col.status'))}"><span class="badge ${st.cls}">${st.label}</span></td>
               <td class="table-actions-cell">
-                <div style="display:flex;gap:0.35rem;flex-wrap:wrap;">
+                <div class="table-action-buttons">
                   <button type="button" class="btn btn-secondary btn-compact" data-cycle-bag="${escapeHtml(bag.id)}">${isEn ? 'Next Status 🔁' : 'تغيير الحالة 🔁'}</button>
                   <button type="button" class="btn btn-secondary btn-compact" style="color:var(--danger);" data-del-bag="${escapeHtml(bag.id)}" aria-label="${isEn ? `Delete ${escapeHtml(bag.tagCode)}` : `حذف ${escapeHtml(bag.tagCode)}`}">🗑️</button>
                 </div>
@@ -2546,6 +2548,7 @@ function renderLuggageSection(): void {
       bag.status = order[(order.indexOf(bag.status) + 1) % order.length];
       saveState();
       renderLuggageSection();
+      restoreControlFocus(btn);
       showToast(isEn ? `Updated status for ${bag.tagCode}` : `تم تحديث حالة ${bag.tagCode}`);
     });
   });

@@ -61,21 +61,6 @@
 .installment-toolbar { justify-content: space-between; margin-block: 0.75rem; }
 .installment-sort select { width: auto; max-width: 100%; min-width: 160px; }
 [data-my-filter][aria-pressed="true"] { background: var(--primary); color: #fff; border-color: var(--primary); }
-.table-wrapper:has(.schedule-table) { overflow: auto; max-inline-size: 100%; border: 1px solid var(--border); border-radius: var(--control-radius); }
-.schedule-table { width: 100%; border-collapse: collapse; }
-.schedule-table :is(td, th) { padding: 0.7rem; font-variant-numeric: tabular-nums; border-block-end: 1px solid var(--border); }
-.schedule-table thead { background: var(--surface-muted); }
-.schedule-table tbody tr:last-child > * { border-block-end: 0; }
-@media (max-width: 599px) {
-  .table-wrapper:has(.schedule-table) { border: 0; max-block-size: none; overflow: visible; }
-  .schedule-table, .schedule-table tbody { display: block; }
-  .schedule-table thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
-  .schedule-table tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0.5rem; margin-block-end: 0.75rem; border: 1px solid var(--border); border-radius: var(--control-radius); }
-  .schedule-table tbody th { grid-column: 1 / -1; color: var(--primary-ink); }
-  .schedule-table tbody td { display: block; min-width: 0; overflow-wrap: anywhere; border: 0; padding: 0.5rem; }
-  .schedule-table tbody td::before { content: attr(data-label); display: block; margin-block-end: 0.2rem; font-size: 0.75rem; color: var(--text-muted); }
-  .schedule-table .badge { white-space: normal; }
-}
 @media (min-width: 960px) {
   .top-primary-nav { padding-block: 0.2rem 0.75rem; }
   .pilgrim-companion .nav-list-inline { width: 100%; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
@@ -100,9 +85,6 @@ details[open] > summary::after { transform: rotate(225deg) !important; }
 .atlas-task-launcher { display: flex; gap: 0.5rem; flex-wrap: wrap; padding-block: 0.5rem 1rem; }
 .atlas-task-launcher .btn { flex: 1 1 130px; }
 .supervisor-overview .metric-value { font-size: clamp(1rem, 2vw, 1.25rem); }
-table th, table td { text-align: start; }
-.gameya-table td:nth-child(3), .gameya-table td:nth-child(4), .gameya-table td:nth-child(5) { font-variant-numeric: tabular-nums; }
-.gameya-table td:nth-child(3) > div, .gameya-table td:nth-child(4) > div, .gameya-table td:nth-child(5) > div { white-space: nowrap; }
 .table-actions-cell details > summary { min-block-size: 44px; color: var(--primary-ink); cursor: pointer; font-weight: 700; }
 .table-actions-cell details > div { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-block-start: 0.5rem; }
 

@@ -85,6 +85,10 @@ const DICTIONARY: Record<string, { ar: string; en: string }> = {
   'sup.sort.due': { ar: 'الأقرب استحقاقاً', en: 'Next due date' },
   'sup.sort.balance': { ar: 'الأعلى متبقياً', en: 'Highest balance' },
   'sup.sort.name': { ar: 'الاسم', en: 'Name' },
+  'table.manifest.caption': { ar: 'كشف حضور الباص والمعتمرين للفوج النشط', en: 'Active group passenger manifest' },
+  'table.people.caption': { ar: 'سجل الأشخاص الدائم وتاريخ مشاركاتهم', en: 'Pilgrim directory and trip history' },
+  'table.gameya.caption': { ar: 'جدول خطط الأقساط والجمعية للفوج النشط', en: 'Active group installment plans' },
+  'table.luggage.caption': { ar: 'سجل الأمتعة وتسليم الحقائب', en: 'Luggage and bag delivery register' },
   // Shared Header Tools
   'tools.sos': { ar: 'طوارئ', en: 'SOS' },
   'tools.senior': { ar: 'وضع كبار السن', en: 'Senior Mode' },

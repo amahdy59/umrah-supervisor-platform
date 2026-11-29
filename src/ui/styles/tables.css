@@ -1,0 +1,79 @@
+/* A single table system for the two portals, including tables inside dialogs. */
+.table-wrapper {
+  container-type: inline-size;
+  max-inline-size: 100%;
+  max-block-size: min(560px, 75dvh);
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  scrollbar-gutter: stable;
+  scroll-padding-block-start: 3.5rem;
+}
+.table-wrapper:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.table-scroll-hint { margin-block: 0.4rem; color: var(--text-muted); font-size: 0.82rem; line-height: 1.7; }
+.table-scroll-hint[hidden] { display: none; }
+.table-wrapper table { inline-size: 100%; min-inline-size: 46rem; border-collapse: separate; border-spacing: 0; text-align: start; font-size: 0.9rem; line-height: 1.8; }
+.table-wrapper .people-table, .table-wrapper .gameya-table { min-inline-size: 52rem; }
+.table-wrapper .schedule-table { min-inline-size: 40rem; }
+.table-wrapper :is(th, td) { padding: 0.8rem 0.9rem; border-block-end: 1px solid var(--border); vertical-align: middle; overflow-wrap: anywhere; }
+.table-wrapper thead th { position: sticky; inset-block-start: 0; z-index: 2; background: var(--surface-muted); color: var(--text-muted); font-weight: 700; white-space: nowrap; }
+.table-wrapper tbody th { text-align: start; font-weight: 700; min-inline-size: 10rem; }
+.table-wrapper tbody tr:last-child > * { border-block-end: 0; }
+.table-wrapper tbody tr { background: var(--card-bg); }
+.table-wrapper tbody tr.row-pending { background: var(--gold-soft); }
+.table-wrapper tbody tr:focus-within { background: var(--primary-soft); }
+.table-wrapper .table-numeric { text-align: end; font-variant-numeric: tabular-nums; }
+.table-wrapper bdi { unicode-bidi: isolate; }
+.table-wrapper .table-actions-cell > div { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem !important; }
+.table-wrapper .table-actions-cell { min-inline-size: 12rem; }
+.table-wrapper .gameya-table .table-actions-cell > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.gameya-table [data-open-pay] { grid-row: 1; grid-column: 1; }
+.gameya-table [data-view-schedule] { grid-row: 1; grid-column: 2; }
+.gameya-table .row-more-actions { grid-column: 1 / -1; }
+.gameya-table .table-action-buttons > .btn { white-space: nowrap; min-inline-size: 0; }
+.table-wrapper .badge { white-space: normal; max-inline-size: 100%; }
+.table-wrapper [colspan] { text-align: center; }
+
+@media (hover: hover) and (pointer: fine) {
+  .table-wrapper tbody tr:not(.row-pending):hover { background: var(--surface-muted); }
+}
+
+/* Respond to the available table width, rather than the window width. */
+@container (min-width: 641px) {
+  .table-wrapper .gameya-table .table-actions-cell { min-inline-size: 16rem; }
+  body.senior-mode .table-wrapper .gameya-table .table-actions-cell { min-inline-size: 20rem; }
+}
+@container (max-width: 640px) {
+  .table-wrapper :is(table, .people-table, .gameya-table, .schedule-table) { min-inline-size: 0; display: block; }
+  .table-wrapper thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+  .table-wrapper tbody { display: block; }
+  .table-wrapper tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0.65rem; border: 1px solid var(--border); border-radius: var(--control-radius); }
+  .table-wrapper tbody :is(th, td) { display: block; min-inline-size: 0; border: 0; padding: 0.65rem 0.75rem; text-align: start; }
+  .table-wrapper tbody .table-numeric { text-align: start; }
+  .table-wrapper tbody th { grid-column: 1 / -1; border-block-end: 1px solid var(--border); color: var(--primary-ink); }
+  .table-wrapper tbody td[data-label]::before { content: attr(data-label); display: block; margin-block-end: 0.25rem; font-size: 0.8rem; font-weight: 600; color: var(--text-muted); }
+  .table-wrapper tbody .table-actions-cell { grid-column: 1 / -1; min-inline-size: 0; border-block-start: 1px solid var(--border); }
+  .table-wrapper tbody .table-actions-cell::before { display: none; }
+  .table-wrapper tbody td[colspan] { grid-column: 1 / -1; }
+}
+@container (max-width: 320px) {
+  .table-wrapper tbody tr { grid-template-columns: minmax(0, 1fr); }
+  .table-wrapper .gameya-table .table-actions-cell > div { grid-template-columns: minmax(0, 1fr); }
+  .gameya-table :is([data-open-pay], [data-view-schedule]) { grid-column: 1; grid-row: auto; }
+}
+@media (max-width: 767px) {
+  .table-wrapper { max-block-size: none; scrollbar-gutter: auto; }
+}
+@media (min-width: 768px) {
+  #schedule-modal, #my-installments-modal { max-inline-size: 960px; }
+}
+@media print {
+  .table-wrapper { overflow: visible; max-block-size: none; border: 0; container-type: normal; }
+  .table-wrapper :is(table, .people-table, .gameya-table, .schedule-table) { display: table; min-inline-size: 0; font-size: 10pt; }
+  .table-wrapper thead { position: static; display: table-header-group; clip-path: none; inline-size: auto; block-size: auto; }
+  .table-wrapper thead th { position: static; }
+  .table-wrapper tbody { display: table-row-group; }
+  .table-wrapper tbody tr { display: table-row; break-inside: avoid; }
+  .table-wrapper tbody :is(th, td) { display: table-cell; }
+  .table-wrapper td::before, .table-scroll-hint { display: none !important; }
+}

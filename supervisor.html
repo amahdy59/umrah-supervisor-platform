@@ -71,30 +71,10 @@
       white-space: pre-wrap;
     }
 
-    /* Responsive Tables */
-    .table-wrapper { overflow: auto; max-inline-size: 100%; max-block-size: min(560px, 75dvh); container-type: inline-size; border: 1px solid var(--border); border-radius: 12px; }
-    table { width: 100%; border-collapse: separate; border-spacing: 0; text-align: start; font-size: 0.9rem; }
-    thead th { position: sticky; inset-block-start: 0; z-index: 2; background: var(--surface-muted); color: var(--text-muted); padding: 0.75rem 0.9rem; border-bottom: 1px solid var(--border); }
-    tbody th, tbody td { padding: 0.75rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
-    tbody th { position: sticky; inset-inline-start: 0; z-index: 1; background: var(--card-bg); font-weight: 800; }
-    tr.row-pending td, tr.row-pending th { background: var(--gold-soft); }
-
-    @media (max-width: 767px) {
-      .table-wrapper { max-block-size: none; overflow: visible; border: none; }
-    }
-
-    @container (width < 540px) {
-      table, thead, tbody, tr, th, td { display: block; }
-      thead { display: none; }
-      tr { margin-block-end: 0.9rem; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--card-bg); }
-      tbody th { position: static; background: var(--surface-muted); border-bottom: 1px solid var(--border); }
-      tbody td { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
-      tbody td[data-label]::before { content: attr(data-label) ": "; font-weight: 700; color: var(--text-muted); flex-shrink: 0; }
-      tbody td.table-actions-cell { justify-content: flex-start; flex-wrap: wrap; }
-      tbody td.table-actions-cell::before { display: none; }
-    }
   </style>
   <link rel="stylesheet" href="/src/ui/styles/consistency.css">
+  <link rel="stylesheet" href="/src/ui/styles/tables.css">
+  <link rel="stylesheet" href="/src/ui/styles/interactions.css">
 </head>
 <body>
   <a href="#main-content" class="skip-link" data-i18n="nav.skip">تخطي إلى المحتوى الرئيسي</a>
@@ -204,8 +184,8 @@
         </search>
 
         <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="manifest-caption">
-          <table class="manifest-table">
-            <caption id="manifest-caption" class="sr-only">كشف حضور الباص والمعتمرين للفوج النشط</caption>
+          <table class="manifest-table" role="table">
+            <caption id="manifest-caption" class="sr-only" data-i18n="table.manifest.caption">كشف حضور الباص والمعتمرين للفوج النشط</caption>
             <thead>
               <tr>
                 <th scope="col" data-i18n="sup.col.pilgrimName">اسم المعتمر</th>
@@ -255,8 +235,8 @@
         </search>
 
         <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="people-caption">
-          <table class="people-table">
-            <caption id="people-caption" class="sr-only">سجل الأشخاص الدائم وتاريخ مشاركاتهم</caption>
+          <table class="people-table" role="table">
+            <caption id="people-caption" class="sr-only" data-i18n="table.people.caption">سجل الأشخاص الدائم وتاريخ مشاركاتهم</caption>
             <thead>
               <tr>
                 <th scope="col" data-i18n="sup.col.name">الاسم</th>
@@ -313,15 +293,15 @@
         <div id="gameya-filter-status" class="installment-note" role="status" aria-live="polite"></div>
 
         <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="gameya-caption">
-          <table class="gameya-table">
-            <caption id="gameya-caption" class="sr-only">جدول خطط الأقساط والجمعية للفوج النشط</caption>
+          <table class="gameya-table" role="table">
+            <caption id="gameya-caption" class="sr-only" data-i18n="table.gameya.caption">جدول خطط الأقساط والجمعية للفوج النشط</caption>
             <thead>
               <tr>
                 <th scope="col" data-i18n="sup.col.subscriber">المشترك</th>
                 <th scope="col" data-i18n="sup.col.plan">نظام السداد</th>
-                <th scope="col" data-i18n="sup.col.total">الإجمالي والتقدم</th>
-                <th scope="col" data-i18n="sup.col.paidRemaining">المسدد / المتبقي</th>
-                <th scope="col" data-i18n="sup.col.nextDue">الدفعة القادمة</th>
+                <th scope="col" class="table-numeric" data-i18n="sup.col.total">الإجمالي والتقدم</th>
+                <th scope="col" class="table-numeric" data-i18n="sup.col.paidRemaining">المسدد / المتبقي</th>
+                <th scope="col" class="table-numeric" data-i18n="sup.col.nextDue">الدفعة القادمة</th>
                 <th scope="col" data-i18n="sup.col.status">الحالة</th>
                 <th scope="col" data-i18n="sup.col.actions">إجراءات</th>
               </tr>
@@ -455,8 +435,8 @@
         </div>
 
         <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="luggage-caption">
-          <table class="luggage-table">
-            <caption id="luggage-caption" class="sr-only">سجل أمتعة الفوج النشط</caption>
+          <table class="luggage-table" role="table">
+            <caption id="luggage-caption" class="sr-only" data-i18n="table.luggage.caption">سجل أمتعة الفوج النشط</caption>
             <thead>
               <tr>
                 <th scope="col" data-i18n="sup.col.bagCode">كود الحقيبة</th>

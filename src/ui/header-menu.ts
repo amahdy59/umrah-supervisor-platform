@@ -10,7 +10,9 @@ export function initHeaderMenu(): void {
     const left = document.documentElement.dir === 'rtl' ? rect.left : rect.right - width;
     menu.style.width = `${width}px`;
     menu.style.left = `${Math.max(12, Math.min(left, window.innerWidth - width - 12))}px`;
-    menu.style.top = `${rect.bottom + 8}px`;
+    const below = window.innerHeight - rect.bottom - 20;
+    menu.style.top = `${below >= 96 ? rect.bottom + 8 : 12}px`;
+    menu.style.maxHeight = `${Math.max(44, below >= 96 ? below : window.innerHeight - 24)}px`;
   };
   trigger.addEventListener('click', place);
   trigger.addEventListener('keydown', event => {

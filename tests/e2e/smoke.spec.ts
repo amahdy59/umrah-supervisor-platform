@@ -202,7 +202,8 @@ test.describe('Desktop Light: Umrah Platform E2E & WCAG 2 AA', () => {
     await expect(page.locator('#manifest-tbody')).toContainText('أحمد الشريف المعدل');
 
     // 2-step delete confirmation arms on 1st click, deletes on 2nd click, and Undo toast restores
-    await page.locator('#manifest-tbody .row-more-actions summary').first().click();
+    // Saving returns focus to Edit, so its disclosure remains open.
+    await expect(page.locator('#manifest-tbody .row-more-actions').first()).toHaveAttribute('open', '');
     const firstDelBtn = page.locator('#manifest-tbody [data-delete-pilgrim]').first();
     await firstDelBtn.click();
     await expect(firstDelBtn).toContainText('تأكيد');

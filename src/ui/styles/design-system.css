@@ -1667,8 +1667,11 @@ footer {
   background: var(--card-bg);
 }
 
-@media (print) {
-  header, nav, main, footer, .toast, .no-print { display: none !important; }
+@media print {
+  :root { color-scheme: light; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  header, nav, footer, .toast, .no-print { display: none !important; }
+  body:has(dialog[open]) main { display: none !important; }
   dialog[open] {
     position: static;
     border: none;

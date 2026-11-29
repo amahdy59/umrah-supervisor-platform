@@ -6,6 +6,7 @@ import { TRIP_STAGE_LABELS_AR } from '../domain/shared-domain.js';
 import { updateOfflineSettings, cacheOfflinePhotoPack } from './offline-status.js';
 import { initIcons } from './icons.js';
 import { initHeaderMenu } from './header-menu.js';
+import { initTableRegions } from './table-regions.js';
 
 export const TRIP_STAGE_LABELS: Record<TripStatus, string> = TRIP_STAGE_LABELS_AR;
 
@@ -294,6 +295,7 @@ export function handleTwoStepDelete(
     }
     btn.classList.remove('btn-confirm-armed');
     onConfirm();
+    restoreControlFocus(btn);
     return;
   }
 
@@ -575,16 +577,48 @@ export async function copyToClipboard(text: string, successMessage: string): Pro
     await navigator.clipboard.writeText(text);
     showToast(successMessage);
   } catch {
+    const priorFocus = document.activeElement as HTMLElement | null;
     const ta = document.createElement('textarea');
     ta.value = text;
     ta.style.position = 'fixed';
     ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
-    document.execCommand('copy');
-    document.body.removeChild(ta);
-    showToast(successMessage);
+    (document.querySelector('dialog[open]') || document.body).appendChild(ta);
+    let copied = false;
+    try {
+      ta.select();
+      copied = document.execCommand('copy');
+    } catch { /* Report a failed fallback as a failure, never as a successful copy. */ }
+    finally {
+      ta.remove();
+      priorFocus?.focus({ preventScroll: true });
+    }
+    showToast(copied ? successMessage : getCurrentLanguage() === 'en'
+      ? 'Clipboard unavailable. Please try again.' : 'تعذر النسخ. حاول مجدداً.', !copied);
   }
+}
+
+/** Recover keyboard focus when a row action is replaced by a local UI update. */
+export function restoreControlFocus(original: HTMLElement): void {
+  const active = document.activeElement;
+  if (active !== document.body && active !== document.documentElement && active !== original
+    && !(active instanceof HTMLElement && active.closest('dialog:not([open])'))) return;
+  const region = original.closest<HTMLElement>('.table-wrapper');
+  let replacement: HTMLElement | null = original.isConnected ? original : null;
+  if (!replacement && original.id) replacement = document.getElementById(original.id);
+  if (!replacement) {
+    const key = Array.from(original.attributes).find(attr => attr.name.startsWith('data-')
+      && !['data-confirm-armed', 'data-confirm-step', 'data-orig-label'].includes(attr.name));
+    if (key) replacement = document.querySelector<HTMLElement>(`[${key.name}="${CSS.escape(key.value)}"]`);
+  }
+  if (replacement) {
+    const disclosure = replacement.closest('details');
+    if (disclosure && original.closest('details')?.open) disclosure.open = true;
+  }
+  const regionLabel = region?.getAttribute('aria-labelledby');
+  const currentRegion = region?.isConnected ? region : regionLabel
+    ? document.querySelector<HTMLElement>(`.table-wrapper[aria-labelledby="${CSS.escape(regionLabel)}"]`) : null;
+  const target = replacement || currentRegion;
+  if (target && !target.closest('dialog:not([open])')) target.focus({ preventScroll: true });
 }
 
 /**
@@ -603,8 +637,10 @@ export function registerManagedDialog(dialog: HTMLDialogElement): void {
     dialog.querySelectorAll('form').forEach((form) => resetFormValidation(form));
     const opener = dialogOpeners.get(dialog);
     dialogOpeners.delete(dialog);
-    if (opener && opener.isConnected && typeof opener.focus === 'function') {
-      window.requestAnimationFrame(() => opener.focus({ preventScroll: true }));
+    if (opener) {
+      window.requestAnimationFrame(() => {
+        if (!document.querySelector('dialog[open]')) restoreControlFocus(opener);
+      });
     }
   });
 
@@ -799,6 +835,7 @@ export function updateNetworkStatusBadge(): void {
 export function registerServiceWorkerAndNetworkStatus(): void {
   initIcons();
   initHeaderMenu();
+  initTableRegions();
   document.getElementById('btn-check-offline-status')?.addEventListener('click', () => { void updateOfflineSettings(); });
   document.getElementById('btn-cache-offline-photos')?.addEventListener('click', () => { void cacheOfflinePhotoPack(); });
   if (import.meta.env.PROD && 'serviceWorker' in navigator) {
