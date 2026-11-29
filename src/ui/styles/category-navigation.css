@@ -1,0 +1,40 @@
+.category-intro { margin-block: 0.35rem 0.85rem; }
+.category-nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 0.5rem; margin-block-end: 1rem; }
+.category-nav a { display: flex; align-items: center; justify-content: center; min-block-size: 48px; padding: 0.6rem 0.75rem; border: 1px solid var(--control-border); border-radius: var(--control-radius); background: var(--card-bg); color: var(--text); text-decoration: none; text-align: center; font-size: 0.88rem; font-weight: 700; transition: background-color var(--motion-fast) ease, border-color var(--motion-fast) ease; }
+.category-nav a[aria-current="page"] { background: var(--primary); border-color: var(--primary); color: #fff; }
+.category-nav a:not([aria-current]):hover { background: var(--surface-muted); }
+[data-category-panel][hidden], .category-empty[hidden], .category-clear[hidden] { display: none !important; }
+#tab-haram-atlas [hidden], #tab-fiqh button[hidden] { display: none !important; }
+[data-category-panel], [data-category-panel] :is(h2, h3, input, summary), .fiqh-topic { scroll-margin-block-start: calc(var(--header-height) + 1rem); }
+.category-results { padding-block-start: 0.25rem; }
+.category-search-field { display: flex; align-items: stretch; gap: 0.5rem; }
+.category-search-field input { flex: 1; min-inline-size: 0; }
+.category-clear { flex: none; inline-size: 48px; padding: 0; font-size: 1.3rem; }
+.category-result-count, #atlas-search-status { color: var(--text-muted); font-size: 0.84rem; line-height: 1.8; min-block-size: 1.8em; margin-block: 0.35rem; }
+.category-results .atlas-filter-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.5rem; margin-block: 0.75rem 1rem; }
+.category-results .atlas-filter-btn { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.35rem; min-inline-size: 0; font-size: 0.83rem; padding-inline: 0.65rem; }
+.filter-name { min-inline-size: 0; }
+.filter-count { font-size: 0.75rem; font-variant-numeric: tabular-nums; font-weight: 500; }
+.category-empty { padding: 1.2rem; border: 1px solid var(--border); border-radius: var(--control-radius); background: var(--surface-muted); }
+.category-empty h3 { font-size: 1rem; margin-block-end: 0.4rem; }
+.category-empty p { margin-block-end: 0.75rem; color: var(--text-muted); line-height: 1.8; }
+.place-details { border-block-start: 1px solid var(--border); margin-block-start: 0.65rem; padding-block-start: 0.35rem; }
+.place-details > summary { min-block-size: 44px; cursor: pointer; color: var(--primary-ink); font-weight: 700; font-size: 0.88rem; }
+.place-details > div { padding-block: 0.6rem; }
+#fiqh-rulings-list .accordion-header { align-items: start; gap: 0.65rem; padding-inline-end: 2rem; position: relative; }
+#fiqh-rulings-list .accordion-header > span:first-child { flex: 1; min-inline-size: 0; }
+#fiqh-rulings-list .accordion-header .badge { font-size: 0.72rem; margin-inline-start: 0 !important; }
+#fiqh-rulings-list .accordion-header::after { content: ''; position: absolute; inset-inline-end: 0.65rem; inset-block-start: 1.3rem; inline-size: 7px; block-size: 7px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); transition: transform var(--motion-fast) ease; }
+.fiqh-topic-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-block-start: 0.85rem; padding-block-start: 0.65rem; border-block-start: 1px solid var(--border); }
+@media (max-width: 599px) {
+  .category-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #fiqh-section-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #fiqh-section-nav a:last-child { grid-column: span 2; }
+  .category-nav a { font-size: 0.82rem; padding-inline: 0.4rem; }
+  .category-results .atlas-filter-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #atlas-panel-explore .atlas-filter-bar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #fiqh-rulings-list .accordion-header { flex-wrap: wrap; }
+  #fiqh-rulings-list .accordion-header > span:first-child { flex-basis: 100%; }
+}
+body.senior-mode .category-nav a, body.senior-mode .category-results .atlas-filter-btn { font-size: 1rem; }
+@media (forced-colors: active) { .category-nav a[aria-current="page"] { outline: 2px solid Highlight; } }

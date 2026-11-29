@@ -5,7 +5,7 @@ import { HaramainAtlasCatalog } from '../../guidance/haramain-gates-and-services
 import { MIQAT_ROUTE_GUIDES } from '../../guidance/official-resources.js';
 import { matchesAtlasSearch, normalizeAtlasSearch } from '../../guidance/atlas-search.js';
 import { escapeHtml, showToast } from '../shared.js';
-import { getCurrentLanguage } from '../i18n.js';
+import { getCurrentLanguage, t } from '../i18n.js';
 import { renderReferencePillsHtml } from '../references-ui.js';
 import {
   bearingDirectionLabel,
@@ -132,28 +132,27 @@ export function renderHaramAtlasSection(filter: string = 'ALL', searchQuery: str
   const ziyaratWrap = document.getElementById('atlas-ziyarat-wrap');
   const servicesWrap = document.getElementById('atlas-services-wrap');
 
-  const showAtlasCards = Boolean(q) || filter === 'ALL' || filter === 'KAABA_CORE' || filter === 'MAKKAH_GATE' || filter === 'MADINAH_ALL';
-  const showZiyarat = Boolean(q) || filter === 'ALL' || filter === 'ZIYARAT';
-  const showServices = Boolean(q) || filter === 'ALL' || filter === 'SERVICES';
+  const showAtlasCards = filter === 'ALL' || filter === 'KAABA_CORE' || filter === 'MAKKAH_GATE' || filter === 'MADINAH_ALL';
+  const showZiyarat = filter === 'ALL' || filter === 'ZIYARAT';
+  const showServices = filter === 'ALL' || filter === 'SERVICES';
 
   if (ziyaratWrap) ziyaratWrap.hidden = !showZiyarat;
   if (servicesWrap) servicesWrap.hidden = !showServices;
 
+  const matchesCategory = (item: ReturnType<HaramainAtlasCatalog['getAllLandmarksAndGates']>[number], category: string) =>
+    category === 'KAABA_CORE' ? item.category === 'KAABA_CORE' || item.category === 'MAKKAH_FACILITY'
+      : category === 'MAKKAH_GATE' ? item.category === 'MAKKAH_GATE'
+      : category === 'MADINAH_ALL' ? item.city === 'MADINAH'
+      : category === 'ALL';
+  const matchingLandmarks = haramainAtlas.getAllLandmarksAndGates().filter(item => {
+    const en = HARAM_ATLAS_EN[item.id];
+    return matchesAtlasSearch(q, item.nameAr, item.nameEn, item.gateNumber, item.summaryAr,
+      en?.summaryEn, item.areaOrLandmarkAr, en?.areaEn, item.benefitsAndServicesAr, en?.benefitsEn);
+  });
   if (cardsContainer) {
     cardsContainer.hidden = !showAtlasCards;
     if (showAtlasCards) {
-      const all = haramainAtlas.getAllLandmarksAndGates();
-      const filtered = all.filter((item) => {
-        if (!q) {
-          if (filter === 'KAABA_CORE') return item.category === 'KAABA_CORE' || item.category === 'MAKKAH_FACILITY';
-          if (filter === 'MAKKAH_GATE') return item.category === 'MAKKAH_GATE';
-          if (filter === 'MADINAH_ALL') return item.city === 'MADINAH';
-          return true;
-        }
-        const en = HARAM_ATLAS_EN[item.id];
-        return matchesAtlasSearch(q, item.nameAr, item.nameEn, item.gateNumber, item.summaryAr,
-          en?.summaryEn, item.areaOrLandmarkAr, en?.areaEn, item.benefitsAndServicesAr);
-      });
+      const filtered = matchingLandmarks.filter(item => matchesCategory(item, filter));
 
       cardsContainer.innerHTML = filtered
         .map((item) => {
@@ -196,7 +195,7 @@ export function renderHaramAtlasSection(filter: string = 'ALL', searchQuery: str
             🧭 ${escapeHtml(direction)} • ${escapeHtml(area)}
           </div>
           <p style="font-size:0.9rem;line-height:1.72;margin-bottom:0.55rem;">${escapeHtml(summary)}</p>
-          <div style="font-size:0.86rem;">
+          <details class="place-details" ${q ? 'open' : ''}><summary>${isEn ? 'Services & sources' : 'الخدمات والمصادر'}</summary><div style="font-size:0.86rem;">
             <strong style="color:var(--text);">${isEn ? 'Services & Benefits:' : 'الخدمات والمنافع المتاحة:'}</strong>
             <ul class="benefits-list">
               ${benefits.map((b) => `<li>${escapeHtml(b)}</li>`).join('')}
@@ -204,6 +203,7 @@ export function renderHaramAtlasSection(filter: string = 'ALL', searchQuery: str
             ${hotelNote ? `<div style="margin-top:0.4rem;font-size:0.83rem;color:var(--primary-ink);font-weight:700;">🏨 ${escapeHtml(hotelNote)}</div>` : ''}
           </div>
           ${renderReferencePillsHtml(item.references, isEn)}
+          </details>
         </article>
       `;
         })
@@ -243,7 +243,7 @@ export function renderHaramAtlasSection(filter: string = 'ALL', searchQuery: str
 
   const sectionCount = (id: string): number => document.getElementById(id)?.children.length || 0;
   const ziyaratCount = ['ziyarat-madinah-grid', 'ziyarat-makkah-grid', 'miqat-routes-grid'].reduce((sum, id) => sum + sectionCount(id), 0);
-  const serviceCount = sectionCount('haram-benefits-grid') + sectionCount('haramain-field-guides');
+  const serviceCount = haramainAtlas.getAllBenefits().filter(benefit => matchesAtlasSearch(q, benefit, HARAM_BENEFITS_EN[benefit.id])).length + sectionCount('haramain-field-guides');
   if (ziyaratWrap) ziyaratWrap.hidden = !showZiyarat || ziyaratCount === 0;
   if (servicesWrap) servicesWrap.hidden = !showServices || serviceCount === 0;
   for (const id of ['ziyarat-madinah-grid', 'ziyarat-makkah-grid']) {
@@ -258,14 +258,32 @@ export function renderHaramAtlasSection(filter: string = 'ALL', searchQuery: str
     const card = grid?.closest<HTMLElement>('.atlas-section, .page-section, .card');
     if (card && grid) card.hidden = grid.children.length === 0;
   }
+  const counts: Record<string, number> = {
+    ALL: matchingLandmarks.length + ziyaratCount + serviceCount,
+    KAABA_CORE: matchingLandmarks.filter(item => matchesCategory(item, 'KAABA_CORE')).length,
+    MAKKAH_GATE: matchingLandmarks.filter(item => matchesCategory(item, 'MAKKAH_GATE')).length,
+    MADINAH_ALL: matchingLandmarks.filter(item => matchesCategory(item, 'MADINAH_ALL')).length,
+    ZIYARAT: ziyaratCount, SERVICES: serviceCount,
+  };
+  document.querySelectorAll<HTMLButtonElement>('[data-atlas-filter]').forEach(button => {
+    const key = button.dataset.atlasFilter!;
+    button.setAttribute('aria-pressed', String(key === filter));
+    const label = t(button.dataset.i18n!).replace(/^[^\p{L}\p{N}]+/u, '');
+    button.innerHTML = `<span class="filter-name">${escapeHtml(label)}</span><span class="filter-count">${counts[key].toLocaleString(isEn ? 'en-US' : 'ar-EG')}</span>`;
+  });
+  const total = counts[filter] || 0;
   const status = document.getElementById('atlas-search-status');
   if (status) {
-    const total = (showAtlasCards ? sectionCount('haram-atlas-cards') : 0) + (showZiyarat ? ziyaratCount : 0) + (showServices ? serviceCount : 0);
-    status.hidden = !q;
-    status.textContent = total
-      ? (isEn ? `${total} matching results` : `${total} نتيجة مطابقة`)
-      : (isEn ? 'No results. Try another gate number, landmark or service.' : 'لا توجد نتائج. جرّب رقم بوابة أو اسم معلم أو خدمة أخرى.');
+    status.hidden = false;
+    status.textContent = isEn ? `${total} results in this topic` : `${total.toLocaleString('ar-EG')} نتيجة في هذا الموضوع`;
   }
+  const empty = document.getElementById('atlas-empty-state');
+  if (empty) {
+    empty.hidden = total > 0;
+    const reset = empty.querySelector<HTMLButtonElement>('[data-category-reset]');
+    if (reset) reset.hidden = filter === 'ALL';
+  }
+
 }
 
 export function renderGateWayfinder(): void {
@@ -320,6 +338,8 @@ export function detectNearestHaramGate(target?: CompassHotelTarget): void {
   const isEn = getCurrentLanguage() === 'en';
   const resultBox = document.getElementById('nearest-gate-compass-box');
   if (!resultBox) return;
+  const button = document.getElementById('btn-find-nearest-gate') as HTMLButtonElement | null;
+  if (button?.disabled) return;
 
   if (!('geolocation' in navigator)) {
     resultBox.hidden = false;
@@ -330,12 +350,19 @@ export function detectNearestHaramGate(target?: CompassHotelTarget): void {
   }
 
   resultBox.hidden = false;
+  if (button) { button.disabled = true; button.setAttribute('aria-busy', 'true'); }
+  const finish = () => {
+    if (button) { button.disabled = false; button.removeAttribute('aria-busy'); }
+  };
   resultBox.innerHTML = isEn
     ? '📡 Detecting your GPS coordinates and nearest Masjid al-Haram / Nabawi gate...'
     : '📡 جاري تحديد موقعك وحساب أقرب بوابة واتجاه العودة لفندقك...';
 
   navigator.geolocation.getCurrentPosition(
     (pos) => {
+      finish();
+      const selected = (document.getElementById('hotel-gate-selector') as HTMLSelectElement | null)?.value;
+      if (target && selected && target.hotelKey !== selected) return;
       const hotelKey = target?.hotelKey || 'kiswah';
       const hotelLat = target?.hotelLat ?? 21.4312;
       const hotelLng = target?.hotelLng ?? 39.8165;
@@ -375,6 +402,7 @@ export function detectNearestHaramGate(target?: CompassHotelTarget): void {
       showToast(isEn ? `🧭 Nearest Gate: ${title} (${match.distanceMeters}m)` : `🧭 أقرب بوابة: ${g.nameAr} (${match.distanceMeters}م)`);
     },
     () => {
+      finish();
       resultBox.innerHTML = isEn
         ? 'ℹ️ GPS signal blocked indoors — check the nearest numbered pillar, ask Haram security, or follow overhead lighted signs for Gate 79 (King Fahd), Gate 62 (Umrah), or Gate 45 (Al-Fath).'
         : 'ℹ️ تعذر التقاط GPS داخل المبنى المسقوف — انظر لأقرب عمود مرقم وأخبر رجل الأمن باسم فندقك، أو افتح اللوحات المضيئة باتجاه باب الملك فهد (79) وباب العمرة (62) وباب الفتح (45).';

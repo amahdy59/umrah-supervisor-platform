@@ -1,3 +1,5 @@
+import { categoryUrl, readCategoryState, type GuideCategory, type CategoryState } from './pilgrim/category-state.js';
+import { matchesAtlasSearch } from '../guidance/atlas-search.js';
 import { initWelcome } from './pilgrim/welcome-view.js';
 import { PrayerTimesEngine, CityLocation } from '../guidance/prayer-times.js';
 import { TawafCounter, SaiCounter } from '../guidance/rituals-and-best-practices.js';
@@ -148,6 +150,10 @@ let currentAtlasFilter = 'KAABA_CORE';
 let currentAtlasQuery = '';
 let currentFiqhFilter = 'ALL';
 let currentFiqhQuery = '';
+let currentAtlasSection = 'explore';
+let currentFiqhSection = 'rulings';
+let currentFiqhItem: string | undefined;
+const openFiqhTopics = new Set<string>();
 let showCompanionPacking = false;
 let completedJourneySteps = new Set<string>();
 const nusukObjectUrls: Partial<Record<'umrah' | 'rawdah', string>> = {};
@@ -486,6 +492,7 @@ function renderStagePriorityCard(): void {
   });
   container.querySelector('[data-jump-madinah-atlas]')?.addEventListener('click', () => {
     currentAtlasFilter = 'MADINAH_ALL';
+    currentAtlasSection = 'explore'; currentAtlasQuery = '';
     switchTab('haram-atlas');
     document.querySelectorAll<HTMLButtonElement>('[data-atlas-filter]').forEach((b) => {
       b.setAttribute('aria-pressed', String(b.dataset.atlasFilter === 'MADINAH_ALL'));
@@ -1643,21 +1650,78 @@ async function triggerSOSAlert(): Promise<void> {
   );
 }
 
+function getCategoryState(category: GuideCategory): CategoryState {
+  return category === 'haram-atlas'
+    ? { section: currentAtlasSection, filter: currentAtlasFilter, query: currentAtlasQuery }
+    : { section: currentFiqhSection, filter: currentFiqhFilter, query: currentFiqhQuery, ...(currentFiqhSection === 'rulings' && currentFiqhItem ? { item: currentFiqhItem } : {}) };
+}
+
+function saveCategoryLocation(category: GuideCategory, push = false): void {
+  const url = categoryUrl(new URL(location.href), category, getCategoryState(category));
+  if (url.href !== location.href) {
+    if (push) history.pushState(null, '', url);
+    else history.replaceState(null, '', url);
+  }
+}
+
+function renderCategoryNavigation(): void {
+  const groups: [GuideCategory, string[]][] = [['haram-atlas', ['explore', 'hotel']], ['fiqh', ['rulings', 'counter', 'etiquette', 'practice', 'sources']]];
+  for (const [category, sections] of groups) {
+    const state = getCategoryState(category);
+    const nav = document.getElementById(category === 'haram-atlas' ? 'atlas-section-nav' : 'fiqh-section-nav');
+    if (nav) nav.innerHTML = sections.map(section => {
+      const url = categoryUrl(new URL(location.href), category, { ...state, section, ...(section !== 'rulings' ? { item: undefined } : {}) });
+      return `<a href="${escapeHtml(url.pathname + url.search)}" data-guide-category="${category}" data-guide-section="${section}" ${state.section === section ? 'aria-current="page"' : ''}>${escapeHtml(t(`guide.${category === 'fiqh' ? 'fiqh' : 'atlas'}.${section}`))}</a>`;
+    }).join('');
+    document.querySelectorAll<HTMLElement>(`[data-category-panel^="${category}:"]`).forEach(panel => {
+      panel.hidden = panel.dataset.categoryPanel !== `${category}:${state.section}`;
+    });
+    const input = document.getElementById(category === 'fiqh' ? 'fiqh-search-input' : 'atlas-search-input') as HTMLInputElement | null;
+    if (input && input.value !== state.query) input.value = state.query;
+    const clear = document.querySelector<HTMLElement>(`[data-category-clear="${category}"]`);
+    if (clear) clear.hidden = !state.query;
+  }
+  if (currentFiqhSection === 'counter') (document.getElementById('doubt-calculator') as HTMLDetailsElement).open = true;
+  if (currentFiqhSection === 'practice') (document.getElementById('practice-disclosure') as HTMLDetailsElement).open = true;
+}
+
+function selectCategorySection(category: GuideCategory, section: string): void {
+  if (category === 'haram-atlas') currentAtlasSection = section;
+  else currentFiqhSection = section;
+  renderCategoryNavigation();
+  saveCategoryLocation(category, true);
+  const panel = document.querySelector<HTMLElement>(`[data-category-panel="${category}:${section}"]`);
+  const target = Array.from(panel?.querySelectorAll<HTMLElement>('h2, h3, summary, input') || []).find(el => !el.classList.contains('sr-only') && el.getClientRects().length);
+  if (target) {
+    if (!target.matches('summary, input')) target.tabIndex = -1;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }
+}
+
 function renderFiqhSection(): void {
   const isEn = getCurrentLanguage() === 'en';
   const list = document.getElementById('fiqh-rulings-list');
   const methBox = document.getElementById('editorial-methodology-box');
   if (methBox) {
-    methBox.innerHTML = renderEditorialMethodologyHtml(isEn);
+    const references = [...new Map([
+      ...fiqhAssistant.getAllRulings().flatMap(item => item.references || []),
+      ...womenFiqhCatalog.getAllItems().flatMap(item => item.references || []),
+    ].map(reference => [reference.id, reference])).values()];
+    methBox.innerHTML = renderEditorialMethodologyHtml(isEn)
+      + renderReferencePillsHtml(references, isEn).replace('<details class="ref-disclosure">', '<details class="ref-disclosure" open>');
   }
   if (!list) return;
 
-  const q = currentFiqhQuery.toLowerCase().trim();
+  list.querySelectorAll<HTMLDetailsElement>('details.fiqh-topic[open]').forEach(item => openFiqhTopics.add(item.dataset.fiqhId!));
+  const q = currentFiqhQuery.trim();
   const generalCards = fiqhAssistant
     .getAllRulings()
     .map((r) => {
       const en = FIQH_RULINGS_EN[r.id];
       return {
+        id: `general-${r.id}`,
+        searchContent: [r, en],
         filterGroup: r.category,
         badgeAr: r.category === 'IHRAM_MIQAT' ? 'إحرام وميقات' : r.category === 'TAWAF_SAI' ? 'طواف وسعي' : 'المرأة والطوارئ',
         badgeEn: r.category === 'IHRAM_MIQAT' ? 'Ihram & Miqat' : r.category === 'TAWAF_SAI' ? 'Tawaf & Sa’i' : 'Women & Care',
@@ -1672,14 +1736,16 @@ function renderFiqhSection(): void {
       };
     });
 
-  const womenCards = womenFiqhCatalog.getAllItems().map((item, idx) => {
+  const womenCards = womenFiqhCatalog.getAllItems().map((item) => {
     const en = WOMEN_FIQH_EN[item.id];
     return {
+      id: `women-${item.id}`,
+      searchContent: [item, en],
       filterGroup: 'WOMEN',
       badgeAr: 'فقه المرأة',
       badgeEn: 'Women’s Fiqh',
       isWomen: true,
-      title: `${idx + 1}. ${isEn && en ? en.titleEn : item.titleAr}`,
+      title: isEn && en ? en.titleEn : item.titleAr,
       question: isEn && en ? en.questionEn : item.questionAr,
       ruling: isEn && en ? en.rulingEn : item.rulingAr,
       action: isEn && en ? en.guidanceEn : item.practicalGuidance,
@@ -1689,26 +1755,33 @@ function renderFiqhSection(): void {
     };
   });
 
-  const allItems = [...generalCards, ...womenCards].filter((entry) => {
+  const matchingItems = [...generalCards, ...womenCards].filter(entry => matchesAtlasSearch(q, ...entry.searchContent));
+  const allItems = matchingItems.filter((entry) => {
     const matchesCategory =
       currentFiqhFilter === 'ALL' ||
       (currentFiqhFilter === 'WOMEN' && (entry.isWomen || entry.filterGroup === 'WOMEN')) ||
       entry.filterGroup === currentFiqhFilter;
     if (!matchesCategory) return false;
-    if (!q) return true;
-    const hay = `${entry.title} ${entry.question} ${entry.ruling} ${entry.action} ${entry.madhhab} ${entry.evidence}`.toLowerCase();
-    return hay.includes(q);
+    return true;
   });
-
+  document.querySelectorAll<HTMLButtonElement>('[data-fiqh-filter]').forEach(button => {
+    const key = button.dataset.fiqhFilter!;
+    const count = matchingItems.filter(entry => key === 'ALL' || (key === 'WOMEN' && entry.isWomen) || entry.filterGroup === key).length;
+    button.setAttribute('aria-pressed', String(key === currentFiqhFilter));
+    const label = t(button.dataset.i18n!).replace(/^[^\p{L}\p{N}]+/u, '');
+    button.innerHTML = `<span class="filter-name">${escapeHtml(label)}</span><span class="filter-count">${count.toLocaleString(isEn ? 'en-US' : 'ar-EG')}</span>`;
+  });
+  const status = document.getElementById('fiqh-search-status');
+  if (status) status.textContent = isEn ? `${allItems.length} matching rulings` : `${allItems.length.toLocaleString('ar-EG')} مسألة مطابقة`;
   if (allItems.length === 0) {
-    list.innerHTML = `<div class="info-box-neutral">${isEn ? 'No matching fiqh rulings found. Clear filters to view all rulings.' : 'لا توجد مسائل مطابقة للبحث — يمكنك إزالة نص البحث أو اختيار "الكل".'}</div>`;
+    list.innerHTML = `<div class="category-empty"><h3>${escapeHtml(t('guide.empty'))}</h3><p>${escapeHtml(t('guide.emptyHelp'))}</p><button type="button" class="btn btn-secondary" data-category-reset="fiqh" ${currentFiqhFilter === 'ALL' ? 'hidden' : ''}>${escapeHtml(t('guide.searchAll'))}</button><button type="button" class="btn btn-secondary" data-category-clear="fiqh">${escapeHtml(t('guide.clear'))}</button></div>`;
     return;
   }
 
   list.innerHTML = allItems
     .map(
       (entry) => `
-    <details class="accordion-item ${entry.isWomen ? 'women-topic' : ''}">
+    <details id="fiqh-topic-${escapeHtml(entry.id)}" data-fiqh-id="${escapeHtml(entry.id)}" ${openFiqhTopics.has(entry.id) ? 'open' : ''} class="accordion-item fiqh-topic ${entry.isWomen ? 'women-topic' : ''}">
       <summary class="accordion-header" style="${entry.isWomen ? 'color:var(--women-accent);' : ''}">
         <span>${escapeHtml(entry.title)}</span>
         <span class="badge ${entry.isWomen ? 'badge-women' : 'badge-primary'}" style="margin-inline-start:0.5rem;">${escapeHtml(isEn ? entry.badgeEn : entry.badgeAr)}</span>
@@ -1722,11 +1795,33 @@ function renderFiqhSection(): void {
         ${entry.madhhab ? `<div class="info-box-warn" style="margin:0.45rem 0;font-size:0.84rem;"><strong>⚖️ ${isEn ? 'Recognized Madhhab View:' : 'تنبيه الخلاف المعتبر:'}</strong> ${escapeHtml(entry.madhhab)}</div>` : ''}
         ${entry.evidence ? `<div style="font-size:0.84rem;color:var(--text-muted);margin-top:0.4rem;"><em>${isEn ? 'Summary:' : 'ملخص الدليل:'}</em> ${escapeHtml(entry.evidence)}</div>` : ''}
         ${renderReferencePillsHtml(entry.references, isEn)}
+        <div class="fiqh-topic-actions"><button type="button" class="btn btn-secondary btn-compact" data-copy-fiqh="${escapeHtml(entry.id)}">${isEn ? 'Copy ruling link' : 'نسخ رابط المسألة'}</button><button type="button" class="btn btn-secondary btn-compact" data-close-fiqh="${escapeHtml(entry.id)}">${isEn ? 'Close ruling' : 'إغلاق المسألة'}</button></div>
       </div>
     </details>
   `
     )
     .join('');
+  list.querySelectorAll<HTMLDetailsElement>('details.fiqh-topic').forEach(details => {
+    details.addEventListener('toggle', () => {
+      const id = details.dataset.fiqhId!;
+      if (details.open) openFiqhTopics.add(id); else openFiqhTopics.delete(id);
+      if (details.contains(document.activeElement)) {
+        if (details.open) currentFiqhItem = id;
+        else if (currentFiqhItem === id) currentFiqhItem = undefined;
+        if (document.body.dataset.activeTab === 'fiqh') saveCategoryLocation('fiqh');
+      }
+    });
+  });
+  list.querySelectorAll<HTMLButtonElement>('[data-copy-fiqh]').forEach(button => button.addEventListener('click', () => {
+    const url = categoryUrl(new URL(location.href), 'fiqh', { section: 'rulings', filter: 'ALL', query: '', item: button.dataset.copyFiqh });
+    void copyToClipboard(url.href, isEn ? 'Ruling link copied' : 'تم نسخ رابط المسألة');
+  }));
+  list.querySelectorAll<HTMLButtonElement>('[data-close-fiqh]').forEach(button => button.addEventListener('click', () => {
+    const details = button.closest<HTMLDetailsElement>('details.fiqh-topic')!;
+    details.open = false;
+    details.querySelector<HTMLElement>('summary')?.focus({ preventScroll: true });
+    details.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  }));
 }
 
 function renderPackingChecklist(): void {
@@ -2004,6 +2099,7 @@ function ensureTabRendered(tab: string): void {
 function navigateLearningPath(destination: LearningDestination): void {
   const route = LEARNING_DESTINATIONS[destination];
   if (!route) return;
+  if (route.tab === 'fiqh') currentFiqhSection = destination === 'quiz' ? 'practice' : 'rulings';
   switchTab(route.tab, true, false);
   const target = 'topic' in route ? openEverydayEssentials(route.topic) : document.querySelector<HTMLElement>(route.selector);
   if (!target) return;
@@ -2042,21 +2138,21 @@ function switchTab(rawTab: string, pushHistory: boolean = true, scrollToTop: boo
 
   const tabs = ['rituals', 'haram-atlas', 'fiqh', 'wallet', 'abshirou'];
   if (!tabs.includes(tab)) return;
+  if (!pushHistory && (tab === 'fiqh' || tab === 'haram-atlas')) {
+    const state = readCategoryState(new URL(location.href), tab);
+    if (tab === 'haram-atlas') {
+      currentAtlasSection = state.section; currentAtlasFilter = state.filter; currentAtlasQuery = state.query;
+    } else {
+      currentFiqhSection = state.section; currentFiqhFilter = state.filter; currentFiqhQuery = state.query; currentFiqhItem = state.item;
+      if (state.item) openFiqhTopics.add(state.item);
+    }
+  }
   ensureTabRendered(tab);
   document.body.dataset.activeTab = tab;
-  const launcher = document.getElementById('atlas-task-launcher');
-  if (tab === 'haram-atlas' && launcher) {
-    const en = getCurrentLanguage() === 'en';
-    launcher.innerHTML = `<button type="button" class="btn btn-secondary" data-atlas-task="gate">${en ? 'Find a gate' : 'ابحث عن بوابة'}</button><button type="button" class="btn btn-secondary" data-atlas-task="hotel">${en ? 'Return to hotel' : 'العودة للفندق'}</button><button type="button" class="btn btn-secondary" data-atlas-task="explore">${en ? 'Explore the Haramain' : 'استكشف الحرمين'}</button>`;
-    launcher.querySelectorAll<HTMLButtonElement>('[data-atlas-task]').forEach(button => button.addEventListener('click', () => {
-      const target = document.getElementById(button.dataset.atlasTask === 'gate' ? 'atlas-search-input' : button.dataset.atlasTask === 'hotel' ? 'hotel-gate-selector' : 'haram-atlas-cards');
-      if (target) { target.setAttribute('tabindex', '-1'); target.focus({ preventScroll: true }); target.scrollIntoView({ block: 'center' }); }
-    }));
-  }
-
   updateTabHistory(tab, pushHistory);
 
   if (atlasFilterOverride) {
+    currentAtlasSection = 'explore'; currentAtlasQuery = '';
     currentAtlasFilter = atlasFilterOverride;
     document.querySelectorAll<HTMLButtonElement>('[data-atlas-filter]').forEach((b) => {
       b.setAttribute('aria-pressed', String(b.dataset.atlasFilter === atlasFilterOverride));
@@ -2064,6 +2160,7 @@ function switchTab(rawTab: string, pushHistory: boolean = true, scrollToTop: boo
     renderHaramAtlasSection(atlasFilterOverride, currentAtlasQuery);
   }
   if (fiqhFilterOverride) {
+    currentFiqhSection = 'rulings'; currentFiqhQuery = ''; currentFiqhItem = undefined;
     currentFiqhFilter = fiqhFilterOverride;
     document.querySelectorAll<HTMLButtonElement>('[data-fiqh-filter]').forEach((b) => {
       b.setAttribute('aria-pressed', String(b.dataset.fiqhFilter === fiqhFilterOverride));
@@ -2071,6 +2168,10 @@ function switchTab(rawTab: string, pushHistory: boolean = true, scrollToTop: boo
     renderFiqhSection();
   }
 
+  if (tab === 'haram-atlas') renderHaramAtlasSection(currentAtlasFilter, currentAtlasQuery);
+  if (tab === 'fiqh') renderFiqhSection();
+  renderCategoryNavigation();
+  if (tab === 'fiqh' || tab === 'haram-atlas') saveCategoryLocation(tab);
   document.querySelectorAll<HTMLElement>('.tab-view').forEach((view) => {
     const isTarget = view.id === `tab-${tab}`;
     view.classList.toggle('active', isTarget);
@@ -2087,6 +2188,11 @@ function switchTab(rawTab: string, pushHistory: boolean = true, scrollToTop: boo
     }
   });
 
+  if (tab === 'fiqh' && currentFiqhSection === 'rulings' && currentFiqhItem) requestAnimationFrame(() => {
+    const summary = document.getElementById(`fiqh-topic-${currentFiqhItem}`)?.querySelector<HTMLElement>('summary');
+    summary?.focus({ preventScroll: true });
+    summary?.scrollIntoView({ block: 'start', behavior: 'instant' });
+  });
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || document.body.classList.contains('reduce-motion');
   if (scrollToTop) window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
 }
@@ -2164,7 +2270,7 @@ window.addEventListener('DOMContentLoaded', () => {
     tripCode: profile.tripCode,
     tripTitle: profile.tripTitle,
   });
-  currentAtlasFilter = profile.tripStage === TripStatus.IN_MADINAH ? 'MADINAH_ALL' : 'KAABA_CORE';
+  currentAtlasFilter = profile.tripStage === TripStatus.IN_MADINAH ? 'MADINAH_ALL' : 'ALL';
   document.querySelectorAll<HTMLButtonElement>('[data-atlas-filter]').forEach((btn) => {
     btn.setAttribute('aria-pressed', String(btn.dataset.atlasFilter === currentAtlasFilter));
   });
@@ -2270,6 +2376,7 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btn-tawaf-reset')?.addEventListener('click', (e) => resetTawaf(e.currentTarget as HTMLElement));
   document.getElementById('btn-rukn-yamani')?.addEventListener('click', showRuknYamani);
   document.getElementById('btn-tawaf-doubt-jump')?.addEventListener('click', () => {
+    currentFiqhSection = 'counter';
     switchTab('fiqh');
     const calculator = document.getElementById('doubt-calculator') as HTMLDetailsElement;
     calculator.open = true;
@@ -2394,20 +2501,49 @@ window.addEventListener('DOMContentLoaded', () => {
     });
   });
 
+  document.addEventListener('click', event => {
+    const target = event.target as Element;
+    const link = target.closest<HTMLAnchorElement>('[data-guide-section]');
+    if (link && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.button === 0) {
+      event.preventDefault();
+      selectCategorySection(link.dataset.guideCategory as GuideCategory, link.dataset.guideSection!);
+    }
+    const clear = target.closest<HTMLButtonElement>('[data-category-clear]');
+    const reset = target.closest<HTMLButtonElement>('[data-category-reset]');
+    const category = (clear?.dataset.categoryClear || reset?.dataset.categoryReset) as GuideCategory | undefined;
+    if (category) {
+      if (category === 'fiqh') {
+        if (clear) currentFiqhQuery = '';
+        if (reset) currentFiqhFilter = 'ALL';
+        renderFiqhSection();
+      } else {
+        if (clear) currentAtlasQuery = '';
+        if (reset) currentAtlasFilter = 'ALL';
+        renderHaramAtlasSection(currentAtlasFilter, currentAtlasQuery);
+      }
+      renderCategoryNavigation(); saveCategoryLocation(category, Boolean(reset));
+      document.getElementById(category === 'fiqh' ? 'fiqh-search-input' : 'atlas-search-input')?.focus();
+    }
+  });
+
   document.querySelectorAll<HTMLButtonElement>('[data-fiqh-filter]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const f = btn.dataset.fiqhFilter || 'ALL';
       currentFiqhFilter = f;
+      currentFiqhItem = undefined;
       document.querySelectorAll<HTMLButtonElement>('[data-fiqh-filter]').forEach((b) => {
         b.setAttribute('aria-pressed', String(b === btn));
       });
       renderFiqhSection();
+      renderCategoryNavigation(); saveCategoryLocation('fiqh', true);
     });
   });
 
   document.getElementById('fiqh-search-input')?.addEventListener('input', (e) => {
     currentFiqhQuery = (e.target as HTMLInputElement).value;
+    currentFiqhItem = undefined;
     renderFiqhSection();
+    renderCategoryNavigation(); saveCategoryLocation('fiqh');
   });
 
   document.getElementById('toggle-companion-packing')?.addEventListener('change', (e) => {
@@ -2479,25 +2615,32 @@ window.addEventListener('DOMContentLoaded', () => {
         b.setAttribute('aria-pressed', String(b === btn));
       });
       renderHaramAtlasSection(f, currentAtlasQuery);
+      renderCategoryNavigation(); saveCategoryLocation('haram-atlas', true);
     });
   });
 
   document.getElementById('atlas-search-input')?.addEventListener('input', (e) => {
     currentAtlasQuery = (e.target as HTMLInputElement).value;
     renderHaramAtlasSection(currentAtlasFilter, currentAtlasQuery);
+    renderCategoryNavigation(); saveCategoryLocation('haram-atlas');
   });
 
-  document.getElementById('btn-find-nearest-gate')?.addEventListener('click', () =>
+  document.getElementById('btn-find-nearest-gate')?.addEventListener('click', () => {
+    const key = (document.getElementById('hotel-gate-selector') as HTMLSelectElement).value;
+    const hotel = HOTEL_PRESETS[key];
     detectNearestHaramGate({
-      hotelKey: profile.hotelKey,
-      hotelNameAr: profile.hotelNameAr,
-      hotelNameEn: profile.hotelNameEn,
-      hotelLat: profile.hotelLat,
-      hotelLng: profile.hotelLng,
-      city: activePrayerCity === CityLocation.MADINAH ? 'MADINAH' : 'MAKKAH',
-    })
-  );
-  document.getElementById('hotel-gate-selector')?.addEventListener('change', renderGateWayfinder);
+      hotelKey: hotel ? key : profile.hotelKey,
+      hotelNameAr: hotel?.nameAr || profile.hotelNameAr,
+      hotelNameEn: hotel?.nameEn || profile.hotelNameEn,
+      hotelLat: hotel?.lat ?? profile.hotelLat,
+      hotelLng: hotel?.lng ?? profile.hotelLng,
+    });
+  });
+  document.getElementById('hotel-gate-selector')?.addEventListener('change', () => {
+    const result = document.getElementById('nearest-gate-compass-box');
+    if (result) result.hidden = true;
+    renderGateWayfinder();
+  });
   document.getElementById('calc-sar')?.addEventListener('input', updateCurrencyCalculation);
   document.getElementById('rate-sar-egp')?.addEventListener('input', updateCurrencyCalculation);
 

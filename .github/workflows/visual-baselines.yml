@@ -15,7 +15,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx playwright install chromium
-      - run: npx playwright test tests/e2e/consistency.spec.ts tests/e2e/motion-tables.spec.ts --update-snapshots
+      - run: npx playwright test tests/e2e/consistency.spec.ts tests/e2e/motion-tables.spec.ts tests/e2e/category-navigation.spec.ts --update-snapshots
       - uses: actions/upload-artifact@v4
         with:
           name: linux-visual-baselines

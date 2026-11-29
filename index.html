@@ -394,6 +394,7 @@
   <link rel="stylesheet" href="/src/ui/styles/consistency.css">
   <link rel="stylesheet" href="/src/ui/styles/tables.css">
   <link rel="stylesheet" href="/src/ui/styles/interactions.css">
+  <link rel="stylesheet" href="/src/ui/styles/category-navigation.css">
 </head>
 <body class="pilgrim-companion">
   <a href="#main-content" class="skip-link" data-i18n="nav.skip">تخطي إلى المحتوى الرئيسي</a>
@@ -659,37 +660,18 @@
 
     <!-- TAB 2: HARAMAIN ATLAS, GATES COMPASS & ZIYARAT -->
     <section id="tab-haram-atlas" class="tab-view" hidden>
-      <div id="atlas-task-launcher" class="atlas-task-launcher"></div>
-      <section class="page-section" aria-labelledby="gates-wayfinder-heading">
-        <div class="section-head">
-          <h2 id="gates-wayfinder-heading" class="card-title" data-i18n="gates.title">🧭 دليل بوابات الحرمين ومسار العودة لفندقك</h2>
-          <span class="badge badge-success" data-i18n="atlas.badge">مكة المكرمة + المدينة المنورة</span>
-        </div>
-        <div style="display:flex;gap:0.75rem;align-items:end;flex-wrap:wrap;margin-bottom:0.85rem;">
-          <div style="flex:1 1 260px;">
-            <label for="hotel-gate-selector" class="field-label" data-i18n="gates.hotelLabel">اختر منطقة فندق إقامتك:</label>
-            <select id="hotel-gate-selector" class="field-input">
-              <option value="kiswah" selected>🏨 فندق أبراج الكسوة (جرول / التيسير)</option>
-              <option value="clock">🏨 وقف الملك عبد العزيز / أبراج البيت (أجياد)</option>
-              <option value="jabal-omar">🏨 فنادق جبل عمر / إبراهيم الخليل (الشبيكة)</option>
-              <option value="ghazza">🏨 فنادق الغزة وريع بخش (المروة)</option>
-            </select>
-          </div>
-          <button type="button" id="btn-find-nearest-gate" class="btn btn-primary" data-i18n="compass.btn">🧭 حدد أقرب بوابة لي الآن (GPS)</button>
-        </div>
-        <div id="nearest-gate-compass-box" class="info-box-warn" role="status" hidden style="margin-bottom:0.85rem;"></div>
-        <div id="gate-result-box"></div>
-      </section>
-
-      <section class="page-section" aria-labelledby="atlas-main-heading">
-        <div class="section-head">
-          <h2 id="atlas-main-heading" class="card-title" data-i18n="atlas.title">⛩️ أطلس أبواب الكعبة والحرمين والمزارات والمنافع</h2>
-          <span class="badge badge-primary" data-i18n="atlas.benefitsBadge">موثق بالصور والمراجع</span>
-        </div>
-        <p class="section-lead" data-i18n="atlas.intro">
-          تعرّف بالصور الواقعية على باب الكعبة المشرفة والملتزم وحِجر إسماعيل والمسعى، وبوابات مكة والمدينة، والمزارات التاريخية والميقات، مع الخدمات المجانية الموثقة رسمياً.
-        </p>
-        <div class="atlas-filter-bar" role="group" aria-label="تصفية أقسام الحرمين والمزارات">
+      <div class="section-intro category-intro"><h2 data-i18n="guide.atlas.title">الحرمين</h2><p data-i18n="guide.atlas.intro">دليل الأماكن والخدمات وطريق العودة لفندقك.</p></div>
+      <nav id="atlas-section-nav" class="category-nav" aria-label="أقسام دليل الحرمين" data-i18n-aria-label="guide.atlas.nav"></nav>
+      <div id="atlas-panel-explore" data-category-panel="haram-atlas:explore">
+      <section class="page-section category-results" aria-labelledby="atlas-main-heading">
+        <h3 id="atlas-main-heading" class="sr-only" data-i18n="guide.atlas.explore">دليل الأماكن</h3>
+        <div class="category-controls">
+        <search style="display:block;margin-bottom:1.15rem;">
+          <label for="atlas-search-input" class="field-label" data-i18n="atlas.searchLabel">ابحث برقم البوابة أو اسم المعلم أو الخدمة:</label>
+          <div class="category-search-field"><input type="search" id="atlas-search-input" maxlength="200" name="atlasSearch" enterkeyhint="search" autocorrect="off" spellcheck="false" class="field-input" placeholder="مثال: بوابة 79، بوابة 25، الروضة، قباء، كرسي، زمزم..." data-i18n-placeholder="atlas.searchPh"><button type="button" class="btn btn-secondary category-clear" data-category-clear="haram-atlas" aria-label="مسح البحث" data-i18n-aria-label="guide.clear" hidden>×</button></div>
+          <p id="atlas-search-status" role="status" style="font-size:0.84rem;color:var(--text-muted);margin-top:0.35rem;" hidden></p>
+        </search>
+        <div class="atlas-filter-bar" role="group" aria-label="تصفية أقسام الحرمين والمزارات" data-i18n-aria-label="guide.atlas.topics">
           <button type="button" class="btn btn-secondary atlas-filter-btn" data-atlas-filter="ALL" aria-pressed="true" data-i18n="atlas.filter.all">🕌 الكل</button>
           <button type="button" class="btn btn-secondary atlas-filter-btn" data-atlas-filter="KAABA_CORE" aria-pressed="false" data-i18n="atlas.filter.kaaba">🕋 الكعبة والمسعى</button>
           <button type="button" class="btn btn-secondary atlas-filter-btn" data-atlas-filter="MAKKAH_GATE" aria-pressed="false" data-i18n="atlas.filter.makkah">🚪 أبواب الحرم المكي</button>
@@ -697,12 +679,10 @@
           <button type="button" class="btn btn-secondary atlas-filter-btn" data-atlas-filter="ZIYARAT" aria-pressed="false" data-i18n="atlas.filter.ziyarat">🕌 المزارات والميقات</button>
           <button type="button" class="btn btn-secondary atlas-filter-btn" data-atlas-filter="SERVICES" aria-pressed="false" data-i18n="atlas.filter.services">🎁 المنافع والأنظمة الرسمية</button>
         </div>
-        <search style="display:block;margin-bottom:1.15rem;">
-          <label for="atlas-search-input" class="field-label" data-i18n="atlas.searchLabel">ابحث برقم البوابة أو اسم المعلم أو الخدمة:</label>
-          <input type="search" id="atlas-search-input" name="atlasSearch" enterkeyhint="search" autocorrect="off" spellcheck="false" class="field-input" placeholder="مثال: بوابة 79، بوابة 25، الروضة، قباء، كرسي، زمزم..." data-i18n-placeholder="atlas.searchPh">
-          <p id="atlas-search-status" role="status" style="font-size:0.84rem;color:var(--text-muted);margin-top:0.35rem;" hidden></p>
-        </search>
 
+
+        </div>
+        <div id="atlas-empty-state" class="category-empty" hidden><h3 data-i18n="guide.empty">لا توجد نتائج مطابقة</h3><p data-i18n="guide.emptyHelp">جرّب كلمة أخرى أو ابحث في جميع الموضوعات.</p><button type="button" class="btn btn-secondary" data-category-reset="haram-atlas" data-i18n="guide.searchAll">ابحث في جميع الموضوعات</button><button type="button" class="btn btn-secondary" data-category-clear="haram-atlas" data-i18n="guide.clear">مسح البحث</button></div>
         <div id="haram-atlas-cards" class="grid-2" style="margin-bottom:0;"></div>
       </section>
 
@@ -741,34 +721,59 @@
           <div id="haramain-field-guides" class="divided-list"></div>
         </section>
       </div>
+      </div>
+      <div id="atlas-panel-hotel" data-category-panel="haram-atlas:hotel" hidden>
+      <section class="page-section" aria-labelledby="gates-wayfinder-heading">
+        <div class="section-head">
+          <h2 id="gates-wayfinder-heading" class="card-title" data-i18n="gates.title">🧭 دليل بوابات الحرمين ومسار العودة لفندقك</h2>
+          <span class="badge badge-success" data-i18n="atlas.badge">مكة المكرمة + المدينة المنورة</span>
+        </div>
+        <div style="display:flex;gap:0.75rem;align-items:end;flex-wrap:wrap;margin-bottom:0.85rem;">
+          <div style="flex:1 1 260px;">
+            <label for="hotel-gate-selector" class="field-label" data-i18n="gates.hotelLabel">اختر منطقة فندق إقامتك:</label>
+            <select id="hotel-gate-selector" class="field-input">
+              <option value="kiswah" selected>🏨 فندق أبراج الكسوة (جرول / التيسير)</option>
+              <option value="clock">🏨 وقف الملك عبد العزيز / أبراج البيت (أجياد)</option>
+              <option value="jabal-omar">🏨 فنادق جبل عمر / إبراهيم الخليل (الشبيكة)</option>
+              <option value="ghazza">🏨 فنادق الغزة وريع بخش (المروة)</option>
+            </select>
+          </div>
+          <button type="button" id="btn-find-nearest-gate" class="btn btn-primary" data-i18n="compass.btn">🧭 حدد أقرب بوابة لي الآن (GPS)</button>
+        </div>
+        <div id="nearest-gate-compass-box" class="info-box-warn" role="status" hidden style="margin-bottom:0.85rem;"></div>
+        <div id="gate-result-box"></div>
+      </section>
+
+      </div>
     </section>
 
     <!-- TAB 3: UNIFIED FIQH, WOMEN'S FIQH & VERIFIED SOURCES -->
     <section id="tab-fiqh" class="tab-view" hidden>
-      <div class="section-intro"><h2 data-i18n="workspace.fiqhTitle">إجابة واضحة، ومصدر تقرؤه</h2><p data-i18n="workspace.fiqhIntro">ابحث حسب الموقف، ثم افتح التفصيل عندما تحتاجه.</p></div>
+      <div class="section-intro category-intro"><h2 data-i18n="guide.fiqh.title">الفقه والمصادر</h2><p data-i18n="guide.fiqh.intro">ابحث عن مسألتك أو اختر الأداة التي تحتاجها.</p></div>
+      <nav id="fiqh-section-nav" class="category-nav" aria-label="أقسام الفقه والمصادر" data-i18n-aria-label="guide.fiqh.nav"></nav>
 
 
 
-      <section class="page-section" aria-labelledby="fiqh-main-heading">
-        <div class="section-head">
-          <h2 id="fiqh-main-heading" class="card-title" data-i18n="fiqh.unifiedTitle">📖 موسوعة الفقه وأحكام المعتمرة (موثقة بالأدلة)</h2>
-          <span class="badge badge-success" data-i18n="women.badge">مع ذكر المذاهب والتخريج</span>
-        </div>
+      <section id="fiqh-panel-rulings" class="page-section category-results" data-category-panel="fiqh:rulings" aria-labelledby="fiqh-main-heading">
+        <h3 id="fiqh-main-heading" class="sr-only" data-i18n="guide.fiqh.rulings">المسائل الفقهية</h3>
+        <div class="category-controls">
         <search style="display:block;margin-bottom:0.65rem;">
           <label for="fiqh-search-input" class="field-label" data-i18n="fiqh.searchLabel">ابحث في المسائل الفقهية وأحكام المرأة:</label>
-          <input type="search" id="fiqh-search-input" name="fiqhSearch" enterkeyhint="search" autocorrect="off" spellcheck="false" class="field-input" placeholder="مثال: وضوء، طواف، حيض، استحاضة، ميقات، نقاب، عطر...">
+          <div class="category-search-field"><input type="search" id="fiqh-search-input" maxlength="200" name="fiqhSearch" enterkeyhint="search" autocorrect="off" spellcheck="false" class="field-input" placeholder="مثال: وضوء، طواف، حيض، ميقات..." data-i18n-placeholder="guide.fiqh.searchPh"><button type="button" class="btn btn-secondary category-clear" data-category-clear="fiqh" aria-label="مسح البحث" data-i18n-aria-label="guide.clear" hidden>×</button></div>
+          <p id="fiqh-search-status" class="category-result-count" role="status" aria-live="polite"></p>
         </search>
-        <div class="atlas-filter-bar" role="group" aria-label="تصفية المسائل الفقهية">
+        <div class="atlas-filter-bar" role="group" aria-label="تصفية المسائل الفقهية" data-i18n-aria-label="guide.fiqh.topics">
           <button type="button" class="btn btn-secondary atlas-filter-btn" data-fiqh-filter="ALL" aria-pressed="true" data-i18n="fiqh.filter.all">📚 الكل</button>
           <button type="button" class="btn btn-secondary atlas-filter-btn" data-fiqh-filter="IHRAM_MIQAT" aria-pressed="false" data-i18n="fiqh.filter.ihram">✈️ الإحرام والميقات</button>
           <button type="button" class="btn btn-secondary atlas-filter-btn" data-fiqh-filter="TAWAF_SAI" aria-pressed="false" data-i18n="fiqh.filter.tawaf">🕋 الطواف والسعي</button>
           <button type="button" class="btn btn-secondary atlas-filter-btn" data-fiqh-filter="WOMEN" aria-pressed="false" data-i18n="fiqh.filter.women">🧕 فقه المرأة</button>
         </div>
 
+        </div>
         <div id="fiqh-rulings-list"></div>
       </section>
 
-      <details id="doubt-calculator" class="quiet-disclosure"><summary class="quiet-disclosure-summary"><strong data-i18n="fiqh.doubtTitle">حاسبة الشك في عدد الأشواط</strong></summary><div class="disclosure-body">
+      <div id="fiqh-panel-counter" data-category-panel="fiqh:counter" hidden><details id="doubt-calculator" class="quiet-disclosure"><summary class="quiet-disclosure-summary"><strong data-i18n="fiqh.doubtTitle">حاسبة الشك في عدد الأشواط</strong></summary><div class="disclosure-body">
         <div class="section-head">
           <h2 id="doubt-calc-heading" class="card-title" style="color:var(--gold-dark);" data-i18n="fiqh.doubtTitle">⚖️ حاسبة الشك في عدد أشواط الطواف والسعي</h2>
           <span class="badge badge-warning" data-i18n="fiqh.doubtBadge">قاعدة: البناء على اليقين</span>
@@ -800,9 +805,9 @@
           <button type="button" class="btn btn-primary btn-compact" id="btn-calc-doubt" data-i18n="fiqh.doubtBtn">احسب الحكم الشرعي</button>
         </div>
         <div id="lap-doubt-result" class="info-box-warn" role="status" style="display:none;margin-top:0.85rem;"></div>
-      </div></details>
+      </div></details></div>
 
-      <section class="page-section" aria-labelledby="roommate-charter-heading">
+      <section id="fiqh-panel-etiquette" class="page-section" data-category-panel="fiqh:etiquette" hidden aria-labelledby="roommate-charter-heading">
         <div class="section-head">
           <h2 id="roommate-charter-heading" class="card-title" data-i18n="fiqh.roommateTitle">🤝 ميثاق السكن المشترك وأخلاق رفقاء الغرفة</h2>
           <span class="badge badge-primary" data-i18n="fiqh.roommateBadge">آداب الصحبة في العمرة</span>
@@ -815,11 +820,12 @@
         </div>
       </section>
 
-      <details id="practice-disclosure" class="quiet-disclosure practice-disclosure"><summary class="quiet-disclosure-summary"><strong data-i18n="workspace.practice">تدرّب على مواقف العمرة</strong></summary>
+      <div id="fiqh-panel-practice" data-category-panel="fiqh:practice" hidden><details id="practice-disclosure" class="quiet-disclosure practice-disclosure"><summary class="quiet-disclosure-summary"><strong data-i18n="workspace.practice">تدرّب على مواقف العمرة</strong></summary>
       <div id="umrah-readiness-quiz-container"></div>
       </details>
 
-      <div id="editorial-methodology-box" style="padding-top:1rem;"></div>
+      </div>
+      <section id="fiqh-panel-sources" data-category-panel="fiqh:sources" hidden><h3 data-i18n="guide.fiqh.sources">المصادر ومنهج المراجعة</h3><div id="editorial-methodology-box" style="padding-top:1rem;"></div></section>
     </section>
 
     <!-- TAB 4: TRIP WALLET (PACKING, NUSUK WALLET, TAXI, CURRENCY & HOTLINES) -->
