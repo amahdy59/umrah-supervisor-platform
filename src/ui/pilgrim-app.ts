@@ -1,3 +1,4 @@
+import { initWelcome } from './pilgrim/welcome-view.js';
 import { PrayerTimesEngine, CityLocation } from '../guidance/prayer-times.js';
 import { TawafCounter, SaiCounter } from '../guidance/rituals-and-best-practices.js';
 import { FiqhAssistant } from '../guidance/whatsapp-and-fiqh.js';
@@ -354,9 +355,7 @@ function renderProfileUI(): void {
   setText('badge-bus', profile.busNumber);
   setText('badge-sup-phone', profile.supervisorPhone);
   setText('sos-meeting-point', profile.meetingPoint);
-  const localizedTripTitle =
-    isEn && profile.tripTitle === DEFAULT_PROFILE.tripTitle ? 'Shaaban Blessed Umrah Group' : profile.tripTitle;
-  setText('header-trip-subtitle', `${localizedTripTitle} • ${getTripStageLabel(profile.tripStage)}`);
+
 
   const callSupLink = document.getElementById('call-supervisor-link') as HTMLAnchorElement | null;
   if (callSupLink) {
@@ -390,7 +389,7 @@ function renderProfileUI(): void {
   }
 
   setText('cert-pilgrim-name', profile.fullName);
-  setText('cert-trip-title', localizedTripTitle);
+  setText('cert-trip-title', isEn && profile.tripTitle === DEFAULT_PROFILE.tripTitle ? 'Shaaban Blessed Umrah Group' : profile.tripTitle);
   setText('cert-hijri-date', getMakkahHijriDate());
   setText(
     'cert-supervisor-name',
@@ -2093,6 +2092,7 @@ function switchTab(rawTab: string, pushHistory: boolean = true, scrollToTop: boo
 }
 
 window.addEventListener('DOMContentLoaded', () => {
+  initWelcome();
   initThemeSync();
   initLanguage();
   updateThemeButtonLabel();

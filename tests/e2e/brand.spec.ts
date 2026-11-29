@@ -112,7 +112,7 @@ test.describe('Sheikh Mostafa Flefel & Abshirou Branding E2E', () => {
     await page.click('#settings-modal [data-close-dialog="settings-modal"]');
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
-    await expect(page.locator('#header-trip-subtitle')).toContainText('Shaaban Blessed Umrah Group');
+    await expect(page.locator('#header-trip-subtitle')).toHaveCount(0);
     await expect(abshirouTab).toContainText('Sheikh Mostafa Flefel (Abu Radwa)');
     await expect(abshirouTab).toContainText('Granada Tourism Co. — License #1094');
     await expect(page.locator('#app-brand-footer')).toContainText('WhatsApp Sheikh (01040414659)');

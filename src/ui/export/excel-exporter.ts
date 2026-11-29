@@ -165,7 +165,7 @@ async function serializeWorkbook(sheets: ExportSheet[]): Promise<Uint8Array> {
 }
 
 function computeMemberOverdueCount(m: GameyaRecord, departureDateStr: string): number {
-  return buildSharedScheduleSummary(m, departureDateStr).summary.overdueCount;
+  return buildSharedScheduleSummary(m, 'Umrah Plan', departureDateStr).summary.overdueCount;
 }
 
 function appendInstallmentWorksheets(wb: ExportSheet[], group: GroupWorkspace, isEn: boolean): void {
@@ -192,7 +192,7 @@ function appendInstallmentWorksheets(wb: ExportSheet[], group: GroupWorkspace, i
   const curFmt = currencyFormat(isEn);
   group.gameya.forEach((m, idx) => {
     const rIdx = idx + 5;
-    const overdue = computeMemberOverdueCount(m, s.endDate);
+    const overdue = computeMemberOverdueCount(m, s.startDate);
     const rem = Math.max(0, m.totalTarget - m.totalPaid);
     const statusLabel =
       rem === 0

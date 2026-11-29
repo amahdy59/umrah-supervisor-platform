@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test';
 
 /** Measure rendered boxes; a visually shifted icon must fail even if Axe passes. */
 export async function expectAlignedControlIcons(page: Page): Promise<void> {
-  const errors = await page.locator('.btn .ui-icon, .header-chip-btn .ui-icon, #utility-menu .ui-icon').evaluateAll(icons => icons.flatMap(icon => {
+  const errors = await page.locator('.btn .ui-icon, .mode-btn .ui-icon, .header-chip-btn .ui-icon, #utility-menu .ui-icon').evaluateAll(icons => icons.flatMap(icon => {
     const box = icon.getBoundingClientRect();
     if (!box.width || !box.height) return [];
     const control = icon.closest('button, a');

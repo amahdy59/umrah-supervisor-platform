@@ -106,7 +106,6 @@
         <div class="logo-icon" aria-hidden="true">📋</div>
         <div class="app-title">
           <h1 data-i18n="app.supervisor.title">أبشروا مع مصطفى فليفل</h1><span class="app-tagline" data-i18n="app.supervisor.tagline">بوابة المشرف</span>
-          <p id="header-active-stage">شركة غرناطة للسياحة (ترخيص ١٠٩٤) • إدارة الأفواج، سجل الأشخاص، والأقساط</p>
         </div>
       </div>
 
@@ -132,10 +131,10 @@
     <nav class="top-primary-nav" aria-label="أقسام لوحة المشرف">
       <div class="nav-list-inline">
         <button type="button" class="mode-btn active" data-tab-target="manifest" data-i18n="sup.nav.manifest" aria-current="page">🚌 الأفواج والتسكين</button>
-        <button type="button" class="mode-btn" data-tab-target="people" data-i18n="sup.nav.people">👥 سجل الأشخاص</button>
+        <button type="button" class="mode-btn" data-tab-target="people" data-i18n="sup.nav.people">👥 الأشخاص</button>
         <button type="button" class="mode-btn" data-tab-target="gameya" data-i18n="sup.nav.gameya">💰 الأقساط والجمعية</button>
-        <button type="button" class="mode-btn" data-tab-target="whatsapp" data-i18n="sup.nav.whatsapp">💬 رسائل الواتساب</button>
-        <button type="button" class="mode-btn" data-tab-target="logistics-health" data-i18n="sup.nav.logistics">🧳 الأمتعة والطب والطباعة</button>
+        <button type="button" class="mode-btn" data-tab-target="whatsapp" data-i18n="sup.nav.whatsapp">💬 الواتساب</button>
+        <button type="button" class="mode-btn" data-tab-target="logistics-health" data-i18n="sup.nav.logistics">🧳 الخدمات</button>
         <button type="button" class="mode-btn" data-tab-target="sos" data-i18n="sup.nav.sos">🚨 الطوارئ</button>
       </div>
     </nav>
@@ -240,7 +239,7 @@
     <section id="tab-people" class="tab-view" hidden>
       <section class="page-section" aria-labelledby="sup-people-heading">
         <div class="section-head">
-          <h2 id="sup-people-heading" class="card-title" data-i18n="sup.people.title">👥 سجل الأشخاص الدائم عبر الرحلات (CRM)</h2>
+          <h2 id="sup-people-heading" class="card-title" data-i18n="sup.people.title">👥 سجل المعتمرين</h2>
           <div style="display:flex;gap:0.45rem;align-items:center;flex-wrap:wrap;">
             <span class="badge badge-warning" id="people-count-badge"></span>
             <button type="button" id="btn-open-add-person" class="btn btn-primary btn-compact" data-i18n="sup.btn.addPerson">➕ إضافة شخص للسجل</button>
@@ -303,7 +302,15 @@
             <input type="search" id="gameya-search" name="gameyaSearch" enterkeyhint="search" autocorrect="off" spellcheck="false" class="field-input" placeholder="🔍 ابحث باسم المشترك أو رقم الهاتف..." data-i18n-placeholder="sup.search.gameyaPh">
           </search>
         </div>
-        <div id="gameya-filter-status" class="sr-only" role="status" aria-live="polite"></div>
+        <div class="installment-sort">
+          <label for="gameya-sort" data-i18n="sup.sort.label">ترتيب</label>
+          <select id="gameya-sort" class="field-input">
+            <option value="due" data-i18n="sup.sort.due">الأقرب استحقاقاً</option>
+            <option value="balance" data-i18n="sup.sort.balance">الأعلى متبقياً</option>
+            <option value="name" data-i18n="sup.sort.name">الاسم</option>
+          </select>
+        </div>
+        <div id="gameya-filter-status" class="installment-note" role="status" aria-live="polite"></div>
 
         <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="gameya-caption">
           <table class="gameya-table">
@@ -331,7 +338,7 @@
     <section id="tab-whatsapp" class="tab-view" hidden>
       <section class="page-section" aria-labelledby="sup-wa-heading">
         <div class="section-head">
-          <h2 id="sup-wa-heading" class="card-title" data-i18n="sup.whatsapp.title">💬 رسائل الواتساب الموجهة للفوج</h2>
+          <h2 id="sup-wa-heading" class="card-title" data-i18n="sup.whatsapp.title">💬 الواتساب الموجهة للفوج</h2>
           <div style="display:flex;gap:0.45rem;align-items:center;flex-wrap:wrap;">
             <span class="badge badge-success" data-i18n="sup.badge.waAuto">تترتب تلقائياً حسب مرحلة الفوج الحالية</span>
             <a href="/?tab=haram-atlas" target="_blank" rel="noopener" class="btn btn-secondary btn-compact" style="text-decoration:none;" data-i18n="sup.link.visitorAtlas">⛩️ دليل الحرمين والزوار (تطبيق المعتمر) ↗</a>
@@ -492,7 +499,7 @@
   <div id="sup-more-popover" class="more-popover" popover="auto">
     <div style="font-weight:800;margin-bottom:0.55rem;color:var(--primary-ink);" data-i18n="sup.popoverNavTitle">أقسام لوحة المشرف الإضافية</div>
     <nav class="more-popover-grid" aria-label="أقسام إضافية للمشرف">
-      <button type="button" class="btn btn-secondary" style="justify-content:flex-start;" data-tab-target="logistics-health" data-i18n="sup.nav.logistics">🧳 الأمتعة والطب والطباعة</button>
+      <button type="button" class="btn btn-secondary" style="justify-content:flex-start;" data-tab-target="logistics-health" data-i18n="sup.nav.logistics">🧳 الخدمات</button>
       <button type="button" class="btn btn-secondary" style="justify-content:flex-start;" data-tab-target="sos" data-i18n="sup.nav.sos">🚨 الطوارئ والموارد الرسمية</button>
       <a href="/" class="btn btn-gold" style="justify-content:flex-start;text-decoration:none;" data-i18n="tools.pilgrimApp">🤲 معاينة تطبيق المعتمر</a>
     </nav>
@@ -739,7 +746,7 @@
         <div class="form-inline-grid" style="margin-bottom:0.7rem;">
           <div>
             <label for="pay-amount" class="field-label"><span data-i18n="sup.modal.payAmountLbl">المبلغ المدفوع (ج.م):</span><span class="req-star" aria-hidden="true">*</span></label>
-            <input id="pay-amount" name="payAmount" type="number" inputmode="decimal" min="1" step="0.01" enterkeyhint="next" class="field-input" aria-describedby="pay-projection-preview" data-error="pay-amount-error" required>
+            <input id="pay-amount" name="payAmount" type="number" inputmode="decimal" min="0.01" step="0.01" enterkeyhint="next" class="field-input" aria-describedby="pay-projection-preview" data-error="pay-amount-error" required>
             <div id="pay-amount-error" class="field-error-msg">❌ أدخل مبلغاً صحيحاً أكبر من الصفر (ولا يتجاوز المتبقي).</div>
           </div>
           <div><label for="pay-date" class="field-label" data-i18n="sup.modal.payDateLbl">تاريخ السداد:</label><input id="pay-date" name="payDate" type="date" class="field-input"></div>

@@ -45,6 +45,8 @@ for (const path of ['/', '/supervisor']) {
       assert(html.includes('id="learning-path"'), 'Learning path entry is missing');
       assert(html.includes('id="everyday-essentials"'), 'Everyday essentials entry is missing');
       assert(html.includes('id="site-welcome"'), 'Home introduction is missing');
+      assert(!html.includes('id="header-trip-subtitle"'), 'Removed trip subtitle is still present');
+      assert(html.includes('id="btn-toggle-welcome"'), 'Collapsible introduction is missing');
     }
     assert(response.headers.get('referrer-policy') === 'no-referrer', 'Referrer-Policy missing');
     assert(response.headers.get('x-content-type-options') === 'nosniff', 'nosniff header missing');

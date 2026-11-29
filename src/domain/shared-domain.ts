@@ -156,25 +156,16 @@ function computeMemberScheduleSummaryUncached(
     planType: m.planType,
     installmentCount: Math.max(1, m.installmentCount),
   });
-  if (m.payments.length > 0) {
-    for (const p of m.payments) {
-      if (p.amount > 0) {
-        group.recordFlexiblePayment({
-          memberId: m.id,
-          amount: Money.fromDecimal(p.amount, 'EGP'),
-          method: p.method,
-          supervisorId: 'sup',
-          transactionRef: p.ref,
-        });
-      }
+  // Preserve an imported aggregate balance when later payments have individual logs.
+  const loggedMinor = m.payments.reduce((sum, payment) => sum + Money.fromDecimal(Math.max(0, payment.amount), 'EGP').minorAmount, 0);
+  const openingMinor = Math.max(0, Money.fromDecimal(m.totalPaid, 'EGP').minorAmount - loggedMinor);
+  if (openingMinor > 0) {
+    group.recordFlexiblePayment({ memberId: m.id, amount: Money.fromDecimal(Math.min(openingMinor / 100, m.totalTarget), 'EGP'), method: PaymentMethod.CASH, supervisorId: 'sup' });
+  }
+  for (const p of m.payments) {
+    if (p.amount > 0) {
+      group.recordFlexiblePayment({ memberId: m.id, amount: Money.fromDecimal(p.amount, 'EGP'), method: p.method, supervisorId: 'sup', transactionRef: p.ref });
     }
-  } else if (m.totalPaid > 0) {
-    group.recordFlexiblePayment({
-      memberId: m.id,
-      amount: Money.fromDecimal(Math.min(m.totalPaid, m.totalTarget), 'EGP'),
-      method: PaymentMethod.CASH,
-      supervisorId: 'sup',
-    });
   }
   const summary = group.getMemberSummary(m.id);
   return { group, items, summary };
@@ -195,7 +186,7 @@ export function buildSharedScheduleSummary(
   }
   const paymentsSig = m.payments.map((p) => `${p.id}:${p.amount}:${p.method}`).join('|');
   const todayBucket = new Date().toISOString().slice(0, 10);
-  const cacheKey = `${m.id}::${m.planType}::${m.totalTarget}::${m.downPayment}::${m.installmentCount}::${m.totalPaid}::${m.startDateIso}::${departureDateStr || ''}::${paymentsSig}::${todayBucket}`;
+  const cacheKey = `${m.id}::${m.turnMonth}::${m.name}::${m.phone}::${tripTitle}::${m.planType}::${m.totalTarget}::${m.downPayment}::${m.installmentCount}::${m.totalPaid}::${m.startDateIso}::${departureDateStr || ''}::${paymentsSig}::${todayBucket}`;
   const hit = scheduleMemoCache.get(cacheKey);
   if (hit) return hit;
   if (scheduleMemoCache.size > 250) {

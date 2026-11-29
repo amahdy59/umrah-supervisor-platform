@@ -3,7 +3,7 @@
 const PROFILE_KEYS = [
   'name', 'passport', 'gender', 'room', 'bus', 'hotelKey', 'hotel', 'address',
   'hotelPhone', 'supName', 'supPhone', 'trip', 'code', 'stage', 'meeting', 'med',
-  'payPlan', 'payTarget', 'payPaid', 'payDown', 'payCount', 'payStart', 'token',
+  'payPlan', 'payTarget', 'payPaid', 'payDown', 'payCount', 'payStart', 'payDeparture', 'payTurn', 'token',
 ];
 
 export function readProfileLink(url: URL): URLSearchParams {

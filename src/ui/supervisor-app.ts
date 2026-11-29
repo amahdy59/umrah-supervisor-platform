@@ -1,3 +1,4 @@
+import { remainingInstallmentBalance, validPaymentAmount } from '../domain/installment-snapshot.js';
 import {
   Gender,
   RoomType,
@@ -365,6 +366,7 @@ let rootState: MultiGroupRootState = createInitialState();
 let manifestFilter = '';
 let peopleFilter = '';
 let gameyaFilter: 'ALL' | 'OVERDUE' | 'ACTIVE' | 'PAID' | 'ROSCA' = 'ALL';
+let gameyaSort = 'due';
 let gameyaSearch = '';
 let activePaymentMemberId = '';
 
@@ -504,7 +506,7 @@ function renderAttentionQueueStrip(): void {
   const unroomedCount = active.pilgrims.filter((p) => !p.roomNumber || p.roomNumber.trim() === '').length;
   const expiringPassports = dir.getExpiringPassports(tripStart, 6).length;
   const overdueInstallments = active.gameya.filter(
-    (m) => buildScheduleSummaryForMember(m, active.settings.endDate).summary.overdueCount > 0
+    (m) => buildScheduleSummaryForMember(m, active.settings.startDate).summary.overdueCount > 0
   ).length;
   const activeSos = active.sosAlerts.filter((a) => !a.resolved).length;
   const mobilityCount = active.medical.filter(
@@ -577,11 +579,6 @@ function renderGroupSwitcher(): void {
           `<option value="${escapeHtml(g.id)}" ${g.id === rootState.activeGroupId ? 'selected' : ''}>${escapeHtml(g.settings.tripTitle)} (${escapeHtml(getTripStageLabel(g.settings.status))})</option>`
       )
       .join('');
-  }
-  const active = getActiveGroup();
-  const stageBadge = document.getElementById('header-active-stage');
-  if (stageBadge) {
-    stageBadge.textContent = `${active.settings.tripCode} • ${getTripStageLabel(active.settings.status)}`;
   }
 }
 
@@ -789,6 +786,8 @@ function buildPilgrimShareUrl(p: PilgrimRecord): string {
     qs.set('payDown', String(matchGameya.downPayment));
     qs.set('payCount', String(matchGameya.installmentCount));
     qs.set('payStart', matchGameya.startDateIso);
+    if (s.startDate) qs.set('payDeparture', s.startDate);
+    qs.set('payTurn', String(matchGameya.turnMonth));
   }
   return `${base}#${qs.toString()}`;
 }
@@ -812,6 +811,7 @@ async function publishPilgrimShareUrl(p: PilgrimRecord): Promise<string> {
         memberName: payment.name, tripTitle: s.tripTitle, planType: payment.planType,
         totalTarget: payment.totalTarget, totalPaid: payment.totalPaid, downPayment: payment.downPayment,
         installmentCount: payment.installmentCount, startDateIso: payment.startDateIso,
+        ...(s.startDate ? { departureDateIso: s.startDate } : {}), turnMonth: payment.turnMonth,
         supervisorName: s.supervisorName, supervisorPhone: s.supervisorPhone,
       } } : {}),
     },
@@ -1480,14 +1480,14 @@ function setCommsSubTab(sub: 'BROADCASTS' | 'WOMEN'): void {
 // TAB 3: ENHANCED INSTALLMENT PLANS & FLEXIBLE PAYMENTS
 // =========================================================================
 function buildScheduleSummaryForMember(m: GameyaRecord, departureDateStr: string) {
-  return buildSharedScheduleSummary(m, departureDateStr, getActiveGroup().settings.tripTitle);
+  return buildSharedScheduleSummary(m, getActiveGroup().settings.tripTitle, departureDateStr);
 }
 
 function buildReceiptMessage(tripTitle: string, supervisorName: string, m: GameyaRecord, amountPaid?: number): string {
   const isEn = getCurrentLanguage() === 'en';
   const loc = isEn ? 'en-US' : 'ar-EG';
   const curr = isEn ? 'EGP' : 'ج.م';
-  const remaining = Math.max(0, m.totalTarget - m.totalPaid);
+  const remaining = remainingInstallmentBalance(m.totalTarget, m.totalPaid);
   if (isEn) {
     return [
       `📋 *Official Payment Receipt - ${tripTitle}* 🕋`,
@@ -1520,9 +1520,14 @@ function updatePaymentProjectionPreview(m: GameyaRecord, amountVal: number): voi
   const isEn = getCurrentLanguage() === 'en';
   const loc = isEn ? 'en-US' : 'ar-EG';
   const curr = isEn ? 'EGP' : 'ج.م';
-  const currentRemaining = Math.max(0, m.totalTarget - m.totalPaid);
+  const currentRemaining = remainingInstallmentBalance(m.totalTarget, m.totalPaid);
   const clamped = Math.max(0, Math.min(amountVal || 0, currentRemaining));
-  const projectedRemaining = Math.max(0, currentRemaining - clamped);
+  const projectedRemaining = Money.fromDecimal(currentRemaining, 'EGP').subtract(Money.fromDecimal(clamped, 'EGP')).toDecimal();
+  if (!validPaymentAmount(amountVal, currentRemaining)) {
+    if (submitBtn) submitBtn.textContent = isEn ? 'Confirm payment' : 'تأكيد الدفعة';
+    if (box) box.textContent = isEn ? 'Enter a positive amount up to the balance, with at most two decimals.' : 'أدخل مبلغاً موجباً لا يتجاوز المتبقي، بمنزلتين عشريتين كحد أقصى.';
+    return;
+  }
   const pct = Math.min(100, Math.round(((m.totalPaid + clamped) / Math.max(1, m.totalTarget)) * 100));
 
   if (submitBtn) {
@@ -1549,19 +1554,19 @@ function updatePaymentProjectionPreview(m: GameyaRecord, amountVal: number): voi
       : `💡 بعد تسجيل <strong>${clamped.toLocaleString('ar-EG')} ج.م</strong> يصبح إجمالي السداد <strong>${pct}%</strong> والمتبقي <strong>${projectedRemaining.toLocaleString('ar-EG')} ج.م</strong>${projectedRemaining === 0 ? ' 🎉 (إغلاق كامل)' : ''}.`;
 }
 
-function openPaymentModalForMember(m: GameyaRecord): void {
+function openPaymentModalForMember(m: GameyaRecord, suggestedAmount?: number): void {
   const active = getActiveGroup();
   const isEn = getCurrentLanguage() === 'en';
   const loc = isEn ? 'en-US' : 'ar-EG';
   const curr = isEn ? 'EGP' : 'ج.م';
   activePaymentMemberId = m.id;
-  const { items, summary } = buildScheduleSummaryForMember(m, active.settings.endDate);
-  const rem = Math.max(0, m.totalTarget - m.totalPaid);
+  const { items, summary } = buildScheduleSummaryForMember(m, active.settings.startDate);
+  const rem = remainingInstallmentBalance(m.totalTarget, m.totalPaid);
   const nextDue = summary.nextDueItem ? summary.nextDueItem.remainingBalance.toDecimal() : rem;
   const nowMs = Date.now();
   const overdueSum = items
     .filter((it) => it.status !== InstallmentStatus.PAID && it.dueDate.getTime() < nowMs)
-    .reduce((acc, it) => acc + it.remainingBalance.toDecimal(), 0);
+    .reduce((acc, it) => acc + it.remainingBalance.minorAmount, 0) / 100;
 
   const memberBox = document.getElementById('pay-modal-member');
   if (memberBox) {
@@ -1571,13 +1576,17 @@ function openPaymentModalForMember(m: GameyaRecord): void {
   }
 
   const payForm = document.getElementById('payment-form') as HTMLFormElement | null;
-  if (payForm) setRadioGroupValue(payForm, 'payMethod', PaymentMethod.INSTAPAY);
+  if (payForm) {
+    setRadioGroupValue(payForm, 'payMethod', PaymentMethod.INSTAPAY);
+    const submit = payForm.querySelector<HTMLButtonElement>('[type=submit]');
+    if (submit) submit.disabled = false;
+  }
 
   const amountEl = document.getElementById('pay-amount') as HTMLInputElement | null;
   const dateEl = document.getElementById('pay-date') as HTMLInputElement | null;
   const refEl = document.getElementById('pay-ref') as HTMLInputElement | null;
   if (amountEl) {
-    amountEl.value = String(nextDue);
+    amountEl.value = String(suggestedAmount ?? nextDue);
     amountEl.max = String(rem);
     amountEl.setAttribute('aria-invalid', 'false');
   }
@@ -1629,7 +1638,7 @@ function openPaymentModalForMember(m: GameyaRecord): void {
     });
   }
 
-  updatePaymentProjectionPreview(m, nextDue);
+  updatePaymentProjectionPreview(m, suggestedAmount ?? nextDue);
   openDialogById('payment-modal');
   window.requestAnimationFrame(() => amountEl?.focus());
 }
@@ -1639,7 +1648,7 @@ function openScheduleModalForMember(m: GameyaRecord): void {
   const isEn = getCurrentLanguage() === 'en';
   const loc = isEn ? 'en-US' : 'ar-EG';
   const curr = isEn ? 'EGP' : 'ج.م';
-  const { items, summary } = buildScheduleSummaryForMember(m, active.settings.endDate);
+  const { items, summary } = buildScheduleSummaryForMember(m, active.settings.startDate);
   const title = document.getElementById('schedule-modal-title');
   const body = document.getElementById('schedule-modal-body');
   if (title) {
@@ -1650,7 +1659,7 @@ function openScheduleModalForMember(m: GameyaRecord): void {
   if (!body) return;
 
   const pct = Math.min(100, Math.round((m.totalPaid / Math.max(1, m.totalTarget)) * 100));
-  const rem = Math.max(0, m.totalTarget - m.totalPaid);
+  const rem = remainingInstallmentBalance(m.totalTarget, m.totalPaid);
   const nowMs = Date.now();
 
   const rowsHtml = items
@@ -1687,7 +1696,9 @@ function openScheduleModalForMember(m: GameyaRecord): void {
         <td data-label="${escapeHtml(t('sup.col.dueDate'))}">${it.dueDate.toLocaleDateString(loc)}</td>
         <td data-label="${escapeHtml(t('sup.col.dueAmount'))}">${it.amountDue.toDecimal().toLocaleString(loc)} ${curr}</td>
         <td data-label="${escapeHtml(t('sup.col.paidAmount'))}">${it.amountPaid.toDecimal().toLocaleString(loc)} ${curr}</td>
+        <td data-label="${isEn ? 'Remaining' : 'المتبقي'}">${it.remainingBalance.toDecimal().toLocaleString(loc)} ${curr}</td>
         <td data-label="${escapeHtml(t('sup.col.status'))}"><span class="badge ${badgeCls}">${badgeText}</span></td>
+        <td data-label="${isEn ? 'Payment' : 'دفعة'}">${it.remainingBalance.toDecimal() > 0 ? `<button type="button" class="btn btn-secondary btn-compact" data-pay-installment="${it.remainingBalance.toDecimal()}">${isEn ? 'Use amount' : 'استخدام المبلغ'}</button>` : '—'}</td>
       </tr>
     `;
     })
@@ -1696,7 +1707,7 @@ function openScheduleModalForMember(m: GameyaRecord): void {
   const logHtml =
     m.payments.length > 0
       ? `<h3 style="font-size:0.95rem;margin:1rem 0 0.5rem;color:var(--primary-ink);">${
-          isEn ? `Verified Payment Ledger (${m.payments.length})` : `سجل المدفوعات الموثق (${m.payments.length})`
+          isEn ? `Payment history (${m.payments.length})` : `سجل المدفوعات (${m.payments.length})`
         }</h3>
          <div style="display:flex;flex-direction:column;gap:0.45rem;">
            ${m.payments
@@ -1735,7 +1746,7 @@ function openScheduleModalForMember(m: GameyaRecord): void {
       </div>
     </div>
     <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="schedule-table-caption">
-      <table class="schedule-table">
+      <table class="schedule-table" role="table">
         <caption id="schedule-table-caption" class="sr-only">${isEn ? `Installment schedule for ${escapeHtml(m.name)}` : `جدول أقساط ${escapeHtml(m.name)}`}</caption>
         <thead>
           <tr>
@@ -1743,12 +1754,15 @@ function openScheduleModalForMember(m: GameyaRecord): void {
             <th scope="col">${isEn ? 'Due Date' : 'الاستحقاق'}</th>
             <th scope="col">${isEn ? 'Required' : 'المطلوب'}</th>
             <th scope="col">${isEn ? 'Paid' : 'المسدد'}</th>
+            <th scope="col">${isEn ? 'Remaining' : 'المتبقي'}</th>
             <th scope="col">${isEn ? 'Status' : 'الحالة'}</th>
+            <th scope="col">${isEn ? 'Payment' : 'دفعة'}</th>
           </tr>
         </thead>
         <tbody>${rowsHtml}</tbody>
       </table>
     </div>
+    <p class="installment-note">${isEn ? 'Payments cover the oldest outstanding installments first.' : 'تُوزّع الدفعات على أقدم الأقساط غير المسددة أولاً.'}</p>
     ${logHtml}
     <details class="ref-disclosure" style="margin-top:0.95rem;">
       <summary><span>${isEn ? '⚙️ Edit Plan or Remove Subscriber' : '⚙️ تعديل الخطة أو إزالة المشترك'}</span><span aria-hidden="true">▾</span></summary>
@@ -1813,6 +1827,12 @@ function openScheduleModalForMember(m: GameyaRecord): void {
     el.addEventListener('change', updateEditPreview);
   });
 
+  body.querySelectorAll<HTMLButtonElement>('[data-pay-installment]').forEach(button => {
+    button.addEventListener('click', () => {
+      closeDialogById('schedule-modal');
+      openPaymentModalForMember(m, Number(button.dataset.payInstallment));
+    });
+  });
   body.querySelectorAll<HTMLElement>('[data-copy-receipt]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const p = m.payments.find((x) => x.id === btn.dataset.copyReceipt);
@@ -1833,7 +1853,7 @@ function openScheduleModalForMember(m: GameyaRecord): void {
           const idx = m.payments.findIndex((x) => x.id === btn.dataset.voidPayment);
           if (idx === -1) return;
           const removed = m.payments.splice(idx, 1)[0];
-          m.totalPaid = m.payments.reduce((acc, x) => acc + x.amount, 0);
+          m.totalPaid = Money.fromDecimal(m.totalPaid, 'EGP').subtract(Money.fromDecimal(removed.amount, 'EGP')).toDecimal();
           void idbAppendLedgerAudit({
             id: `rev-${Date.now()}`,
             groupId: active.id,
@@ -1855,7 +1875,7 @@ function openScheduleModalForMember(m: GameyaRecord): void {
             isEn ? 'Undo' : 'تراجع',
             () => {
               m.payments.splice(idx, 0, removed);
-              m.totalPaid = m.payments.reduce((acc, x) => acc + x.amount, 0);
+              m.totalPaid = Money.fromDecimal(m.totalPaid, 'EGP').add(Money.fromDecimal(removed.amount, 'EGP')).toDecimal();
               saveState();
               renderAll();
               openScheduleModalForMember(m);
@@ -2102,17 +2122,19 @@ function renderGameyaTable(): void {
   if (!tbody) return;
 
   const enriched = active.gameya.map((m) => {
-    const { summary } = buildScheduleSummaryForMember(m, active.settings.endDate);
-    const remaining = Math.max(0, m.totalTarget - m.totalPaid);
+    const { summary } = buildScheduleSummaryForMember(m, active.settings.startDate);
+    const remaining = remainingInstallmentBalance(m.totalTarget, m.totalPaid);
     return { member: m, summary, overdueCount: summary.overdueCount, remaining };
   });
 
   renderGameyaSummaryAndRosca(enriched);
 
-  const q = gameyaSearch.toLowerCase().trim();
+  const normalizeSearch = (value: string) => value.toLowerCase().replace(/[٠-٩۰-۹]/g, digit =>
+    String('٠١٢٣٤٥٦٧٨٩'.includes(digit) ? '٠١٢٣٤٥٦٧٨٩'.indexOf(digit) : '۰۱۲۳۴۵۶۷۸۹'.indexOf(digit))).replace(/[\s()+-]/g, '');
+  const q = normalizeSearch(gameyaSearch);
   const visible = enriched.filter(({ member, overdueCount, remaining }) => {
     const matchesSearch =
-      !q || member.name.toLowerCase().includes(q) || member.phone.toLowerCase().includes(q);
+      !q || normalizeSearch(member.name).includes(q) || normalizeSearch(member.phone).includes(q);
     if (!matchesSearch) return false;
     if (gameyaFilter === 'OVERDUE') return remaining > 0 && overdueCount > 0;
     if (gameyaFilter === 'ACTIVE') return remaining > 0;
@@ -2121,6 +2143,12 @@ function renderGameyaTable(): void {
     return true;
   });
 
+  visible.sort((a, b) => {
+    if (gameyaSort === 'name') return a.member.name.localeCompare(b.member.name, loc);
+    if (gameyaSort === 'balance') return b.remaining - a.remaining || a.member.name.localeCompare(b.member.name, loc);
+    return (a.summary.nextDueItem?.dueDate.getTime() ?? Infinity) - (b.summary.nextDueItem?.dueDate.getTime() ?? Infinity)
+      || a.member.name.localeCompare(b.member.name, loc);
+  });
   updateGameyaFilterChips(enriched, visible.length);
 
   if (visible.length === 0) {
@@ -2132,7 +2160,14 @@ function renderGameyaTable(): void {
         : isEn
           ? 'No subscribers match your current filter or search.'
           : 'لا توجد نتائج مطابقة للتصفية أو البحث الحالي.'
-    }</td></tr>`;
+    }${active.gameya.length ? `<div><button type="button" class="btn btn-secondary btn-compact" id="btn-clear-gameya-filters">${isEn ? 'Clear filters' : 'مسح التصفية'}</button></div>` : ''}</td></tr>`;
+    document.getElementById('btn-clear-gameya-filters')?.addEventListener('click', () => {
+      gameyaFilter = 'ALL'; gameyaSearch = '';
+      const search = document.getElementById('gameya-search') as HTMLInputElement | null;
+      if (search) search.value = '';
+      renderGameyaTable();
+      search?.focus();
+    });
     return;
   }
 
@@ -2214,7 +2249,7 @@ function renderGameyaTable(): void {
       );
       const url = linkedPilgrim
         ? await publishPilgrimShareUrl(linkedPilgrim)
-        : `${window.location.origin}/#payPlan=${encodeURIComponent(m.planType)}&payTarget=${m.totalTarget}&payPaid=${m.totalPaid}&payDown=${m.downPayment}&payCount=${m.installmentCount}&payStart=${encodeURIComponent(m.startDateIso)}&name=${encodeURIComponent(m.name)}&trip=${encodeURIComponent(active.settings.tripTitle)}&code=${encodeURIComponent(active.settings.tripCode)}`;
+        : `${window.location.origin}/#payPlan=${encodeURIComponent(m.planType)}&payTarget=${m.totalTarget}&payPaid=${m.totalPaid}&payDown=${m.downPayment}&payCount=${m.installmentCount}&payStart=${encodeURIComponent(m.startDateIso)}${active.settings.startDate ? `&payDeparture=${encodeURIComponent(active.settings.startDate)}` : ''}&payTurn=${m.turnMonth}&supName=${encodeURIComponent(active.settings.supervisorName)}&supPhone=${encodeURIComponent(active.settings.supervisorPhone)}&name=${encodeURIComponent(m.name)}&trip=${encodeURIComponent(active.settings.tripTitle)}&code=${encodeURIComponent(active.settings.tripCode)}`;
       void copyToClipboard(
         url,
         isEn ? `🔗 Copied payment portal link for ${m.name}` : `🔗 تم نسخ رابط متابعة الأقساط لـ ${m.name}`
@@ -3428,6 +3463,11 @@ window.addEventListener('DOMContentLoaded', async () => {
     });
   });
 
+  document.getElementById('gameya-sort')?.addEventListener('change', (event) => {
+    gameyaSort = (event.target as HTMLSelectElement).value;
+    renderGameyaTable();
+  });
+
   document.getElementById('gameya-search')?.addEventListener('input', (e) => {
     gameyaSearch = (e.target as HTMLInputElement).value;
     renderGameyaTable();
@@ -3533,15 +3573,26 @@ window.addEventListener('DOMContentLoaded', async () => {
     const ref = (document.getElementById('pay-ref') as HTMLInputElement).value.trim();
     if (amount <= 0) return;
 
-    const { group } = buildScheduleSummaryForMember(m, active.settings.endDate);
+    const { group } = buildSharedScheduleSummary(m, active.settings.tripTitle, active.settings.startDate, true);
     const prevSummary = group.getMemberSummary(m.id);
     const remainingDecimal = prevSummary.totalRemaining.toDecimal();
-    const effectiveAmount = Math.min(amount, remainingDecimal);
-    if (effectiveAmount <= 0) {
+    const effectiveAmount = amount;
+    if (remainingDecimal <= 0) {
       showToast(isEn ? '✅ Subscriber is already settled in full' : '✅ المشترك أتم السداد بالكامل مسبقاً');
       closeDialogById('payment-modal');
       return;
     }
+
+    if (!validPaymentAmount(amount, remainingDecimal)) {
+      const amountEl = document.getElementById('pay-amount') as HTMLInputElement;
+      amountEl.setAttribute('aria-invalid', 'true');
+      showToast(isEn ? 'Enter a positive amount, up to the remaining balance, with at most two decimals.' : 'أدخل مبلغاً موجباً لا يتجاوز المتبقي، بمنزلتين عشريتين كحد أقصى.');
+      amountEl.focus();
+      return;
+    }
+    const submit = form.querySelector<HTMLButtonElement>('[type=submit]');
+    if (submit?.disabled) return;
+    if (submit) submit.disabled = true;
 
     group.recordFlexiblePayment({
       memberId: m.id,

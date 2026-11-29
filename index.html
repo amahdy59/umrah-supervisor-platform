@@ -404,7 +404,6 @@
         <div class="logo-icon" aria-hidden="true">🕋</div>
         <div class="app-title">
           <h1 data-i18n="app.pilgrim.title">أبشروا مع مصطفى فليفل</h1><span class="app-tagline" data-i18n="app.tagline">رفيق المعتمر</span>
-          <p id="header-trip-subtitle">فوج عمرة شعبان المبارك</p>
         </div>
       </div>
 
@@ -427,11 +426,11 @@
 
     <nav class="top-primary-nav" aria-label="التنقل الرئيسي">
       <div class="nav-list-inline">
-        <button type="button" class="mode-btn active" data-tab-target="rituals" data-i18n="nav.rituals" aria-current="page">🤲 مناسكي والرحلة</button>
-        <button type="button" class="mode-btn" data-tab-target="haram-atlas" data-i18n="nav.atlas">⛩️ الحرمين والمزارات</button>
-        <button type="button" class="mode-btn" data-tab-target="fiqh" data-i18n="nav.fiqh">📖 الفقه والمصادر</button>
-        <button type="button" class="mode-btn" data-tab-target="wallet" data-i18n="nav.packing">🧳 حقيبتي والخدمات</button>
-        <button type="button" class="mode-btn" data-tab-target="abshirou" data-i18n="nav.abshirou">✨ أبشروا والتواصل</button>
+        <button type="button" class="mode-btn active" data-tab-target="rituals" data-i18n="nav.rituals" aria-current="page">🤲 مناسكي</button>
+        <button type="button" class="mode-btn" data-tab-target="haram-atlas" data-i18n="nav.atlas">⛩️ الحرمين</button>
+        <button type="button" class="mode-btn" data-tab-target="fiqh" data-i18n="nav.fiqh">📖 الفقه</button>
+        <button type="button" class="mode-btn" data-tab-target="wallet" data-i18n="nav.packing">🧳 حقيبتي</button>
+        <button type="button" class="mode-btn" data-tab-target="abshirou" data-i18n="nav.abshirou">✨ أبشروا</button>
       </div>
     </nav>
   </header>
@@ -480,15 +479,17 @@
     <!-- TAB 1: MY UMRAH (CLEAN RITUAL WORKSPACE, STAGE FOCUS & PILGRIM PASS) -->
     <section id="tab-rituals" class="tab-view active">
       <section id="site-welcome" class="site-welcome" aria-labelledby="welcome-heading" tabindex="-1">
-        <img src="/images/brand/sheikh-mostafa-avatar.jpg" width="56" height="56" alt="مصطفى فليفل" data-i18n-alt="home.portraitAlt">
         <div class="site-welcome-copy">
           <p class="welcome-eyebrow" data-i18n="home.eyebrow">رفيقك في رحلة العمرة</p>
-          <h2 id="welcome-heading" data-i18n="home.title">أهلاً بكم في أبشروا</h2>
-          <p data-i18n="home.intro">أنا مصطفى فليفل، أرحّب بكم في «أبشروا». هنا نجمع ما تحتاجونه لعمرة أهدأ: من تجهيز الحقيبة وفهم المناسك إلى عدّ الأشواط والتعرّف على الحرمين وطريق العودة للفندق.</p>
+          <div class="welcome-title-row"><h2 id="welcome-heading" data-i18n="home.title">أهلاً بكم في أبشروا</h2>
+          <button type="button" id="btn-toggle-welcome" class="btn btn-secondary btn-compact" aria-expanded="true" aria-controls="welcome-body">إخفاء المقدمة</button></div>
+          <div id="welcome-body">
+          <p data-i18n="home.intro">أنا مصطفى فليفل، أهلاً بكم في «أبشروا»: دليل مناسككم، وعدّاد أشواطكم، ورفيقكم في الحرمين.</p>
           <details class="welcome-details"><summary data-i18n="home.discover">ماذا ستجد هنا؟</summary><div>
             <p data-i18n="home.features">إرشاد بمصادر تقرؤها، أدوات للطواف والسعي، ودليل للبوابات والخدمات، وحقيبة للتصاريح واحتياجات الرحلة. افتح الموقع قبل السفر لتجهيز استخدامه بدون إنترنت؛ الخرائط والروابط الخارجية تحتاج اتصالاً.</p>
             <p class="welcome-signature" data-i18n="home.signature">صحبة طيبة، وخطوات مطمئنة — مصطفى فليفل</p>
           </div></details>
+          </div>
         </div>
       </section>
       <div id="stage-priority-card" class="info-box-neutral" style="margin-bottom:0.85rem;border-inline-start-color:var(--primary);"></div>

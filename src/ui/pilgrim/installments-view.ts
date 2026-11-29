@@ -1,21 +1,10 @@
-import { Money } from '../../financial/money.js';
-import { GameyaGroup, GameyaType, InstallmentStatus, PaymentMethod } from '../../financial/gameya.js';
-import { PLAN_LABELS_AR, PLAN_LABELS_EN } from '../../domain/shared-domain.js';
-import { buildWhatsAppUrl, escapeHtml, openDialogById } from '../shared.js';
+import { GameyaType, InstallmentStatus } from '../../financial/gameya.js';
+import { buildSharedScheduleSummary, PLAN_LABELS_AR, PLAN_LABELS_EN } from '../../domain/shared-domain.js';
+import { buildWhatsAppUrl, copyToClipboard, escapeHtml, openDialogById } from '../shared.js';
 import { getCurrentLanguage } from '../i18n.js';
 
-export interface PilgrimInstallmentSummary {
-  memberName: string;
-  tripTitle: string;
-  planType: GameyaType;
-  totalTarget: number;
-  downPayment: number;
-  totalPaid: number;
-  installmentCount: number;
-  startDateIso: string;
-  supervisorName?: string;
-  supervisorPhone?: string;
-}
+import { parseInstallmentSnapshot, type PilgrimInstallmentSummary } from '../../domain/installment-snapshot.js';
+export type { PilgrimInstallmentSummary } from '../../domain/installment-snapshot.js';
 
 const STORAGE_PAY_KEY = 'umrah_pilgrim_installment_v1';
 
@@ -32,6 +21,8 @@ const DEFAULT_SUMMARY: PilgrimInstallmentSummary = {
   supervisorPhone: '+201040414659',
 };
 
+let hasSavedPlan = false;
+let savedOnDevice = false;
 let personalPlan: PilgrimInstallmentSummary = { ...DEFAULT_SUMMARY };
 
 export interface InstallmentLinkInspection {
@@ -43,16 +34,18 @@ export interface InstallmentLinkInspection {
 
 export function inspectPersonalInstallmentsFromStorageAndParams(params: URLSearchParams): InstallmentLinkInspection {
   let existingSaved: PilgrimInstallmentSummary | null = null;
+  personalPlan = { ...DEFAULT_SUMMARY };
+  hasSavedPlan = false;
+  savedOnDevice = false;
   try {
     const raw = localStorage.getItem(STORAGE_PAY_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as Partial<PilgrimInstallmentSummary>;
-      existingSaved = { ...DEFAULT_SUMMARY, ...parsed };
+    existingSaved = raw ? parseInstallmentSnapshot(JSON.parse(raw)) : null;
+    if (existingSaved) {
       personalPlan = { ...existingSaved };
+      hasSavedPlan = true;
+      savedOnDevice = true;
     }
-  } catch {
-    personalPlan = { ...DEFAULT_SUMMARY };
-  }
+  } catch { /* Unavailable storage leaves a clearly labelled example. */ }
 
   const plan = params.get('payPlan') as GameyaType | null;
   const target = Number(params.get('payTarget'));
@@ -69,39 +62,23 @@ export function inspectPersonalInstallmentsFromStorageAndParams(params: URLSearc
     return { candidate: null, wouldOverwriteSavedPlan: false };
   }
 
-  const candidate: PilgrimInstallmentSummary = {
+  const candidate = parseInstallmentSnapshot({
     memberName: name?.trim() || personalPlan.memberName,
     tripTitle: trip?.trim() || personalPlan.tripTitle,
     planType: plan,
     totalTarget: target,
-    downPayment: Number.isFinite(down) && down >= 0 ? down : 0,
-    totalPaid: Number.isFinite(paid) && paid >= 0 ? paid : 0,
-    installmentCount: Number.isFinite(count) && count >= 1 ? Math.min(48, Math.round(count)) : 6,
-    startDateIso:
-      startParam && /^\d{4}-\d{2}-\d{2}$/.test(startParam)
-        ? startParam
-        : existingSaved?.startDateIso || new Date().toISOString().slice(0, 10),
+    downPayment: down,
+    totalPaid: paid,
+    installmentCount: params.has('payCount') ? count : 6,
+    startDateIso: startParam || existingSaved?.startDateIso || new Date().toISOString().slice(0, 10),
+    ...(params.has('payDeparture') ? { departureDateIso: params.get('payDeparture') } : {}),
+    ...(params.has('payTurn') ? { turnMonth: Number(params.get('payTurn')) } : {}),
     supervisorName: supName?.trim() || personalPlan.supervisorName,
     supervisorPhone: supPhone?.trim() || personalPlan.supervisorPhone,
-  };
-
-  const hasSavedCustomPlan =
-    existingSaved !== null &&
-    (existingSaved.memberName !== DEFAULT_SUMMARY.memberName ||
-      existingSaved.totalTarget !== DEFAULT_SUMMARY.totalTarget ||
-      existingSaved.totalPaid !== DEFAULT_SUMMARY.totalPaid ||
-      existingSaved.planType !== DEFAULT_SUMMARY.planType);
-
-  const differsFromSaved =
-    existingSaved !== null &&
-    (existingSaved.memberName !== candidate.memberName ||
-      existingSaved.tripTitle !== candidate.tripTitle ||
-      existingSaved.planType !== candidate.planType ||
-      existingSaved.totalTarget !== candidate.totalTarget ||
-      existingSaved.downPayment !== candidate.downPayment ||
-      existingSaved.totalPaid !== candidate.totalPaid ||
-      existingSaved.installmentCount !== candidate.installmentCount ||
-      existingSaved.startDateIso !== candidate.startDateIso);
+  });
+  if (!candidate) return { candidate: null, wouldOverwriteSavedPlan: false };
+  const hasSavedCustomPlan = existingSaved !== null;
+  const differsFromSaved = existingSaved !== null && JSON.stringify(existingSaved) !== JSON.stringify(candidate);
 
   if (!hasSavedCustomPlan || !differsFromSaved) {
     setPersonalInstallmentData(candidate);
@@ -119,12 +96,15 @@ export function loadPersonalInstallmentsFromStorageAndParams(params: URLSearchPa
 }
 
 export function setPersonalInstallmentData(data: Partial<PilgrimInstallmentSummary>): void {
-  personalPlan = { ...personalPlan, ...data };
+  const validated = parseInstallmentSnapshot({ ...personalPlan, ...data, departureDateIso: data.departureDateIso, turnMonth: data.turnMonth });
+  if (!validated) return;
+  personalPlan = validated;
+  hasSavedPlan = true;
+  savedOnDevice = false;
   try {
     localStorage.setItem(STORAGE_PAY_KEY, JSON.stringify(personalPlan));
-  } catch {
-    // ignore
-  }
+    savedOnDevice = true;
+  } catch { /* The modal explains that this copy is temporary. */ }
 }
 
 export function openMyInstallmentsModal(): void {
@@ -132,37 +112,12 @@ export function openMyInstallmentsModal(): void {
   const body = document.getElementById('my-installments-body');
   if (!body) return;
 
-  const group = new GameyaGroup({
-    id: 'my-plan',
-    name: personalPlan.tripTitle,
-    type: personalPlan.planType,
-    targetAmountPerMember: Money.fromDecimal(personalPlan.totalTarget, 'EGP'),
-    downPayment: personalPlan.downPayment > 0 ? Money.fromDecimal(personalPlan.downPayment, 'EGP') : undefined,
-    durationMonths: Math.max(1, personalPlan.installmentCount),
-    startDate: new Date(personalPlan.startDateIso || Date.now()),
-    currency: 'EGP',
-  });
-  group.registerMember({
-    id: 'self',
-    pilgrimId: 'self',
-    fullName: personalPlan.memberName,
-    phone: '',
-    customPlanType: personalPlan.planType,
-    downPayment: personalPlan.downPayment > 0 ? Money.fromDecimal(personalPlan.downPayment, 'EGP') : undefined,
-  });
-  const items = group.generateMemberSchedule('self', {
-    planType: personalPlan.planType,
-    installmentCount: Math.max(1, personalPlan.installmentCount),
-  });
-  if (personalPlan.totalPaid > 0) {
-    group.recordFlexiblePayment({
-      memberId: 'self',
-      amount: Money.fromDecimal(Math.min(personalPlan.totalPaid, personalPlan.totalTarget), 'EGP'),
-      method: PaymentMethod.INSTAPAY,
-      supervisorId: 'sup',
-    });
-  }
-  const summary = group.getMemberSummary('self');
+  const { items, summary } = buildSharedScheduleSummary({
+    id: 'self', name: personalPlan.memberName, phone: '', planType: personalPlan.planType,
+    totalTarget: personalPlan.totalTarget, downPayment: personalPlan.downPayment,
+    totalPaid: personalPlan.totalPaid, installmentCount: personalPlan.installmentCount,
+    startDateIso: personalPlan.startDateIso, turnMonth: personalPlan.turnMonth || 1, payments: [],
+  }, personalPlan.tripTitle, personalPlan.departureDateIso);
   const pct = Math.min(
     100,
     Math.round((summary.totalPaid.toDecimal() / Math.max(1, summary.totalTarget.toDecimal())) * 100)
@@ -174,14 +129,14 @@ export function openMyInstallmentsModal(): void {
 
   const nextDue = summary.nextDueItem;
   const nextDueBanner =
-    remainingDec === 0
+    !hasSavedPlan ? '' : remainingDec === 0
       ? `<div class="info-box-neutral" style="border-inline-start:4px solid var(--success);margin-bottom:0.85rem;">
-           <strong style="color:var(--success);">🎉 ${isEn ? 'All installments settled in full!' : 'تم سداد قيمة الباقة بالكامل بحمد الله!'}</strong>
+           <strong style="color:var(--success);">🎉 ${isEn ? 'Paid in full' : 'مكتمل السداد'}</strong>
          </div>`
       : nextDue
         ? `<div class="${summary.overdueCount > 0 ? 'info-box-danger' : 'info-box-warn'}" style="margin-bottom:0.85rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
              <div>
-               <strong>${summary.overdueCount > 0 ? (isEn ? '⚠️ Overdue / Next Payment:' : '⚠️ دفعة مستحقة / متأخرة:') : isEn ? '📅 Next Upcoming Installment:' : '📅 الدفعة القادمة المستحقة:'}</strong>
+               <strong>${summary.overdueCount > 0 ? (isEn ? '⚠️ Overdue payment' : '⚠️ دفعة متأخرة') : isEn ? '📅 Next payment' : '📅 الدفعة القادمة'}</strong>
                <div style="font-size:0.86rem;margin-top:0.15rem;">
                  ${escapeHtml(isEn ? `Installment #${nextDue.installmentNumber}` : nextDue.labelAr || `قسط ${nextDue.installmentNumber}`)} —
                  <strong>${nextDue.remainingBalance.toDecimal().toLocaleString(locale)}${curSuffix}</strong>
@@ -190,11 +145,11 @@ export function openMyInstallmentsModal(): void {
              </div>
              <a href="${buildWhatsAppUrl(
                isEn
-                 ? `Assalamu Alaykum, ${personalPlan.memberName} here regarding (${personalPlan.tripTitle}). Inquiring about / confirming payment of ${nextDue.remainingBalance.toDecimal()} EGP.`
-                 : `السلام عليكم مشرفنا الفاضل، معكم ${personalPlan.memberName} بخصوص أقساط (${personalPlan.tripTitle}) — الاستفسار أو إرسال تحويل بمبلغ ${nextDue.remainingBalance.toDecimal().toLocaleString('ar-EG')} ج.م.`,
+                 ? `Assalamu Alaykum, ${personalPlan.memberName} here regarding (${personalPlan.tripTitle}). Please confirm the payment method and outstanding amount of ${nextDue.remainingBalance.toDecimal()} EGP.`
+                 : `السلام عليكم مشرفنا الفاضل، معكم ${personalPlan.memberName} بخصوص أقساط (${personalPlan.tripTitle}) — أرجو تأكيد طريقة السداد والمتبقي بمبلغ ${nextDue.remainingBalance.toDecimal().toLocaleString('ar-EG')} ج.م.`,
                personalPlan.supervisorPhone
              )}" target="_blank" rel="noopener" class="btn btn-gold" style="min-height:var(--target-size);font-size:0.82rem;text-decoration:none;">
-               📲 ${isEn ? 'Notify Supervisor' : 'إشعار سداد للمشرف'}
+               📲 ${isEn ? 'Ask supervisor' : 'اسأل المشرف'}
              </a>
            </div>`
         : '';
@@ -228,18 +183,20 @@ export function openMyInstallmentsModal(): void {
               : 'badge-primary';
       const label = isEn ? `Installment ${it.installmentNumber}` : it.labelAr || `قسط ${it.installmentNumber}`;
       return `
-    <tr>
+    <tr data-my-payment-status="${it.status === InstallmentStatus.PAID ? 'paid' : 'unpaid'}">
       <th scope="row">${escapeHtml(label)}</th>
-      <td>${it.dueDate.toLocaleDateString(locale)}</td>
-      <td>${it.amountDue.toDecimal().toLocaleString(locale)}${curSuffix}</td>
-      <td>${it.amountPaid.toDecimal().toLocaleString(locale)}${curSuffix}</td>
-      <td><span class="badge ${badgeCls}">${statusText}</span></td>
+      <td data-label="${isEn ? 'Due date' : 'الاستحقاق'}">${it.dueDate.toLocaleDateString(locale)}</td>
+      <td data-label="${isEn ? 'Amount' : 'المطلوب'}">${it.amountDue.toDecimal().toLocaleString(locale)}${curSuffix}</td>
+      <td data-label="${isEn ? 'Paid' : 'المسدد'}">${it.amountPaid.toDecimal().toLocaleString(locale)}${curSuffix}</td>
+      <td data-label="${isEn ? 'Remaining' : 'المتبقي'}">${it.remainingBalance.toDecimal().toLocaleString(locale)}${curSuffix}</td>
+      <td data-label="${isEn ? 'Status' : 'الحالة'}"><span class="badge ${badgeCls}">${statusText}</span></td>
     </tr>
   `;
     })
     .join('');
 
   body.innerHTML = `
+    ${!hasSavedPlan ? `<p class="info-box-warn">${isEn ? 'Example plan — open your supervisor’s link for your own balance.' : 'خطة توضيحية — افتح رابط المشرف لعرض رصيدك.'}</p>` : ''}
     <div class="info-box-neutral" style="margin-bottom:0.85rem;">
       <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:0.4rem;margin-bottom:0.55rem;">
         <strong>${escapeHtml(personalPlan.memberName)}</strong>
@@ -253,22 +210,50 @@ export function openMyInstallmentsModal(): void {
       </div>
     </div>
     ${nextDueBanner}
-    <div class="info-box-neutral" style="margin-bottom:0.85rem;font-size:0.84rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
-      <div>
-        <strong>🏦 ${isEn ? 'Official Transfer Channels (Granada #1094):' : 'قنوات السداد الرسمية (شركة غرناطة ترخيص ١٠٩٤):'}</strong>
-        <div style="color:var(--text-muted);margin-top:0.15rem;">
-          ${isEn ? `InstaPay / Wallet to Supervisor: ${personalPlan.supervisorPhone || '+201040414659'} — Include your full name in notes.` : `إنستاباي / محفظة إلكترونية على رقم الإشراف (${personalPlan.supervisorPhone || '+201040414659'}) — مع إرسال صورة الإيصال للشيخ.`}
-        </div>
+    ${hasSavedPlan ? `<p class="installment-note">${savedOnDevice
+        ? (isEn ? 'Saved on this device. Ask your supervisor for an updated link after payments; this is not a live balance.' : 'محفوظ على جهازك. اطلب رابطاً محدثاً بعد السداد؛ الرصيد لا يتحدث تلقائياً.')
+        : (isEn ? 'Temporary copy: device storage is unavailable. Keep your supervisor’s link.' : 'نسخة مؤقتة: الحفظ غير متاح. احتفظ برابط المشرف.')}</p>` : ''}
+
+    <p class="installment-note">${isEn ? 'Confirm the recipient and payment method with your supervisor before transferring.' : 'أكد جهة التحويل وطريقة السداد مع المشرف قبل الدفع.'}</p>
+    <div class="installment-toolbar">
+      <div role="group" aria-label="${isEn ? 'Filter installments' : 'تصفية الأقساط'}">
+        <button type="button" class="btn btn-secondary btn-compact" data-my-filter="all" aria-pressed="true">${isEn ? 'All' : 'الكل'}</button>
+        <button type="button" class="btn btn-secondary btn-compact" data-my-filter="unpaid" aria-pressed="false">${isEn ? 'Outstanding' : 'غير المسدد'}</button>
       </div>
+      <button type="button" id="btn-copy-my-payments" class="btn btn-secondary btn-compact">${isEn ? 'Copy summary' : 'نسخ الملخص'}</button>
     </div>
+    <p id="my-payment-filter-status" class="installment-note" role="status" aria-live="polite"></p>
     <div class="table-wrapper" tabindex="0" role="region" aria-label="${isEn ? 'My payment schedule' : 'جدول أقساطي'}">
-      <table class="schedule-table">
+      <table class="schedule-table" role="table">
         <caption class="sr-only">${isEn ? 'Personal Umrah installment schedule' : 'جدول أقساط المعتمر التفصيلي'}</caption>
-        <thead><tr><th scope="col">${isEn ? 'Item' : 'البند'}</th><th scope="col">${isEn ? 'Due Date' : 'الاستحقاق'}</th><th scope="col">${isEn ? 'Amount' : 'المطلوب'}</th><th scope="col">${isEn ? 'Paid' : 'المسدد'}</th><th scope="col">${isEn ? 'Status' : 'الحالة'}</th></tr></thead>
+        <thead><tr><th scope="col">${isEn ? 'Item' : 'البند'}</th><th scope="col">${isEn ? 'Due Date' : 'الاستحقاق'}</th><th scope="col">${isEn ? 'Amount' : 'المطلوب'}</th><th scope="col">${isEn ? 'Paid' : 'المسدد'}</th><th scope="col">${isEn ? 'Remaining' : 'المتبقي'}</th><th scope="col">${isEn ? 'Status' : 'الحالة'}</th></tr></thead>
         <tbody>${rowsHtml}</tbody>
       </table>
     </div>
   `;
 
+  body.querySelectorAll<HTMLButtonElement>('[data-my-filter]').forEach(button => {
+    button.addEventListener('click', () => {
+      const unpaidOnly = button.dataset.myFilter === 'unpaid';
+      let count = 0;
+      body.querySelectorAll<HTMLTableRowElement>('[data-my-payment-status]').forEach(row => {
+        row.hidden = unpaidOnly && row.dataset.myPaymentStatus === 'paid';
+        if (!row.hidden) count++;
+      });
+      body.querySelectorAll('[data-my-filter]').forEach(el => el.setAttribute('aria-pressed', String(el === button)));
+      const status = body.querySelector('#my-payment-filter-status');
+      if (status) status.textContent = count === 0
+        ? (isEn ? 'No outstanding installments.' : 'لا توجد أقساط متبقية.')
+        : (isEn ? `${count} installments` : `${count} أقساط`);
+    });
+  });
+  body.querySelector('#btn-copy-my-payments')?.addEventListener('click', () => {
+    const lines = [!hasSavedPlan ? (isEn ? 'EXAMPLE' : 'مثال توضيحي') : '', personalPlan.memberName, personalPlan.tripTitle,
+      `${isEn ? 'Paid' : 'المسدد'}: ${summary.totalPaid.toDecimal()}${curSuffix}`,
+      `${isEn ? 'Remaining' : 'المتبقي'}: ${remainingDec}${curSuffix}`,
+      ...items.map(it => `${it.dueDate.toLocaleDateString(locale)} — ${isEn ? 'Remaining' : 'المتبقي'}: ${it.remainingBalance.toDecimal()}${curSuffix}`),
+      isEn ? 'Snapshot only. Confirm updates with your supervisor.' : 'نسخة محفوظة. أكد آخر تحديث مع المشرف.'];
+    void copyToClipboard(lines.filter(Boolean).join('\n'), isEn ? 'Summary copied' : 'تم نسخ الملخص');
+  });
   openDialogById('my-installments-modal');
 }
