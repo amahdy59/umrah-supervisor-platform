@@ -20,10 +20,23 @@ const DICTIONARY: Record<string, { ar: string; en: string }> = {
   'workspace.fiqhIntro': { ar: 'ابحث حسب الموقف، ثم افتح التفصيل عندما تحتاجه.', en: 'Find your situation, then open the details when you need them.' },
   'workspace.walletTitle': { ar: 'كل ما تحتاجه لرحلتك', en: 'Your everyday travel companion' },
   'workspace.walletIntro': { ar: 'جهّز حقيبتك، واحفظ تصاريحك، واعثر على الأساسيات.', en: 'Prepare your bag, keep your permits and find daily essentials.' },
+  'app.tagline': { ar: 'رفيق المعتمر', en: 'Your Umrah companion' },
+  'app.supervisor.tagline': { ar: 'بوابة المشرف', en: 'Supervisor portal' },
+  'menu.label': { ar: 'قائمة الموقع', en: 'Site menu' },
+  'menu.short': { ar: 'القائمة', en: 'Menu' },
+  'menu.accessibility': { ar: 'سهولة القراءة والوصول', en: 'Reading & accessibility' },
+  'menu.about': { ar: 'عن أبشروا', en: 'About Abshirou' },
+  'home.eyebrow': { ar: 'رفيقك في رحلة العمرة', en: 'A companion for your Umrah journey' },
+  'home.title': { ar: 'أهلاً بكم في أبشروا', en: 'Welcome to Abshirou' },
+  'home.portraitAlt': { ar: 'مصطفى فليفل', en: 'Mostafa Flefel' },
+  'home.intro': { ar: 'أنا مصطفى فليفل، أرحّب بكم في «أبشروا». هنا نجمع ما تحتاجونه لعمرة أهدأ: من تجهيز الحقيبة وفهم المناسك إلى عدّ الأشواط والتعرّف على الحرمين وطريق العودة للفندق.', en: 'I’m Mostafa Flefel. Welcome to Abshirou! Bring your Umrah essentials together: prepare your bag, understand the rituals, count your laps, explore the Haramain and find your way back to the hotel.' },
+  'home.discover': { ar: 'ماذا ستجد هنا؟', en: 'What will you find here?' },
+  'home.features': { ar: 'إرشاد بمصادر تقرؤها، أدوات للطواف والسعي، ودليل للبوابات والخدمات، وحقيبة للتصاريح واحتياجات الرحلة. افتح الموقع قبل السفر لتجهيز استخدامه بدون إنترنت؛ الخرائط والروابط الخارجية تحتاج اتصالاً.', en: 'Guidance with sources to explore, Tawaf and Sa’i tools, gates and services, plus a wallet for permits and everyday needs. Open the site before travelling to prepare it for offline use; external maps and links need a connection.' },
+  'home.signature': { ar: 'صحبة طيبة، وخطوات مطمئنة — مصطفى فليفل', en: 'Good company, calmer steps — Mostafa Flefel' },
   // App Shell & Skip Link
   'nav.skip': { ar: 'تخطي إلى المحتوى الرئيسي', en: 'Skip to main content' },
-  'app.pilgrim.title': { ar: 'أبشروا | رفيق المعتمر — الشيخ مصطفى فليفل', en: 'Abshirou | Pilgrim Companion — Sheikh Mostafa Flefel' },
-  'app.supervisor.title': { ar: 'أبشروا | غرفة عمليات المشرف — الشيخ مصطفى فليفل', en: 'Abshirou | Supervisor Mission Control — Sheikh Mostafa Flefel' },
+  'app.pilgrim.title': { ar: 'أبشروا مع مصطفى فليفل', en: 'Abshirou with Mostafa Flefel' },
+  'app.supervisor.title': { ar: 'أبشروا مع مصطفى فليفل', en: 'Abshirou with Mostafa Flefel' },
   'app.supervisor.subtitle': {
     ar: 'شركة غرناطة للسياحة (ترخيص ١٠٩٤) • إدارة الأفواج، سجل الأشخاص، والأقساط',
     en: 'Granada Tourism (License #1094) • Multi-Group Operations, CRM & Installments',
@@ -634,6 +647,15 @@ export function applyLanguage(lang: UiLanguage): void {
     if (key && DICTIONARY[key]) {
       el.textContent = DICTIONARY[key][lang];
     }
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-i18n-aria-label]').forEach(el => {
+    const entry = DICTIONARY[el.dataset.i18nAriaLabel || ''];
+    if (entry) el.setAttribute('aria-label', entry[lang]);
+  });
+  document.querySelectorAll<HTMLImageElement>('[data-i18n-alt]').forEach(el => {
+    const entry = DICTIONARY[el.dataset.i18nAlt || ''];
+    if (entry) el.alt = entry[lang];
   });
 
   document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[data-i18n-placeholder]').forEach((el) => {

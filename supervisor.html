@@ -5,10 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <script src="/theme-init.js"></script>
-  <title>أبشروا | غرفة عمليات المشرف — الشيخ مصطفى فليفل</title>
+  <title>أبشروا مع مصطفى فليفل | بوابة المشرف</title>
   <link rel="manifest" href="/manifest.json">
   <link rel="icon" type="image/png" href="/icons/icon-192.png">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <meta name="description" content="أبشروا مع مصطفى فليفل — رفيق المعتمر: إرشاد المناسك، عداد الطواف والسعي، دليل الحرمين، وتجهيز الرحلة في مكان واحد.">
   <meta name="theme-color" content="#064e3b">
   <!-- Self-hosted Cairo font (precached by sw.js, works fully offline) -->
   <link rel="preload" href="/fonts/cairo/cairo-arabic.woff2" as="font" type="font/woff2" crossorigin>
@@ -104,7 +105,7 @@
       <div class="logo-area">
         <div class="logo-icon" aria-hidden="true">📋</div>
         <div class="app-title">
-          <h1 data-i18n="app.supervisor.title">أبشروا | غرفة عمليات المشرف — الشيخ مصطفى فليفل</h1>
+          <h1 data-i18n="app.supervisor.title">أبشروا مع مصطفى فليفل</h1><span class="app-tagline" data-i18n="app.supervisor.tagline">بوابة المشرف</span>
           <p id="header-active-stage">شركة غرناطة للسياحة (ترخيص ١٠٩٤) • إدارة الأفواج، سجل الأشخاص، والأقساط</p>
         </div>
       </div>
@@ -117,9 +118,13 @@
         <button type="button" id="btn-cloud-sync-now" class="header-chip-btn desktop-only-tools" data-i18n="tools.sync">☁️ مزامنة</button>
         <button type="button" class="header-chip-btn desktop-only-tools" data-pin-lock-now data-i18n="tools.pinLock" hidden>🔒 قفل</button>
         <a href="/" class="header-chip-btn desktop-only-tools" data-i18n="tools.pilgrimApp">🤲 تطبيق المعتمر</a>
-        <div class="header-utility-group" role="group" aria-label="الإعدادات وسهولة الوصول">
-          <button type="button" id="btn-open-accessibility" class="header-chip-btn header-chip-utility" aria-haspopup="dialog" aria-controls="accessibility-modal"><span aria-hidden="true">♿</span><span class="header-utility-label" data-i18n="tools.a11yBtn">الوصول</span></button>
-          <button type="button" id="btn-open-settings" class="header-chip-btn header-chip-utility" data-open-settings aria-haspopup="dialog" aria-controls="settings-modal"><span aria-hidden="true">⚙️</span><span class="header-utility-label" data-i18n="tools.settingsBtn">الإعدادات</span></button>
+        <div class="header-utility-group">
+          <button type="button" id="btn-utility-menu" class="header-chip-btn utility-menu-trigger" popovertarget="utility-menu" aria-haspopup="menu" aria-expanded="false" aria-controls="utility-menu" aria-label="قائمة الموقع" data-i18n-aria-label="menu.label"><span aria-hidden="true">⚙️</span><span class="utility-menu-label" data-i18n="menu.short">القائمة</span></button>
+          <div id="utility-menu" class="utility-menu" popover="auto" role="menu" aria-label="قائمة الموقع" data-i18n-aria-label="menu.label">
+            <button type="button" id="btn-open-settings" data-open-settings role="menuitem" aria-haspopup="dialog" aria-controls="settings-modal"><span aria-hidden="true">⚙️</span><span data-i18n="tools.settingsBtn">الإعدادات</span></button>
+            <button type="button" id="btn-open-accessibility" role="menuitem" aria-haspopup="dialog" aria-controls="accessibility-modal"><span aria-hidden="true">♿</span><span data-i18n="menu.accessibility">سهولة القراءة والوصول</span></button>
+            <a href="/?tab=rituals#site-welcome" role="menuitem"><span aria-hidden="true">📖</span><span data-i18n="menu.about">عن أبشروا</span></a>
+          </div>
         </div>
       </div>
     </div>

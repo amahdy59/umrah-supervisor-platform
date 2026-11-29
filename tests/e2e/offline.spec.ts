@@ -1,3 +1,4 @@
+import { openUtility } from './utility-menu-helper.js';
 import { expect, test } from '@playwright/test';
 import ExcelJS from 'exceljs';
 import { readFileSync } from 'node:fs';
@@ -25,7 +26,7 @@ test('migrates legacy photos, verifies the pack and reloads both portals with of
   expect(migrated.keys).not.toContain('umrah-companion-v18-previous-release');
   expect(migrated.keys).toContain('unrelated-app');
 
-  await page.click('#btn-open-settings');
+  await openUtility(page, 'settings');
   await page.click('#settings-modal [data-lang-toggle]');
   await page.click('#btn-cache-offline-photos');
   await expect(page.locator('#settings-photo-status')).toContainText('Photo pack saved (23/23)', { timeout: 25_000 });
@@ -39,7 +40,7 @@ test('migrates legacy photos, verifies the pack and reloads both portals with of
   await expect(page.locator('#ritual-panel-sai')).toBeVisible();
   expect(await page.evaluate(async () => (await fetch('/images/madinah/quba-mosque.webp')).headers.get('content-type'))).toContain('image/');
   await page.goto('/supervisor');
-  await expect(page.locator('#btn-open-settings')).toBeVisible();
+  await expect(page.locator('#btn-utility-menu')).toBeVisible();
   await page.click('.top-primary-nav [data-tab-target="gameya"]');
   const downloaded = page.waitForEvent('download');
   await page.click('#btn-export-gameya-csv');
@@ -53,7 +54,7 @@ test('migrates legacy photos, verifies the pack and reloads both portals with of
 
 test('reports unavailable photo storage without claiming the pack was saved', async ({ page }) => {
   await page.goto('/');
-  await page.click('#btn-open-settings');
+  await openUtility(page, 'settings');
   await page.click('#settings-modal [data-lang-toggle]');
   await page.evaluate(() => {
     Object.defineProperty(window, 'caches', { configurable: true, value: { open: async () => { throw new Error('Storage denied'); } } });

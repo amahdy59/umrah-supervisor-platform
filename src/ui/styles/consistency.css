@@ -4,6 +4,29 @@
 .mobile-nav-btn .ui-icon, .logo-icon .ui-icon { margin: 0; inline-size: 22px; block-size: 22px; }
 .header-chip-btn > span:has(.ui-icon) + span .ui-icon { display: none; }
 .header-chip-btn .ui-icon { inline-size: 18px; block-size: 18px; }
+/* Size the SVG box, not its text baseline. Nested translation/icon spans must
+   participate in the same flex alignment as direct SVG children. */
+:is(.btn, .header-chip-btn, .utility-menu button, .utility-menu a) .ui-icon { display: block; margin: 0; align-self: center; }
+:is(.btn, .header-chip-btn) > span:has(> .ui-icon) { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; }
+.header-chip-btn > span[aria-hidden]:has(> .ui-icon) { inline-size: 18px; block-size: 18px; line-height: 1; flex: none; }
+.header-chip-btn .ui-icon { vertical-align: initial; }
+.utility-menu-trigger { gap: 0.4rem; }
+.utility-menu-trigger::after { content: ''; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); margin-inline-start: 0.15rem; }
+.utility-menu-trigger[aria-expanded="true"]::after { transform: rotate(225deg); }
+.utility-menu { position: fixed; inset: auto; margin: 0; padding: 0.4rem; max-width: calc(100vw - 24px); max-height: calc(100dvh - 80px); overflow-y: auto; border: 1px solid var(--control-border); border-radius: var(--radius); background: var(--card-bg); color: var(--text); box-shadow: 0 12px 32px rgba(0,0,0,.2); }
+.utility-menu :is(button, a) { display: flex; align-items: center; gap: 0.6rem; width: 100%; min-height: 48px; padding: 0.7rem; border: 0; border-radius: 8px; background: transparent; color: var(--text); font: inherit; font-size: 0.92rem; text-align: start; text-decoration: none; cursor: pointer; }
+.utility-menu :is(button, a):is(:hover, :focus-visible) { background: var(--surface-muted); }
+.utility-menu a { border-block-start: 1px solid var(--border); border-radius: 0 0 8px 8px; }
+.app-tagline { display: block; color: #cde7dc; font-size: 0.75rem; line-height: 1.5; }
+.site-welcome { display: flex; align-items: flex-start; gap: 1rem; padding-block: 0.5rem 1.2rem; margin-block-end: 1rem; border-block-end: 1px solid var(--border); scroll-margin-top: calc(var(--header-height) + 1rem); }
+.site-welcome > img { border-radius: 50%; flex: none; object-fit: cover; border: 1px solid var(--border); }
+.site-welcome-copy { min-width: 0; max-width: 76ch; }
+.site-welcome h2 { font-size: var(--title-size); color: var(--primary-ink); margin-block: 0.1rem 0.4rem; }
+.site-welcome p { font-size: 0.95rem; line-height: 1.9; }
+.site-welcome .welcome-eyebrow { font-size: 0.78rem; color: var(--text-muted); }
+.welcome-details > summary { min-height: 44px; display: flex; align-items: center; gap: 0.5rem; cursor: pointer; color: var(--primary-ink); font-weight: 700; }
+.welcome-details > summary::after { content: ''; width: 7px; height: 7px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); }
+.welcome-details .welcome-signature { margin-block-start: 0.6rem; color: var(--primary-ink); font-weight: 700; }
 .page-section { padding-block: var(--space-section); }
 .section-intro, .section-head, .card-header, .editorial-item { text-align: start; }
 .section-intro h2, .workspace-heading h2 { font-size: var(--title-size); line-height: 1.6; }
@@ -44,6 +67,14 @@ table th, table td { text-align: start; }
 .table-actions-cell details > div { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-block-start: 0.5rem; }
 
 @media (max-width: 767px) {
+  .utility-menu-trigger { min-width: 44px; justify-content: center; padding: 0.4rem; }
+  .utility-menu-label { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
+  .app-title h1 { font-size: 0.8rem; }
+  .app-tagline { font-size: 0.67rem; }
+  .site-welcome { gap: 0.65rem; }
+  .site-welcome > img { width: 44px; height: 44px; }
+  .site-welcome h2 { font-size: 1.1rem; }
+  .site-welcome p { font-size: 0.88rem; }
   .supervisor-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .supervisor-overview > .card { padding: 0.65rem; }
   .supervisor-overview > .card > div:not([data-i18n]) { font-size: 1rem !important; line-height: 1.6; }
@@ -72,5 +103,6 @@ table th, table td { text-align: start; }
   .app-title h1 { max-inline-size: 100%; }
 }
 body.senior-mode .section-lead, body.senior-mode .section-intro p, body.senior-mode .field-label { font-size: 1.12rem; }
+body.senior-mode .site-welcome p, body.senior-mode .utility-menu :is(button, a) { font-size: 1.1rem; }
 @media (prefers-reduced-motion: reduce) { summary::after { transition: none !important; } }
 @media (forced-colors: active) { .ui-icon { forced-color-adjust: auto; } }

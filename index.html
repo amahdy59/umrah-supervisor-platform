@@ -5,10 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <script src="/theme-init.js"></script>
-  <title>أبشروا | رفيق المعتمر — الشيخ مصطفى فليفل</title>
+  <title>أبشروا مع مصطفى فليفل | رفيق المعتمر</title>
   <link rel="manifest" href="/manifest.json">
   <link rel="icon" type="image/png" href="/icons/icon-192.png">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <meta name="description" content="أبشروا مع مصطفى فليفل — رفيق المعتمر: إرشاد المناسك، عداد الطواف والسعي، دليل الحرمين، وتجهيز الرحلة في مكان واحد.">
   <meta name="theme-color" content="#064e3b">
   <!-- Self-hosted Cairo font (precached by sw.js, works fully offline) -->
   <link rel="preload" href="/fonts/cairo/cairo-arabic.woff2" as="font" type="font/woff2" crossorigin>
@@ -402,7 +403,7 @@
       <div class="logo-area">
         <div class="logo-icon" aria-hidden="true">🕋</div>
         <div class="app-title">
-          <h1 data-i18n="app.pilgrim.title">أبشروا | رفيق المعتمر — الشيخ مصطفى فليفل</h1>
+          <h1 data-i18n="app.pilgrim.title">أبشروا مع مصطفى فليفل</h1><span class="app-tagline" data-i18n="app.tagline">رفيق المعتمر</span>
           <p id="header-trip-subtitle">فوج عمرة شعبان المبارك</p>
         </div>
       </div>
@@ -413,9 +414,13 @@
           <span aria-hidden="true">🆘</span> <span data-i18n="tools.sos">طوارئ</span>
         </button>
         <a href="https://wa.me/201040414659" target="_blank" rel="noopener noreferrer" id="header-wa-sheikh-btn" class="header-chip-btn desktop-only-tools" style="background:#166534;border-color:rgba(134,239,172,0.7);" data-i18n="tools.whatsappSheikh">💬 واتساب الشيخ</a>
-        <div class="header-utility-group" role="group" aria-label="الإعدادات وسهولة الوصول">
-          <button type="button" id="btn-open-accessibility" class="header-chip-btn header-chip-utility" aria-haspopup="dialog" aria-controls="accessibility-modal"><span aria-hidden="true">♿</span><span class="header-utility-label" data-i18n="tools.a11yBtn">الوصول</span></button>
-          <button type="button" id="btn-open-settings" class="header-chip-btn header-chip-utility" aria-haspopup="dialog" aria-controls="settings-modal"><span aria-hidden="true">⚙️</span><span class="header-utility-label" data-i18n="tools.settingsBtn">الإعدادات</span></button>
+        <div class="header-utility-group">
+          <button type="button" id="btn-utility-menu" class="header-chip-btn utility-menu-trigger" popovertarget="utility-menu" aria-haspopup="menu" aria-expanded="false" aria-controls="utility-menu" aria-label="قائمة الموقع" data-i18n-aria-label="menu.label"><span aria-hidden="true">⚙️</span><span class="utility-menu-label" data-i18n="menu.short">القائمة</span></button>
+          <div id="utility-menu" class="utility-menu" popover="auto" role="menu" aria-label="قائمة الموقع" data-i18n-aria-label="menu.label">
+            <button type="button" id="btn-open-settings" role="menuitem" aria-haspopup="dialog" aria-controls="settings-modal"><span aria-hidden="true">⚙️</span><span data-i18n="tools.settingsBtn">الإعدادات</span></button>
+            <button type="button" id="btn-open-accessibility" role="menuitem" aria-haspopup="dialog" aria-controls="accessibility-modal"><span aria-hidden="true">♿</span><span data-i18n="menu.accessibility">سهولة القراءة والوصول</span></button>
+            <a href="/?tab=rituals#site-welcome" role="menuitem"><span aria-hidden="true">📖</span><span data-i18n="menu.about">عن أبشروا</span></a>
+          </div>
         </div>
       </div>
     </div>
@@ -474,6 +479,18 @@
 
     <!-- TAB 1: MY UMRAH (CLEAN RITUAL WORKSPACE, STAGE FOCUS & PILGRIM PASS) -->
     <section id="tab-rituals" class="tab-view active">
+      <section id="site-welcome" class="site-welcome" aria-labelledby="welcome-heading" tabindex="-1">
+        <img src="/images/brand/sheikh-mostafa-avatar.jpg" width="56" height="56" alt="مصطفى فليفل" data-i18n-alt="home.portraitAlt">
+        <div class="site-welcome-copy">
+          <p class="welcome-eyebrow" data-i18n="home.eyebrow">رفيقك في رحلة العمرة</p>
+          <h2 id="welcome-heading" data-i18n="home.title">أهلاً بكم في أبشروا</h2>
+          <p data-i18n="home.intro">أنا مصطفى فليفل، أرحّب بكم في «أبشروا». هنا نجمع ما تحتاجونه لعمرة أهدأ: من تجهيز الحقيبة وفهم المناسك إلى عدّ الأشواط والتعرّف على الحرمين وطريق العودة للفندق.</p>
+          <details class="welcome-details"><summary data-i18n="home.discover">ماذا ستجد هنا؟</summary><div>
+            <p data-i18n="home.features">إرشاد بمصادر تقرؤها، أدوات للطواف والسعي، ودليل للبوابات والخدمات، وحقيبة للتصاريح واحتياجات الرحلة. افتح الموقع قبل السفر لتجهيز استخدامه بدون إنترنت؛ الخرائط والروابط الخارجية تحتاج اتصالاً.</p>
+            <p class="welcome-signature" data-i18n="home.signature">صحبة طيبة، وخطوات مطمئنة — مصطفى فليفل</p>
+          </div></details>
+        </div>
+      </section>
       <div id="stage-priority-card" class="info-box-neutral" style="margin-bottom:0.85rem;border-inline-start-color:var(--primary);"></div>
       <section id="ritual-workspace" class="ritual-workspace" aria-labelledby="workspace-heading">
         <div class="workspace-heading"><div><h2 id="workspace-heading" data-i18n="workspace.title">خطوة بخطوة، على مهل</h2><p data-i18n="workspace.intro">اختر نسكك وتابع أشواطك. تقدمك محفوظ على هذا الجهاز.</p></div><span class="workspace-saved"><span aria-hidden="true">✓</span> <span data-i18n="workspace.saved">حفظ تلقائي</span></span></div>

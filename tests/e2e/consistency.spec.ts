@@ -1,3 +1,5 @@
+import { openUtility } from './utility-menu-helper.js';
+import { expectAlignedControlIcons } from './icon-alignment-helper.js';
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
@@ -14,6 +16,7 @@ for (const lang of ['ar', 'en'] as const) for (const theme of ['light', 'dark'] 
     await page.evaluate(() => document.fonts.ready);
     await expect(page.locator('#btn-open-settings .ui-icon')).toHaveCount(1);
     await expect(page.locator('#btn-open-accessibility .ui-icon')).toHaveCount(1);
+    await expectAlignedControlIcons(page);
     await expect(page.locator('#ritual-workspace')).toHaveScreenshot(`ritual-${variant}.png`, { animations: 'disabled', maxDiffPixelRatio: 0.02 });
     await page.goto('/?tab=fiqh');
     await expect(page.locator('#doubt-calculator')).not.toHaveAttribute('open', '');
@@ -34,7 +37,7 @@ for (const lang of ['ar', 'en'] as const) for (const theme of ['light', 'dark'] 
     await expect(page.locator('#manifest-tbody [data-edit-pilgrim]').first()).toBeVisible();
     await page.goto('/supervisor?tab=gameya');
     await expect(page.locator('#gameya-last-receipt-banner')).toBeHidden();
-    await page.click('#btn-open-accessibility');
+    await openUtility(page, 'accessibility');
     await page.locator('#accessibility-modal [data-senior-toggle]').click();
     await page.keyboard.press('Escape');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBe(true);

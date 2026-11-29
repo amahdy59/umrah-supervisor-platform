@@ -103,7 +103,7 @@ export function renderSharedBrandFooter(portal: 'pilgrim' | 'supervisor'): void 
   footerEl.innerHTML = `
     <div class="brand-footer-inner">
       <div class="brand-footer-identity">
-        <strong>${escapeHtml(pick(SHEIKH_BRAND.brandName, lang))} — ${escapeHtml(pick(SHEIKH_BRAND.shortName, lang))}</strong>
+        <strong>${escapeHtml(t('app.pilgrim.title'))}</strong>
         <span>${escapeHtml(isAr ? 'شركة غرناطة للسياحة (ترخيص 1094) • يعمل بدون إنترنت داخل الحرمين' : 'Granada Tourism Co. (License #1094) • Offline-Ready Inside Al-Haramain')}</span>
       </div>
       <nav class="brand-footer-actions" aria-label="${escapeHtml(isAr ? 'قنوات التواصل والروابط الرسمية' : 'Official Contact Channels')}">

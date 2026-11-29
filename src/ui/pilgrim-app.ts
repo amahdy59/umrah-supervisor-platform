@@ -2508,4 +2508,10 @@ window.addEventListener('DOMContentLoaded', () => {
     });
   });
   document.getElementById('btn-print-cert')?.addEventListener('click', () => window.print());
+  if (location.hash === '#site-welcome') requestAnimationFrame(() => {
+    const welcome = document.getElementById('site-welcome');
+    welcome?.focus({ preventScroll: true });
+    welcome?.scrollIntoView({ block: 'start' });
+  });
+
 });

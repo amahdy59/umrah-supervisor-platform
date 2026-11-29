@@ -10,5 +10,5 @@ export function updateTabHistory(tab: string, push: boolean): void {
     else history.replaceState(null, '', url);
   }
   const label = document.querySelector<HTMLElement>(`[data-tab-target="${tab}"]`)?.textContent?.trim();
-  document.title = label ? `${label} | ${getCurrentLanguage() === 'en' ? 'Abshirou' : 'أبشروا'}` : portalTitle;
+  document.title = label ? `${label} | ${getCurrentLanguage() === 'en' ? 'Abshirou with Mostafa Flefel' : 'أبشروا مع مصطفى فليفل'}` : portalTitle;
 }

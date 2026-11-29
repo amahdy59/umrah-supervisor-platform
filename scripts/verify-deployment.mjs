@@ -38,10 +38,13 @@ for (const path of ['/', '/supervisor']) {
     assert(html === readFileSync(resolve(dist, path === '/' ? 'index.html' : 'supervisor.html'), 'utf8'), 'Published HTML differs from this build');
     assert(html.includes('settings-offline-status'), 'Current offline settings UI is missing');
     assert(html.includes('settings-photo-status'), 'Separate photo-save status is missing');
+    assert(html.includes('id="btn-utility-menu"') && html.includes('id="utility-menu"'), 'Unified site menu is missing');
+    assert(html.includes('أبشروا مع مصطفى فليفل'), 'Updated site identity is missing');
     assert(html.includes('/theme-init.js'), 'Current theme initializer is missing');
     if (path === '/') {
       assert(html.includes('id="learning-path"'), 'Learning path entry is missing');
       assert(html.includes('id="everyday-essentials"'), 'Everyday essentials entry is missing');
+      assert(html.includes('id="site-welcome"'), 'Home introduction is missing');
     }
     assert(response.headers.get('referrer-policy') === 'no-referrer', 'Referrer-Policy missing');
     assert(response.headers.get('x-content-type-options') === 'nosniff', 'nosniff header missing');

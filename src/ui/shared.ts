@@ -5,6 +5,7 @@ import { TRIP_STAGE_LABELS_EN } from './guidance-en.js';
 import { TRIP_STAGE_LABELS_AR } from '../domain/shared-domain.js';
 import { updateOfflineSettings, cacheOfflinePhotoPack } from './offline-status.js';
 import { initIcons } from './icons.js';
+import { initHeaderMenu } from './header-menu.js';
 
 export const TRIP_STAGE_LABELS: Record<TripStatus, string> = TRIP_STAGE_LABELS_AR;
 
@@ -797,6 +798,7 @@ export function updateNetworkStatusBadge(): void {
 
 export function registerServiceWorkerAndNetworkStatus(): void {
   initIcons();
+  initHeaderMenu();
   document.getElementById('btn-check-offline-status')?.addEventListener('click', () => { void updateOfflineSettings(); });
   document.getElementById('btn-cache-offline-photos')?.addEventListener('click', () => { void cacheOfflinePhotoPack(); });
   if (import.meta.env.PROD && 'serviceWorker' in navigator) {

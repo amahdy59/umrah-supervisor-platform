@@ -1,3 +1,4 @@
+import { openUtility } from './utility-menu-helper.js';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
@@ -84,7 +85,7 @@ test.describe('Sheikh Mostafa Flefel & Abshirou Branding E2E', () => {
     ).toHaveCount(0);
 
     // WCAG 2.1 AA audit on Accessibility modal
-    await page.click('#btn-open-accessibility');
+    await openUtility(page, 'accessibility');
     await expect(page.locator('#accessibility-modal')).toBeVisible();
     const a11yAxe = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
@@ -93,7 +94,7 @@ test.describe('Sheikh Mostafa Flefel & Abshirou Branding E2E', () => {
     await page.click('#accessibility-modal [data-close-dialog="accessibility-modal"]');
 
     // Dark Mode toggle via separated Settings modal + settled CSS transition check
-    await page.click('#btn-open-settings');
+    await openUtility(page, 'settings');
     await expect(page.locator('#settings-modal')).toBeVisible();
     await page.locator('#settings-modal [data-theme-toggle]').click();
     await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute('content', 'dark');
@@ -105,7 +106,7 @@ test.describe('Sheikh Mostafa Flefel & Abshirou Branding E2E', () => {
     expect(darkAxe.violations).toEqual([]);
 
     // Switch back light + English LTR via separated Settings modal and verify translation across header & brand tab
-    await page.click('#btn-open-settings');
+    await openUtility(page, 'settings');
     await page.locator('#settings-modal [data-theme-toggle]').click();
     await page.locator('#settings-modal [data-lang-toggle]').click();
     await page.click('#settings-modal [data-close-dialog="settings-modal"]');
@@ -139,7 +140,7 @@ test.describe('Sheikh Mostafa Flefel & Abshirou Branding E2E', () => {
     page,
   }) => {
     await page.goto('/supervisor');
-    await expect(page.locator('header h1')).toContainText('الشيخ مصطفى فليفل');
+    await expect(page.locator('header h1')).toContainText('أبشروا مع مصطفى فليفل');
     await expect(page.locator('#app-brand-footer')).toContainText('01040414659');
 
     await page.locator('.top-primary-nav [data-tab-target="whatsapp"]').click();

@@ -1,3 +1,4 @@
+import { openUtility } from './utility-menu-helper.js';
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
@@ -98,7 +99,7 @@ test.describe('Desktop Light: Umrah Platform E2E & WCAG 2 AA', () => {
     ).toHaveCount(0);
 
     // Accessibility dialog opens independently
-    await page.click('#btn-open-accessibility');
+    await openUtility(page, 'accessibility');
     await expect(page.locator('#accessibility-modal')).toBeVisible();
     await page.click('#accessibility-modal [data-senior-toggle]');
     await expect(page.locator('body')).toHaveClass(/senior-mode/);
@@ -107,7 +108,7 @@ test.describe('Desktop Light: Umrah Platform E2E & WCAG 2 AA', () => {
     await expect(page.locator('#accessibility-modal')).toBeHidden();
 
     // Complete AR -> EN -> AR switching via separated Settings dialog including Atlas, Fiqh, Wallet cards
-    await page.click('#btn-open-settings');
+    await openUtility(page, 'settings');
     await expect(page.locator('#settings-modal')).toBeVisible();
     await page.click('#settings-modal [data-lang-toggle]');
     await page.click('#settings-modal [data-close-dialog="settings-modal"]');
@@ -120,7 +121,7 @@ test.describe('Desktop Light: Umrah Platform E2E & WCAG 2 AA', () => {
     await expect(page.locator('#taxi-routes-list')).toContainText('Haramain Train Station');
     await page.click('[data-tab-target="fiqh"]');
     await expect(page.locator('#fiqh-rulings-list')).toContainText('Losing Wudu Mid-Tawaf');
-    await page.click('#btn-open-settings');
+    await openUtility(page, 'settings');
     await page.click('#settings-modal [data-lang-toggle]');
     await page.click('#settings-modal [data-close-dialog="settings-modal"]');
     await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
@@ -224,13 +225,13 @@ test.describe('Desktop Light: Umrah Platform E2E & WCAG 2 AA', () => {
     await page.locator('#people-tbody [data-edit-person]').first().click();
     await expect(page.locator('#add-person-modal')).toBeVisible();
     await page.click('#add-person-modal [data-close-dialog="add-person-modal"] >> nth=0');
-    await page.click('#btn-open-settings');
+    await openUtility(page, 'settings');
     await expect(page.locator('#settings-modal')).toBeVisible();
     await page.click('#settings-modal [data-lang-toggle]');
     await page.click('#settings-modal [data-close-dialog="settings-modal"]');
     await expect(page.locator('.manifest-table thead')).toContainText('Pilgrim Name');
     await expect(page.locator('#people-tbody [data-edit-person]').first()).toContainText('Edit');
-    await page.click('#btn-open-settings');
+    await openUtility(page, 'settings');
     await page.click('#settings-modal [data-lang-toggle]');
     await page.click('#settings-modal [data-close-dialog="settings-modal"]');
 
@@ -249,7 +250,7 @@ test.describe('Desktop Light: Umrah Platform E2E & WCAG 2 AA', () => {
     await expect(page.locator('#add-gameya-modal')).toBeHidden();
 
     // Password unmask toggle in Settings modal
-    await page.click('#btn-open-settings');
+    await openUtility(page, 'settings');
     await expect(page.locator('#settings-modal')).toBeVisible();
     await page.click('[data-sup-settings-filter="SECURITY"]');
     await expect(page.locator('#set-sync-token')).toHaveAttribute('type', 'password');
@@ -323,7 +324,7 @@ test.describe('Desktop Light: Umrah Platform E2E & WCAG 2 AA', () => {
     await expect(page.locator('#tab-whatsapp a[href="/?tab=women-fiqh"]')).toBeVisible();
 
     // Reset confirmation modal guard from separated Settings modal
-    await page.click('#btn-open-settings');
+    await openUtility(page, 'settings');
     await expect(page.locator('#settings-modal')).toBeVisible();
     await page.click('[data-sup-settings-filter="SECURITY"]');
     await page.click('#settings-modal [data-reset-demo]');
@@ -336,7 +337,7 @@ test.describe('Desktop Light: Umrah Platform E2E & WCAG 2 AA', () => {
     await expect(resetModal).toBeHidden();
 
     // Confirm restore default from separated Settings modal
-    await page.click('#btn-open-settings');
+    await openUtility(page, 'settings');
     await page.click('[data-sup-settings-filter="SECURITY"]');
     await page.click('#settings-modal [data-reset-demo]');
     await expect(resetModal).toBeVisible();
@@ -381,13 +382,13 @@ test.describe('Mobile Viewport (390x844): Navigation & WCAG 2 AA', () => {
       page.locator('.mobile-bottom-nav [data-senior-toggle], .mobile-bottom-nav [data-theme-toggle]')
     ).toHaveCount(0);
 
-    await page.click('#btn-open-accessibility');
+    await openUtility(page, 'accessibility');
     await expect(page.locator('#accessibility-modal')).toBeVisible();
     await expect(page.locator('#accessibility-modal [data-senior-toggle]')).toBeVisible();
     await page.click('#accessibility-modal [data-close-dialog="accessibility-modal"]');
     await expect(page.locator('#accessibility-modal')).toBeHidden();
 
-    await page.click('#btn-open-settings');
+    await openUtility(page, 'settings');
     await expect(page.locator('#settings-modal')).toBeVisible();
     await page.click('#settings-modal [data-close-dialog="settings-modal"]');
     await expect(page.locator('#settings-modal')).toBeHidden();
@@ -423,7 +424,7 @@ test.describe('Mobile Viewport (390x844): Navigation & WCAG 2 AA', () => {
     await page.click('.mobile-bottom-nav [data-tab-target="gameya"]');
     await expect(page.locator('#tab-gameya')).toBeVisible();
 
-    await page.click('#btn-open-accessibility');
+    await openUtility(page, 'accessibility');
     await expect(page.locator('#accessibility-modal')).toBeVisible();
     await page.click('#accessibility-modal [data-close-dialog="accessibility-modal"]');
 
@@ -451,7 +452,7 @@ test.describe('Dark Mode: WCAG 2 AA Contrast & Modal Audits', () => {
     const baseAxe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
     expect(baseAxe.violations).toEqual([]);
 
-    await page.click('#btn-open-settings');
+    await openUtility(page, 'settings');
     await page.click('[data-sup-settings-filter="SECURITY"]');
     await page.click('#settings-modal [data-reset-demo]');
     await expect(page.locator('#confirm-reset-modal')).toBeVisible();

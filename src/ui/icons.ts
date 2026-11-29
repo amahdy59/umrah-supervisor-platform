@@ -14,7 +14,7 @@ const symbols: Record<string, string> = {
   '✈': 'route', '🕌': 'building-02', '🌴': 'map-01', '🎁': 'file-06', '📱': 'phone', '🔊': 'activity-heart', '📦': 'luggage-01', '🚕': 'route', '✨': 'grid-01', '🗂': 'users-01', '🛟': 'help-circle', '↩': 'refresh-cw-01',
 };
 const pattern = new RegExp(`(${Object.keys(symbols).join('|')})[\uFE0F\uFE0E]?`, 'gu');
-const targets = 'button, a.btn, a.header-chip-btn, h1, h2, h3, summary, .badge, .logo-icon, .prayer-city-btn';
+const targets = 'button, .utility-menu a, a.btn, a.header-chip-btn, h1, h2, h3, summary, .badge, .logo-icon, .prayer-city-btn';
 
 /** Icons are decorative; visible text and existing accessible names remain intact. */
 export function enhanceIcons(root: ParentNode = document): void {
