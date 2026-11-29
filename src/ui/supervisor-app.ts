@@ -940,8 +940,10 @@ function renderManifestTable(): void {
           <div style="display:flex;gap:0.35rem;flex-wrap:wrap;">
             <a href="${waLink}" target="_blank" rel="noopener" class="btn btn-secondary btn-compact" style="text-decoration:none;">${waLabel}</a>
             <button type="button" class="btn btn-primary btn-compact" data-share-pilgrim="${escapeHtml(p.id)}">${qrLabel}</button>
+            <details class="row-more-actions"><summary>${isEn ? 'More actions' : 'إجراءات أخرى'}</summary><div>
             <button type="button" class="btn btn-secondary btn-compact" data-edit-pilgrim="${escapeHtml(p.id)}" aria-label="${isEn ? `Edit ${escapeHtml(p.fullName)}` : `تعديل ${escapeHtml(p.fullName)}`}">${editLabel}</button>
             <button type="button" class="btn btn-secondary btn-compact" style="color:var(--danger);" data-delete-pilgrim="${escapeHtml(p.id)}" aria-label="${isEn ? `Remove ${escapeHtml(p.fullName)}` : `إزالة ${escapeHtml(p.fullName)}`}">🗑️</button>
+            </div></details>
           </div>
         </td>
       </tr>
@@ -1380,7 +1382,7 @@ function renderWhatsAppHub(): void {
         ${renderReferencePillsHtml(post.references, isEn)}
         <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.75rem;">
           <button type="button" class="btn btn-primary" data-copy-textarea="${textareaId}">📋 ${isEn ? 'Copy for WhatsApp' : 'نسخ للواتساب'}</button>
-          <button type="button" class="btn btn-gold" data-open-wa-textarea="${textareaId}">📲 ${isEn ? 'Open in WhatsApp' : 'فتح في واتساب'}</button>
+          <button type="button" class="btn btn-secondary" data-open-wa-textarea="${textareaId}">📲 ${isEn ? 'Open in WhatsApp' : 'فتح في واتساب'}</button>
         </div>
       </div>
     `;
@@ -1403,7 +1405,7 @@ function renderWhatsAppHub(): void {
         <textarea id="${textareaId}" class="whatsapp-textarea" rows="9">${escapeHtml(message)}</textarea>
         <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.75rem;">
           <button type="button" class="btn btn-primary" data-copy-textarea="${textareaId}">📋 ${isEn ? 'Copy Marketing Message' : 'نسخ رسالة التسويق'}</button>
-          <button type="button" class="btn btn-gold" data-open-wa-textarea="${textareaId}">📲 ${isEn ? 'Share via WhatsApp' : 'مشاركة عبر واتساب'}</button>
+          <button type="button" class="btn btn-secondary" data-open-wa-textarea="${textareaId}">📲 ${isEn ? 'Share via WhatsApp' : 'مشاركة عبر واتساب'}</button>
         </div>
       </div>
     `;
@@ -2178,8 +2180,10 @@ function renderGameyaTable(): void {
           <div style="display:flex;gap:0.35rem;flex-wrap:wrap;">
             ${remaining > 0 ? `<button type="button" class="btn btn-primary btn-compact" data-open-pay="${escapeHtml(m.id)}">${isEn ? '💳 Pay' : '💳 دفعة'}</button>` : ''}
             <button type="button" class="btn btn-secondary btn-compact" data-view-schedule="${escapeHtml(m.id)}">${isEn ? '📅 Ledger' : '📅 الجدول'}</button>
-            <a href="${buildWhatsAppUrl(remaining === 0 ? receiptText : reminderText, m.phone)}" target="_blank" rel="noopener" class="btn btn-gold btn-compact" style="text-decoration:none;">${isEn ? '📲 WhatsApp' : '📲 واتساب'}</a>
+            <details class="row-more-actions"><summary>${isEn ? 'More actions' : 'إجراءات أخرى'}</summary><div>
+            <a href="${buildWhatsAppUrl(remaining === 0 ? receiptText : reminderText, m.phone)}" target="_blank" rel="noopener" class="btn btn-secondary btn-compact" style="text-decoration:none;">${isEn ? '📲 WhatsApp' : '📲 واتساب'}</a>
             <button type="button" class="btn btn-secondary btn-compact" data-copy-installment-link="${escapeHtml(m.id)}">${isEn ? '🔗 Link' : '🔗 رابط'}</button>
+            </div></details>
           </div>
         </td>
       </tr>
@@ -2432,7 +2436,7 @@ function renderWomenGuidanceSynced(): void {
         </div>
         <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
           <button type="button" class="btn btn-secondary btn-compact" data-copy-box="${escapeHtml(r.id)}">📋 نسخ الرد</button>
-          <a href="${buildWhatsAppUrl(r.text)}" target="_blank" rel="noopener" class="btn btn-gold btn-compact" style="text-decoration:none;">📲 إرسال بالواتساب</a>
+          <a href="${buildWhatsAppUrl(r.text)}" target="_blank" rel="noopener" class="btn btn-secondary btn-compact" style="text-decoration:none;">📲 إرسال بالواتساب</a>
         </div>
       </div>
     `
@@ -2936,6 +2940,9 @@ window.addEventListener('DOMContentLoaded', async () => {
   loadState();
   await hydrateFromIndexedDb();
   renderAll();
+  const board = document.getElementById('multi-groups-board')?.closest('section');
+  if (board) document.getElementById('tab-manifest')?.append(board);
+
   updateGameyaFormFields();
   enforcePrivacyLockIfConfigured();
   wirePrivacyLockHandlers();
@@ -3583,7 +3590,7 @@ window.addEventListener('DOMContentLoaded', async () => {
           }</div>
         </div>
         <div style="display:flex;gap:0.4rem;flex-wrap:wrap;align-items:center;">
-          <a href="${buildWhatsAppUrl(receiptMsg, m.phone)}" target="_blank" rel="noopener" class="btn btn-gold btn-compact" style="text-decoration:none;">${
+          <a href="${buildWhatsAppUrl(receiptMsg, m.phone)}" target="_blank" rel="noopener" class="btn btn-secondary btn-compact" style="text-decoration:none;">${
             isEn ? '📲 WhatsApp Receipt' : '📲 إرسال الإيصال واتساب'
           }</a>
           <button type="button" class="btn btn-secondary btn-compact" id="btn-copy-last-receipt">${

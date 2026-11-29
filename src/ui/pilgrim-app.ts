@@ -438,7 +438,7 @@ function renderStagePriorityCard(): void {
     body = isEn
       ? `Follow pilot/train announcements before crossing the Miqat.${isFemale ? ' For women: remain in modest clothes without tailored niqab or gloves, and drape headscarf cleanly.' : ''}`
       : `انتبه لإعلان الطيار أو مسار قطار الحرمين عند محاذاة الميقات.${isFemale ? ' للمعتمرة: تحرم في لباسها الساتر بلا نقاب ولا قفازين (ويكفي سدل الخمار عند الرجال)، وتُحرم ولو كانت حائضاً.' : ''}`;
-    primaryBtnHtml = `<button type="button" class="btn btn-gold" data-jump-to-tab="ziyarat">${isEn ? '🧭 Open Miqat Route Guide' : '🧭 دليل الميقات حسب مسارك'}</button>`;
+    primaryBtnHtml = `<button type="button" class="btn btn-primary" data-jump-to-tab="ziyarat">${isEn ? '🧭 Open Miqat Route Guide' : '🧭 دليل الميقات حسب مسارك'}</button>`;
   } else if (profile.tripStage === TripStatus.IN_MADINAH) {
     title = isEn ? '🌴 Focus Now: Masjid an-Nabawi & Al-Rawdah' : '🌴 الأولوية الآن: المسجد النبوي والروضة الشريفة';
     body = isEn
@@ -454,7 +454,7 @@ function renderStagePriorityCard(): void {
     body = isEn
       ? 'Perform Tawaf al-Wada (exempt for menstruating women) before departing Makkah. GACA permits one factory-sealed 5L Zamzam bottle (~12 SAR) checked separately at Jeddah/Madinah airports.'
       : 'أدِّ طواف الوداع قبل مغادرة مكة (وتُعفى الحائض والنفساء). وبالمطار يُسمح بعبوة واحدة (5 لتر) مغلفة رسمياً (~12 ريالاً) عبر السير المخصص ولا تُوضع داخل الحقائب.';
-    primaryBtnHtml = `<button type="button" class="btn btn-gold" data-jump-to-tab="services">${isEn ? '🛫 View GACA Zamzam Rules' : '🛫 استعراض ضوابط المطار الرسمية'}</button>`;
+    primaryBtnHtml = `<button type="button" class="btn btn-primary" data-jump-to-tab="services">${isEn ? '🛫 View GACA Zamzam Rules' : '🛫 استعراض ضوابط المطار الرسمية'}</button>`;
   } else {
     // IN_MAKKAH
     title = isEn ? 'Your time in Makkah' : 'رحلتك في مكة المكرمة';
@@ -866,9 +866,11 @@ function updatePrayerUI(forceFull: boolean = false): void {
   const warningBanner = document.getElementById('mataf-warning-banner');
   if (warningBanner) {
     if (next.matafWarning) {
-      warningBanner.textContent = isEn
-        ? `⚠️ Crowd Alert: ${next.minutesRemaining} min until ${next.nameEn} Adhan (Makkah). Haram security begins clearing the Mataf courtyard for prayer.`
-        : `⚠️ ${next.matafWarning}`;
+      const wasOpen = warningBanner.querySelector('details')?.open;
+      const message = isEn
+        ? `Crowd Alert: ${next.minutesRemaining} min until ${next.nameEn} Adhan (Makkah). Haram security begins clearing the Mataf courtyard for prayer.`
+        : next.matafWarning;
+      warningBanner.innerHTML = `<details ${wasOpen ? 'open' : ''}><summary>${isEn ? 'Prayer-time crowd advisory' : 'تنبيه الزحام وقت الصلاة'}</summary><p>${escapeHtml(message)}</p></details>`;
       warningBanner.style.display = 'block';
     } else {
       warningBanner.style.display = 'none';
@@ -1139,7 +1141,7 @@ function renderFocusModal(): void {
     if (duaTitleEl) duaTitleEl.textContent = isEn ? "Authentic Sa'i Supplication" : 'الذكر المأثور في السعي';
     if (duaArEl) duaArEl.textContent = 'رَبِّ اغْفِرْ وَارْحَمْ إِنَّكَ أَنْتَ الأَعَزُّ الأَكْرَمُ';
     if (advBtn) {
-      advBtn.className = 'btn btn-gold focus-tap-btn';
+      advBtn.className = 'btn btn-primary focus-tap-btn';
       advBtn.textContent =
         lap === 7
           ? isEn
@@ -1278,7 +1280,7 @@ function incrementTawaf(): void {
           <button type="button" id="btn-tawaf-done-zamzam" class="btn btn-secondary btn-compact">${
             isEn ? '📸 View Maqam & Zamzam in Atlas' : '📸 صورة مقام إبراهيم وزمزم بالأطلس'
           }</button>
-          <button type="button" id="btn-tawaf-done-start-sai" class="btn btn-gold btn-compact">${
+          <button type="button" id="btn-tawaf-done-start-sai" class="btn btn-primary btn-compact">${
             isEn ? '🎯 Open Sa’i Focus Mode' : '🎯 بدء السعي المركز الآن'
           }</button>
         </div>
@@ -1370,7 +1372,7 @@ function incrementSai(): void {
           <button type="button" id="btn-sai-confirm-tahallul" class="btn btn-secondary btn-compact">${
             isEn ? '✓ I completed Halq / Taqsir' : '✓ أتممت الحلق أو التقصير'
           }</button>
-          <button type="button" id="btn-sai-done-cert" class="btn btn-gold btn-compact">${
+          <button type="button" id="btn-sai-done-cert" class="btn btn-primary btn-compact">${
             isEn ? '📜 Open Completion Certificate' : '📜 عرض شهادة إتمام العمرة'
           }</button>
           <button type="button" id="btn-sai-done-gate45" class="btn btn-primary btn-compact">${
@@ -2043,6 +2045,16 @@ function switchTab(rawTab: string, pushHistory: boolean = true, scrollToTop: boo
   if (!tabs.includes(tab)) return;
   ensureTabRendered(tab);
   document.body.dataset.activeTab = tab;
+  const launcher = document.getElementById('atlas-task-launcher');
+  if (tab === 'haram-atlas' && launcher) {
+    const en = getCurrentLanguage() === 'en';
+    launcher.innerHTML = `<button type="button" class="btn btn-secondary" data-atlas-task="gate">${en ? 'Find a gate' : 'ابحث عن بوابة'}</button><button type="button" class="btn btn-secondary" data-atlas-task="hotel">${en ? 'Return to hotel' : 'العودة للفندق'}</button><button type="button" class="btn btn-secondary" data-atlas-task="explore">${en ? 'Explore the Haramain' : 'استكشف الحرمين'}</button>`;
+    launcher.querySelectorAll<HTMLButtonElement>('[data-atlas-task]').forEach(button => button.addEventListener('click', () => {
+      const target = document.getElementById(button.dataset.atlasTask === 'gate' ? 'atlas-search-input' : button.dataset.atlasTask === 'hotel' ? 'hotel-gate-selector' : 'haram-atlas-cards');
+      if (target) { target.setAttribute('tabindex', '-1'); target.focus({ preventScroll: true }); target.scrollIntoView({ block: 'center' }); }
+    }));
+  }
+
   updateTabHistory(tab, pushHistory);
 
   if (atlasFilterOverride) {
@@ -2220,7 +2232,7 @@ window.addEventListener('DOMContentLoaded', () => {
       });
       renderedTabs.clear();
       ensureTabRendered(document.body.dataset.activeTab || 'rituals');
-      updateTabHistory(document.body.dataset.activeTab || 'rituals', false);
+      switchTab(document.body.dataset.activeTab || 'rituals', false, false);
       showToast(next === 'en' ? '🌐 Switched interface to English' : '🌐 تم التبديل للغة العربية');
     });
   });
@@ -2257,7 +2269,13 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btn-tawaf-undo')?.addEventListener('click', undoTawaf);
   document.getElementById('btn-tawaf-reset')?.addEventListener('click', (e) => resetTawaf(e.currentTarget as HTMLElement));
   document.getElementById('btn-rukn-yamani')?.addEventListener('click', showRuknYamani);
-  document.getElementById('btn-tawaf-doubt-jump')?.addEventListener('click', () => switchTab('fiqh'));
+  document.getElementById('btn-tawaf-doubt-jump')?.addEventListener('click', () => {
+    switchTab('fiqh');
+    const calculator = document.getElementById('doubt-calculator') as HTMLDetailsElement;
+    calculator.open = true;
+    document.getElementById('lap-doubt-1')?.focus();
+    calculator.scrollIntoView({ block: 'center' });
+  });
   document.getElementById('btn-focus-tawaf')?.addEventListener('click', () => openFocusRitual('tawaf'));
   document.querySelectorAll<HTMLButtonElement>('[data-journey-step]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -2341,7 +2359,7 @@ window.addEventListener('DOMContentLoaded', () => {
           <button type="button" class="btn btn-primary btn-compact" data-apply-doubt-tawaf="${res.recommendedLap}">
             ${isEn ? `🕋 Set Tawaf to Lap ${res.recommendedLap}` : `🕋 ضبط عداد الطواف على الشوط ${res.recommendedLap}`}
           </button>
-          <button type="button" class="btn btn-gold btn-compact" data-apply-doubt-sai="${res.recommendedLap}">
+          <button type="button" class="btn btn-primary btn-compact" data-apply-doubt-sai="${res.recommendedLap}">
             ${isEn ? `🚶‍♂️ Set Sa'i to Lap ${res.recommendedLap}` : `🚶‍♂️ ضبط عداد السعي على الشوط ${res.recommendedLap}`}
           </button>
         </div>

@@ -192,6 +192,7 @@ test.describe('Desktop Light: Umrah Platform E2E & WCAG 2 AA', () => {
 
     // Edit Pilgrim modal updates existing record
     const initialCount = await page.locator('#manifest-tbody tr').count();
+    await page.locator('#manifest-tbody .row-more-actions summary').first().click();
     await page.locator('#manifest-tbody [data-edit-pilgrim]').first().click();
     await expect(page.locator('#add-pilgrim-modal')).toBeVisible();
     await page.fill('#new-pilgrim-name', 'أحمد الشريف المعدل');
@@ -200,6 +201,7 @@ test.describe('Desktop Light: Umrah Platform E2E & WCAG 2 AA', () => {
     await expect(page.locator('#manifest-tbody')).toContainText('أحمد الشريف المعدل');
 
     // 2-step delete confirmation arms on 1st click, deletes on 2nd click, and Undo toast restores
+    await page.locator('#manifest-tbody .row-more-actions summary').first().click();
     const firstDelBtn = page.locator('#manifest-tbody [data-delete-pilgrim]').first();
     await firstDelBtn.click();
     await expect(firstDelBtn).toContainText('تأكيد');

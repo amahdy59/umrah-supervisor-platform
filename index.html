@@ -390,6 +390,7 @@
       user-select: none;
     }
   </style>
+  <link rel="stylesheet" href="/src/ui/styles/consistency.css">
 </head>
 <body class="pilgrim-companion">
   <a href="#main-content" class="skip-link" data-i18n="nav.skip">تخطي إلى المحتوى الرئيسي</a>
@@ -493,7 +494,7 @@
               <button type="button" class="btn btn-primary" id="btn-tawaf-next" style="flex:1 1 180px;" data-i18n="tawaf.nextBtn">✅ إتمام الشوط للتالي</button>
               <button type="button" class="btn btn-secondary" id="btn-tawaf-undo" aria-label="تراجع شوط واحد في الطواف">↩️ -1</button>
             </div>
-            <button type="button" class="btn btn-gold btn-compact" id="btn-focus-tawaf" style="width:100%;margin-top:0.45rem;" data-i18n="tawaf.focusBtn">🎯 وضع الطواف المركّز (بدون تشتيت)</button>
+            <button type="button" class="btn btn-primary btn-compact" id="btn-focus-tawaf" style="width:100%;margin-top:0.45rem;" data-i18n="tawaf.focusBtn">🎯 وضع الطواف المركّز (بدون تشتيت)</button>
             <div style="display:flex;gap:0.45rem;flex-wrap:wrap;margin-top:0.45rem;">
               <button type="button" class="btn btn-secondary btn-compact" id="btn-rukn-yamani" style="flex:1 1 140px;" data-i18n="tawaf.ruknBtn">📍 دعاء الركن اليماني</button>
               <button type="button" id="btn-tawaf-doubt-jump" class="btn btn-secondary btn-compact" style="flex:1 1 140px;" data-i18n="tawaf.doubtBtn">⚖️ شككت في العدد؟</button>
@@ -525,7 +526,7 @@
             <div class="lap-display" style="color:var(--gold-dark);" id="sai-lap-num" dir="ltr">1 <span class="lap-total">/ 7</span></div>
 
             <div style="display:flex;gap:0.45rem;flex-wrap:wrap;margin-top:0.85rem;">
-              <button type="button" class="btn btn-gold" id="btn-sai-next" style="flex:1 1 180px;" data-i18n="sai.nextBtn">✅ وصول الشوط للتالي</button>
+              <button type="button" class="btn btn-primary" id="btn-sai-next" style="flex:1 1 180px;" data-i18n="sai.nextBtn">✅ وصول الشوط للتالي</button>
               <button type="button" class="btn btn-secondary" id="btn-sai-undo" aria-label="تراجع شوط واحد في السعي">↩️ -1</button>
             </div>
             <button type="button" class="btn btn-primary btn-compact" id="btn-focus-sai" style="width:100%;margin-top:0.45rem;" data-i18n="sai.focusBtn">🎯 وضع السعي المركّز (بدون تشتيت)</button>
@@ -613,7 +614,7 @@
           </div>
 
           <div class="hero-action-row">
-            <button type="button" id="btn-open-taxi" class="btn btn-gold btn-compact" data-i18n="badge.taxiBtn">🚕 كارت التاكسي والأمن</button>
+            <button type="button" id="btn-open-taxi" class="btn btn-primary btn-compact" data-i18n="badge.taxiBtn">🚕 كارت التاكسي والأمن</button>
             <button type="button" id="btn-badge-nusuk" class="btn btn-secondary btn-compact" data-i18n="badge.nusukBtn">📲 تصريح نُسك</button>
             <button type="button" id="btn-my-installments" class="btn btn-secondary btn-compact" data-i18n="badge.accountBtn">💳 حسابي وأقساطي</button>
             <button type="button" id="btn-open-cert" class="btn btn-secondary btn-compact" data-i18n="badge.certBtn">📜 الشهادة</button>
@@ -638,6 +639,7 @@
 
     <!-- TAB 2: HARAMAIN ATLAS, GATES COMPASS & ZIYARAT -->
     <section id="tab-haram-atlas" class="tab-view" hidden>
+      <div id="atlas-task-launcher" class="atlas-task-launcher"></div>
       <section class="page-section" aria-labelledby="gates-wayfinder-heading">
         <div class="section-head">
           <h2 id="gates-wayfinder-heading" class="card-title" data-i18n="gates.title">🧭 دليل بوابات الحرمين ومسار العودة لفندقك</h2>
@@ -653,7 +655,7 @@
               <option value="ghazza">🏨 فنادق الغزة وريع بخش (المروة)</option>
             </select>
           </div>
-          <button type="button" id="btn-find-nearest-gate" class="btn btn-gold" data-i18n="compass.btn">🧭 حدد أقرب بوابة لي الآن (GPS)</button>
+          <button type="button" id="btn-find-nearest-gate" class="btn btn-primary" data-i18n="compass.btn">🧭 حدد أقرب بوابة لي الآن (GPS)</button>
         </div>
         <div id="nearest-gate-compass-box" class="info-box-warn" role="status" hidden style="margin-bottom:0.85rem;"></div>
         <div id="gate-result-box"></div>
@@ -726,7 +728,27 @@
       <div class="section-intro"><h2 data-i18n="workspace.fiqhTitle">إجابة واضحة، ومصدر تقرؤه</h2><p data-i18n="workspace.fiqhIntro">ابحث حسب الموقف، ثم افتح التفصيل عندما تحتاجه.</p></div>
 
 
-      <section class="page-section" aria-labelledby="doubt-calc-heading">
+
+      <section class="page-section" aria-labelledby="fiqh-main-heading">
+        <div class="section-head">
+          <h2 id="fiqh-main-heading" class="card-title" data-i18n="fiqh.unifiedTitle">📖 موسوعة الفقه وأحكام المعتمرة (موثقة بالأدلة)</h2>
+          <span class="badge badge-success" data-i18n="women.badge">مع ذكر المذاهب والتخريج</span>
+        </div>
+        <search style="display:block;margin-bottom:0.65rem;">
+          <label for="fiqh-search-input" class="field-label" data-i18n="fiqh.searchLabel">ابحث في المسائل الفقهية وأحكام المرأة:</label>
+          <input type="search" id="fiqh-search-input" name="fiqhSearch" enterkeyhint="search" autocorrect="off" spellcheck="false" class="field-input" placeholder="مثال: وضوء، طواف، حيض، استحاضة، ميقات، نقاب، عطر...">
+        </search>
+        <div class="atlas-filter-bar" role="group" aria-label="تصفية المسائل الفقهية">
+          <button type="button" class="btn btn-secondary atlas-filter-btn" data-fiqh-filter="ALL" aria-pressed="true" data-i18n="fiqh.filter.all">📚 الكل</button>
+          <button type="button" class="btn btn-secondary atlas-filter-btn" data-fiqh-filter="IHRAM_MIQAT" aria-pressed="false" data-i18n="fiqh.filter.ihram">✈️ الإحرام والميقات</button>
+          <button type="button" class="btn btn-secondary atlas-filter-btn" data-fiqh-filter="TAWAF_SAI" aria-pressed="false" data-i18n="fiqh.filter.tawaf">🕋 الطواف والسعي</button>
+          <button type="button" class="btn btn-secondary atlas-filter-btn" data-fiqh-filter="WOMEN" aria-pressed="false" data-i18n="fiqh.filter.women">🧕 فقه المرأة</button>
+        </div>
+
+        <div id="fiqh-rulings-list"></div>
+      </section>
+
+      <details id="doubt-calculator" class="quiet-disclosure"><summary class="quiet-disclosure-summary"><strong data-i18n="fiqh.doubtTitle">حاسبة الشك في عدد الأشواط</strong></summary><div class="disclosure-body">
         <div class="section-head">
           <h2 id="doubt-calc-heading" class="card-title" style="color:var(--gold-dark);" data-i18n="fiqh.doubtTitle">⚖️ حاسبة الشك في عدد أشواط الطواف والسعي</h2>
           <span class="badge badge-warning" data-i18n="fiqh.doubtBadge">قاعدة: البناء على اليقين</span>
@@ -755,28 +777,10 @@
             <option value="6">6</option>
             <option value="7">7</option>
           </select>
-          <button type="button" class="btn btn-gold btn-compact" id="btn-calc-doubt" data-i18n="fiqh.doubtBtn">احسب الحكم الشرعي</button>
+          <button type="button" class="btn btn-primary btn-compact" id="btn-calc-doubt" data-i18n="fiqh.doubtBtn">احسب الحكم الشرعي</button>
         </div>
         <div id="lap-doubt-result" class="info-box-warn" role="status" style="display:none;margin-top:0.85rem;"></div>
-      </section>
-
-      <section class="page-section" aria-labelledby="fiqh-main-heading">
-        <div class="section-head">
-          <h2 id="fiqh-main-heading" class="card-title" data-i18n="fiqh.unifiedTitle">📖 موسوعة الفقه وأحكام المعتمرة (موثقة بالأدلة)</h2>
-          <span class="badge badge-success" data-i18n="women.badge">مع ذكر المذاهب والتخريج</span>
-        </div>
-        <div class="atlas-filter-bar" role="group" aria-label="تصفية المسائل الفقهية">
-          <button type="button" class="btn btn-secondary atlas-filter-btn" data-fiqh-filter="ALL" aria-pressed="true" data-i18n="fiqh.filter.all">📚 الكل</button>
-          <button type="button" class="btn btn-secondary atlas-filter-btn" data-fiqh-filter="IHRAM_MIQAT" aria-pressed="false" data-i18n="fiqh.filter.ihram">✈️ الإحرام والميقات</button>
-          <button type="button" class="btn btn-secondary atlas-filter-btn" data-fiqh-filter="TAWAF_SAI" aria-pressed="false" data-i18n="fiqh.filter.tawaf">🕋 الطواف والسعي</button>
-          <button type="button" class="btn btn-secondary atlas-filter-btn" data-fiqh-filter="WOMEN" aria-pressed="false" data-i18n="fiqh.filter.women">🧕 فقه المرأة</button>
-        </div>
-        <search style="display:block;margin-bottom:0.65rem;">
-          <label for="fiqh-search-input" class="field-label" data-i18n="fiqh.searchLabel">ابحث في المسائل الفقهية وأحكام المرأة:</label>
-          <input type="search" id="fiqh-search-input" name="fiqhSearch" enterkeyhint="search" autocorrect="off" spellcheck="false" class="field-input" placeholder="مثال: وضوء، طواف، حيض، استحاضة، ميقات، نقاب، عطر...">
-        </search>
-        <div id="fiqh-rulings-list"></div>
-      </section>
+      </div></details>
 
       <section class="page-section" aria-labelledby="roommate-charter-heading">
         <div class="section-head">
@@ -869,7 +873,7 @@
             <strong data-i18n="packing.umrahPermit">🕋 تصريح العمرة</strong>
             <div id="nusuk-empty-umrah" style="font-size:0.84rem;color:var(--text-muted);margin:0.65rem 0;">لم تُرفع صورة بعد</div>
             <img id="nusuk-preview-umrah" alt="صورة تصريح العمرة" style="display:none;max-width:100%;border-radius:10px;margin:0.6rem auto;border:1px solid var(--border);">
-            <label class="btn btn-gold btn-compact" for="input-nusuk-umrah" style="width:100%;cursor:pointer;">
+            <label class="btn btn-primary btn-compact" for="input-nusuk-umrah" style="width:100%;cursor:pointer;">
               <span data-i18n="packing.uploadUmrah">📤 رفع لقطة تصريح العمرة</span>
               <input type="file" id="input-nusuk-umrah" accept="image/*" class="sr-only">
             </label>
@@ -1190,7 +1194,7 @@
       <button type="button" class="dialog-close-btn" data-close-dialog="completion-modal" aria-label="إغلاق">&times;</button>
     </div>
     <div id="completion-modal-body" style="line-height:1.8;margin-bottom:1rem;"></div>
-    <button type="button" class="btn btn-gold" style="width:100%;" data-close-dialog="completion-modal">الحمد لله — متابعة</button>
+    <button type="button" class="btn btn-primary" style="width:100%;" data-close-dialog="completion-modal">الحمد لله — متابعة</button>
   </dialog>
 
   <dialog id="certificate-modal" closedby="any" aria-labelledby="cert-modal-title">
@@ -1214,7 +1218,7 @@
         <div id="cert-supervisor-name"></div>
       </div>
     </div>
-    <button type="button" id="btn-print-cert" class="btn btn-gold no-print" style="width:100%;" data-i18n="cert.printBtn">🖨️ طباعة الشهادة</button>
+    <button type="button" id="btn-print-cert" class="btn btn-primary no-print" style="width:100%;" data-i18n="cert.printBtn">🖨️ طباعة الشهادة</button>
   </dialog>
 
   <dialog id="focus-ritual-modal" class="focus-ritual-sheet" closedby="any" aria-labelledby="focus-ritual-title">

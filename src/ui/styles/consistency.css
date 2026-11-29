@@ -1,0 +1,76 @@
+/* Shared component rules for both portals, directions and colour schemes. */
+:root { --space-section: 1.5rem; --title-size: clamp(1.2rem, 2.5vw, 1.55rem); --label-size: 0.9rem; }
+.ui-icon { inline-size: 1.15em; block-size: 1.15em; flex: none; display: inline-block; vertical-align: -0.16em; margin-inline-end: 0.25em; }
+.mobile-nav-btn .ui-icon, .logo-icon .ui-icon { margin: 0; inline-size: 22px; block-size: 22px; }
+.header-chip-btn > span:has(.ui-icon) + span .ui-icon { display: none; }
+.header-chip-btn .ui-icon { inline-size: 18px; block-size: 18px; }
+.page-section { padding-block: var(--space-section); }
+.section-intro, .section-head, .card-header, .editorial-item { text-align: start; }
+.section-intro h2, .workspace-heading h2 { font-size: var(--title-size); line-height: 1.6; }
+.card-title, .section-head h2, .section-head h3 { font-size: 1.1rem; line-height: 1.7; }
+.section-lead, .section-intro p, .workspace-heading p { font-size: 0.95rem; line-height: 1.85; }
+.field-label { font-size: var(--label-size); }
+.badge { font-weight: 600; }
+.btn { border-radius: var(--control-radius); gap: 0.4rem; }
+.btn-primary { background: var(--primary); color: white; }
+.btn-gold { background: var(--primary); color: white; }
+.btn-gold:hover { background: var(--primary-hover); }
+.btn-whatsapp { background: var(--card-bg); color: var(--text); border-color: var(--control-border); }
+.btn-whatsapp:hover { background: var(--surface-muted); color: var(--text); }
+.receipt-quick-banner[hidden], .receipt-quick-banner:empty { display: none !important; }
+
+/* One disclosure affordance everywhere, with an explicit expanded state. */
+:is(.quiet-disclosure, .learning-path, .stage-context-detail, .counter-reading, .ref-disclosure, .essentials-tip, .essentials-shell, .prayer-cards-disclosure) > summary { list-style: none; min-block-size: 48px; position: relative; padding-inline-end: 1.75rem; cursor: pointer; }
+summary::-webkit-details-marker { display: none; }
+:is(.quiet-disclosure, .learning-path, .stage-context-detail, .counter-reading, .ref-disclosure, .essentials-tip, .essentials-shell, .prayer-cards-disclosure) > summary::after,
+.learning-stages summary::after { content: '' !important; display: block; inline-size: 8px; block-size: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; position: absolute; inset-inline-end: 0.45rem; inset-block-start: 19px; transform: rotate(45deg); transition: transform .15s; }
+details[open] > summary::after { transform: rotate(225deg) !important; }
+.ref-disclosure > summary > span[aria-hidden] { display: none; }
+.disclosure-body { padding-block: 0.8rem; }
+.learning-stages summary { position: relative; padding-inline-end: 1.75rem; }
+
+/* Context remains available without interrupting unrelated tasks. */
+.pilgrim-companion[data-active-tab]:not([data-active-tab="rituals"]):not([data-active-tab="haram-atlas"]) #mataf-warning-banner { display: none !important; }
+.pilgrim-companion #mataf-warning-banner { background: var(--gold-soft); color: var(--gold-dark); border-color: var(--gold-border); font-weight: 500 !important; }
+#mataf-warning-banner summary { min-block-size: 44px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
+#mataf-warning-banner p { padding-block: 0.4rem; line-height: 1.8; }
+.atlas-task-launcher { display: flex; gap: 0.5rem; flex-wrap: wrap; padding-block: 0.5rem 1rem; }
+.atlas-task-launcher .btn { flex: 1 1 130px; }
+.supervisor-overview .metric-value { font-size: clamp(1rem, 2vw, 1.25rem); }
+table th, table td { text-align: start; }
+.gameya-table td:nth-child(3), .gameya-table td:nth-child(4), .gameya-table td:nth-child(5) { font-variant-numeric: tabular-nums; }
+.gameya-table td:nth-child(3) > div, .gameya-table td:nth-child(4) > div, .gameya-table td:nth-child(5) > div { white-space: nowrap; }
+.table-actions-cell details > summary { min-block-size: 44px; color: var(--primary-ink); cursor: pointer; font-weight: 700; }
+.table-actions-cell details > div { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-block-start: 0.5rem; }
+
+@media (max-width: 767px) {
+  .supervisor-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .supervisor-overview > .card { padding: 0.65rem; }
+  .supervisor-overview > .card > div:not([data-i18n]) { font-size: 1rem !important; line-height: 1.6; }
+  .supervisor-overview .badge { white-space: normal; font-size: 0.73rem; padding: 0.2rem 0.35rem; }
+  .supervisor-overview > :nth-child(2) { border-inline-end: none; }
+  .supervisor-overview > :nth-child(odd) { border-inline-end: 1px solid var(--border); }
+  .supervisor-overview > :nth-child(-n+2) { border-block-end: 1px solid var(--border); }
+  .supervisor-overview > :nth-child(n+3) { border-block-end: none; }
+  .supervisor-overview > :first-child { display: none; }
+  .supervisor-overview > :nth-child(4) { grid-column: 1 / -1; padding-block: 0.5rem; }
+  .supervisor-overview > :nth-child(4) { display: flex; align-items: center; flex-wrap: wrap; gap: 0.2rem 0.5rem; }
+  .supervisor-overview #sup-sos-sub { display: none; }
+  .supervisor-overview > :nth-child(2) { border-inline-end: 1px solid var(--border); }
+  .supervisor-overview > :nth-child(3) { border-inline-end: none; border-block-end: 1px solid var(--border); }
+  .supervisor-overview .card > :last-child { font-size: 0.78rem !important; }
+  .pilgrim-companion .prayer-hero-card { padding: 0.55rem 0.75rem; }
+  .pilgrim-companion .prayer-hero-top-row { border: none; padding: 0; margin-block-end: 0.4rem; }
+  .pilgrim-companion #prayer-city-title { display: none; }
+  .pilgrim-companion .prayer-hero-body { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; padding: 0; justify-content: space-between; }
+  .pilgrim-companion .prayer-hero-next-name { font-size: 0.95rem; }
+  .pilgrim-companion .prayer-hero-countdown { font-size: 1.1rem; }
+  .pilgrim-companion .prayer-hero-progress { display: none; }
+  .pilgrim-companion .prayer-hero-next-label { font-size: 0.75rem; }
+  .section-head { align-items: start; }
+  .card-title { font-size: 1rem; }
+  .app-title h1 { max-inline-size: 100%; }
+}
+body.senior-mode .section-lead, body.senior-mode .section-intro p, body.senior-mode .field-label { font-size: 1.12rem; }
+@media (prefers-reduced-motion: reduce) { summary::after { transition: none !important; } }
+@media (forced-colors: active) { .ui-icon { forced-color-adjust: auto; } }

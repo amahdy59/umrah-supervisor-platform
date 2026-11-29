@@ -46,6 +46,14 @@ jobs:
           command: pages deploy dist --project-name=umrah-supervisor
           gitHubToken: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Preserve visual comparison failures
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-test-results
+          path: test-results/
+          retention-days: 14
+
       - name: Verify production deployment
         run: npm run verify:deployment -- https://umrah-supervisor.pages.dev --require-auth
         env:
