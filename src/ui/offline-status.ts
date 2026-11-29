@@ -76,7 +76,7 @@ export async function updateOfflineSettings(): Promise<void> {
 }
 
 export async function cacheOfflinePhotoPack(): Promise<{ saved: number; total: number }> {
-  const offline = document.getElementById('settings-offline-status');
+  const offline = document.getElementById('settings-photo-status');
   const btn = document.getElementById('btn-cache-offline-photos') as HTMLButtonElement | null;
   const isEn = getCurrentLanguage() === 'en';
   if (btn) btn.disabled = true;
@@ -128,19 +128,19 @@ export async function cacheOfflinePhotoPack(): Promise<{ saved: number; total: n
 
     await updateOfflineSettings().catch(() => { /* Photo result remains available if storage health fails. */ });
     if (offline) {
-      const suffix =
+      const message =
         saved === OFFLINE_PHOTO_URLS.length
           ? isEn
-            ? ` • Photo pack saved (${saved}/${OFFLINE_PHOTO_URLS.length}).`
-            : ` • تم حفظ حزمة الصور كاملة (${saved}/${OFFLINE_PHOTO_URLS.length}).`
+            ? `Photo pack saved (${saved}/${OFFLINE_PHOTO_URLS.length}).`
+            : `تم حفظ حزمة الصور كاملة (${saved}/${OFFLINE_PHOTO_URLS.length}).`
           : storageFailed
             ? isEn
-              ? ` • Verified ${saved}/${OFFLINE_PHOTO_URLS.length} photos. Device storage is unavailable or full; free space or allow site storage, then retry.`
-              : ` • تم التحقق من ${saved}/${OFFLINE_PHOTO_URLS.length} صورة. تخزين الجهاز غير متاح أو ممتلئ؛ أفرغ مساحة أو اسمح بالتخزين ثم أعد المحاولة.`
+              ? `Verified ${saved}/${OFFLINE_PHOTO_URLS.length} photos. Device storage is unavailable or full; free space or allow site storage, then retry.`
+              : `تم التحقق من ${saved}/${OFFLINE_PHOTO_URLS.length} صورة. تخزين الجهاز غير متاح أو ممتلئ؛ أفرغ مساحة أو اسمح بالتخزين ثم أعد المحاولة.`
             : isEn
-            ? ` • Saved ${saved}/${OFFLINE_PHOTO_URLS.length} photos (connect online for the rest).`
-            : ` • حُفظت ${saved}/${OFFLINE_PHOTO_URLS.length} صورة (اتصل بالإنترنت لإكمال الباقي).`;
-      offline.textContent = `${offline.textContent || ''}${suffix}`;
+            ? `Saved ${saved}/${OFFLINE_PHOTO_URLS.length} photos (connect online for the rest).`
+            : `حُفظت ${saved}/${OFFLINE_PHOTO_URLS.length} صورة (اتصل بالإنترنت لإكمال الباقي).`;
+      offline.textContent = message;
     }
     return { saved, total: OFFLINE_PHOTO_URLS.length };
   } finally {

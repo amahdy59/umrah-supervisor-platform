@@ -37,6 +37,7 @@ for (const path of ['/', '/supervisor']) {
     const html = await response.text();
     assert(html === readFileSync(resolve(dist, path === '/' ? 'index.html' : 'supervisor.html'), 'utf8'), 'Published HTML differs from this build');
     assert(html.includes('settings-offline-status'), 'Current offline settings UI is missing');
+    assert(html.includes('settings-photo-status'), 'Separate photo-save status is missing');
     assert(html.includes('/theme-init.js'), 'Current theme initializer is missing');
     if (path === '/') {
       assert(html.includes('id="learning-path"'), 'Learning path entry is missing');

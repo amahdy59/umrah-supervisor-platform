@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { cacheOfflinePhotoPack, OFFLINE_PHOTO_CACHE, OFFLINE_PHOTO_URLS } from '../../src/ui/offline-status.js';
+import { cacheOfflinePhotoPack, updateOfflineSettings, OFFLINE_PHOTO_CACHE, OFFLINE_PHOTO_URLS } from '../../src/ui/offline-status.js';
 
 vi.mock('../../src/ui/i18n.js', () => ({ getCurrentLanguage: () => 'en' }));
 vi.mock('../../src/ui/storage.js', () => ({ getStorageHealth: async () => ({ backend: 'indexeddb' }) }));
@@ -31,11 +31,14 @@ function memoryCaches() {
 }
 
 let status: { textContent: string };
+let coreStatus: { textContent: string };
 let button: { disabled: boolean };
 beforeEach(() => {
   status = { textContent: '' };
+  coreStatus = { textContent: '' };
   button = { disabled: false };
-  vi.stubGlobal('document', { getElementById: (id: string) => id === 'settings-offline-status' ? status : id === 'btn-cache-offline-photos' ? button : null });
+  vi.stubGlobal('document', { getElementById: (id: string) => id === 'settings-photo-status' ? status : id === 'settings-offline-status' ? coreStatus : id === 'settings-storage-status' ? { textContent: '' } : id === 'btn-cache-offline-photos' ? button : null });
+  vi.stubGlobal('navigator', {});
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -48,6 +51,10 @@ describe('Verified offline photo downloads', () => {
     expect(fetch).not.toHaveBeenCalled();
     expect(status.textContent).toContain('storage is unavailable or full');
     expect(status.textContent).not.toContain('Photo pack saved');
+    const result = status.textContent;
+    await updateOfflineSettings();
+    expect(status.textContent).toBe(result);
+    expect(coreStatus.textContent).toContain('Offline files are not verified yet');
     expect(button.disabled).toBe(false);
   });
 

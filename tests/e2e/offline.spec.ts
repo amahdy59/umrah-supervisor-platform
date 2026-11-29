@@ -28,7 +28,7 @@ test('migrates legacy photos, verifies the pack and reloads both portals with of
   await page.click('#btn-open-settings');
   await page.click('#settings-modal [data-lang-toggle]');
   await page.click('#btn-cache-offline-photos');
-  await expect(page.locator('#settings-offline-status')).toContainText('Photo pack saved (23/23)', { timeout: 25_000 });
+  await expect(page.locator('#settings-photo-status')).toContainText('Photo pack saved (23/23)', { timeout: 25_000 });
   await page.click('#settings-modal [data-close-dialog="settings-modal"]');
   expect(await page.evaluate(async () => (await (await caches.open('umrah-photos-v1')).keys()).length)).toBe(23);
 
@@ -59,9 +59,11 @@ test('reports unavailable photo storage without claiming the pack was saved', as
     Object.defineProperty(window, 'caches', { configurable: true, value: { open: async () => { throw new Error('Storage denied'); } } });
   });
   await page.click('#btn-cache-offline-photos');
-  await expect(page.locator('#settings-offline-status')).toContainText('Verified 0/23 photos');
-  await expect(page.locator('#settings-offline-status')).not.toContainText('Photo pack saved');
+  await expect(page.locator('#settings-photo-status')).toContainText('Verified 0/23 photos');
+  await expect(page.locator('#settings-photo-status')).not.toContainText('Photo pack saved');
   await expect(page.locator('#btn-cache-offline-photos')).toBeEnabled();
+  await page.click('#btn-check-offline-status');
+  await expect(page.locator('#settings-photo-status')).toContainText('Verified 0/23 photos');
 });
 
 test('exports a large ledger offline using compression workers under the production CSP', async ({ page, context }) => {

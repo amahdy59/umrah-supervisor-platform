@@ -120,7 +120,7 @@ Supervisor sample data is present on a fresh device. Prepare the actual group an
 
 ## Offline reliability, portable builds and smaller exports — 29 November 2026
 
-Downloaded photos now live in a persistent cache separate from the application release. During activation, the worker migrates photos from older release caches before deleting their app shells; if migration cannot write to storage, it keeps the previous copies. The downloader verifies stored image responses, rejects HTML fallback pages, resumes missing photos, shows progress and reports unavailable/full storage without claiming a successful save. Runtime cache writes are attached to the service worker's lifetime.
+Downloaded photos now live in a persistent cache separate from the application release. During activation, the worker migrates photos from older release caches before deleting their app shells; if migration cannot write to storage, it keeps the previous copies. The downloader verifies stored image responses, rejects HTML fallback pages, resumes missing photos, shows progress and reports unavailable/full storage without claiming a successful save. Photo results have a separate status area so delayed app-shell checks cannot overwrite them. Runtime cache writes are attached to the service worker's lifetime.
 
 Release hashing normalises and sorts public paths before hashing, producing the same revision on Windows and Linux. Preview CORS is disabled to match same-origin production cache behavior; its former `Vary: Origin` header caused precached module requests to miss during offline tests.
 
