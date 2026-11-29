@@ -108,6 +108,8 @@ In the same fresh Arabic 390×844 browser state, the ritual document decreased f
 
 Screenshots are saved in ignored `output/playwright/design-before-mobile.png`, `design-final-mobile.png`, `design-final-desktop.png` and `design-fiqh-desktop.png`. Real-pilgrim usability sessions and qualified accessibility evaluation remain separate from these engineering checks.
 
+Published application source `bea9392` as production deployment `4251a8e6-bcac-4e5c-b11a-d867ade70df0`, immutable URL https://4251a8e6.umrah-supervisor.pages.dev. All **13 live deployment checks** passed against https://umrah-supervisor.pages.dev, including exact release JS/CSS/service-worker content and authenticated read-only database access. A live 390×844 browser confirmed one visible counter, correct numerical direction, no horizontal overflow and the lap-completion button above the bottom navigation. All **20/20 core files** were cached; an offline reload retained the new styling and functioning counter tabs. No database changes were needed.
+
 ## Offline and operational notes
 
 The app becomes available offline after a successful first installation; new photos require an online visit before they are available offline. New releases wait for existing tabs to close before activation so the shell and bundles remain compatible. Close all app tabs and reopen online to take an update.
