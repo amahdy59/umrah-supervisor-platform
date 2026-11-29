@@ -15,7 +15,7 @@ test('migrates legacy photos, verifies the pack and reloads both portals with of
     await old.put('/', new Response('previous app shell'));
     await caches.open('unrelated-app');
   });
-  await page.goto('/');
+  await page.goto('/?tab=rituals');
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
   const migrated = await page.evaluate(async () => ({
@@ -53,7 +53,7 @@ test('migrates legacy photos, verifies the pack and reloads both portals with of
 });
 
 test('reports unavailable photo storage without claiming the pack was saved', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?tab=rituals');
   await openUtility(page, 'settings');
   await page.click('#settings-modal [data-lang-toggle]');
   await page.evaluate(() => {

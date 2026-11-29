@@ -12,7 +12,7 @@ for (const lang of ['ar', 'en'] as const) for (const theme of ['light', 'dark'] 
       localStorage.setItem('umrah_ui_lang', lang);
       localStorage.setItem('umrah_color_scheme', theme);
     }, { lang, theme });
-    await page.goto('/');
+    await page.goto('/?tab=rituals');
     await page.evaluate(() => document.fonts.ready);
     await expect(page.locator('#btn-open-settings .ui-icon')).toHaveCount(1);
     await expect(page.locator('#btn-open-accessibility .ui-icon')).toHaveCount(1);

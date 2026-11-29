@@ -128,3 +128,21 @@ test('hotel route follows the selected hotel and gives GPS loading and retry fee
   await expect(page.locator('#btn-find-nearest-gate')).toBeEnabled();
   await expect(page.locator('#nearest-gate-compass-box')).toContainText('تعذر');
 });
+
+test('Miqat route guide belongs to Ihram guidance with working journey shortcuts', async ({ page }) => {
+  await page.goto('/?tab=haram-atlas&filter=ZIYARAT');
+  await expect(page.locator('#tab-haram-atlas #miqat-routes-grid')).toHaveCount(0);
+  await page.goto('/?tab=fiqh&filter=IHRAM_MIQAT');
+  await expect(page.locator('#fiqh-miqat-guide')).toBeVisible();
+  expect(await page.locator('#miqat-routes-grid > div').count()).toBeGreaterThan(0);
+  await page.locator('[data-fiqh-filter="TAWAF_SAI"]').click();
+  await expect(page.locator('#fiqh-miqat-guide')).toBeHidden();
+  await page.goto('/?tab=miqat');
+  await expect(page.locator('#fiqh-miqat-guide')).toBeVisible();
+  await page.goto('/?tab=rituals');
+  await page.locator('#learning-path-disclosure > summary').click();
+  await page.locator('#learning-prepare > summary').click();
+  await page.locator('[data-learning-go="miqat"]').click();
+  await expect(page.locator('#fiqh-miqat-guide')).toBeVisible();
+  await expect(page.locator('#miqat-guide-heading')).toBeFocused();
+});

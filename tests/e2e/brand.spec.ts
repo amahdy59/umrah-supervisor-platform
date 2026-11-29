@@ -10,7 +10,7 @@ test.describe('Sheikh Mostafa Flefel & Abshirou Branding E2E', () => {
     const pageErrors: string[] = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
-    await page.goto('/');
+    await page.goto('/?tab=rituals');
 
     // Spotlight banner appears with direct WhatsApp + curated avatar image + Granada license 1094
     const spotlight = page.locator('#pilgrim-brand-spotlight');
@@ -124,7 +124,7 @@ test.describe('Sheikh Mostafa Flefel & Abshirou Branding E2E', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/');
+    await page.goto('/?tab=rituals');
 
     await page.locator('#pilgrim-brand-spotlight [data-open-brand-hub]').click();
     await expect(page.locator('#tab-abshirou')).toBeVisible();

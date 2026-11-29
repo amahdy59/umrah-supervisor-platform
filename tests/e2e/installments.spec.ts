@@ -79,7 +79,7 @@ for (const lang of ['ar', 'en']) {
 }
 
 test('intro preference persists and About opens it again', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?tab=rituals');
   await page.locator('#btn-toggle-welcome').click();
   await expect(page.locator('#welcome-body')).toBeHidden();
   await page.reload();
@@ -94,7 +94,7 @@ test('invalid saved installments show a labelled example without payment instruc
   await page.addInitScript(() => localStorage.setItem('umrah_pilgrim_installment_v1', JSON.stringify({
     memberName: 'Invalid plan', totalTarget: -1, startDateIso: '2026-02-30',
   })));
-  await page.goto('/');
+  await page.goto('/?tab=rituals');
   await page.locator('#btn-my-installments').click();
   await expect(page.locator('#my-installments-body')).toContainText('خطة توضيحية');
   await expect(page.locator('#my-installments-body a[href*="wa.me"]')).toHaveCount(0);

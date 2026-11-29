@@ -1,3 +1,5 @@
+import { DEFAULT_PILGRIM_TAB, initialPilgrimTab } from './pilgrim/landing-tab.js';
+import { renderMiqatRoutes } from './pilgrim/miqat-view.js';
 import { categoryUrl, readCategoryState, type GuideCategory, type CategoryState } from './pilgrim/category-state.js';
 import { matchesAtlasSearch } from '../guidance/atlas-search.js';
 import { initWelcome } from './pilgrim/welcome-view.js';
@@ -443,7 +445,7 @@ function renderStagePriorityCard(): void {
     body = isEn
       ? `Follow pilot/train announcements before crossing the Miqat.${isFemale ? ' For women: remain in modest clothes without tailored niqab or gloves, and drape headscarf cleanly.' : ''}`
       : `انتبه لإعلان الطيار أو مسار قطار الحرمين عند محاذاة الميقات.${isFemale ? ' للمعتمرة: تحرم في لباسها الساتر بلا نقاب ولا قفازين (ويكفي سدل الخمار عند الرجال)، وتُحرم ولو كانت حائضاً.' : ''}`;
-    primaryBtnHtml = `<button type="button" class="btn btn-primary" data-jump-to-tab="ziyarat">${isEn ? '🧭 Open Miqat Route Guide' : '🧭 دليل الميقات حسب مسارك'}</button>`;
+    primaryBtnHtml = `<button type="button" class="btn btn-primary" data-jump-to-tab="miqat">${isEn ? '🧭 Open Miqat Route Guide' : '🧭 دليل الميقات حسب مسارك'}</button>`;
   } else if (profile.tripStage === TripStatus.IN_MADINAH) {
     title = isEn ? '🌴 Focus Now: Masjid an-Nabawi & Al-Rawdah' : '🌴 الأولوية الآن: المسجد النبوي والروضة الشريفة';
     body = isEn
@@ -1771,8 +1773,14 @@ function renderFiqhSection(): void {
     const label = t(button.dataset.i18n!).replace(/^[^\p{L}\p{N}]+/u, '');
     button.innerHTML = `<span class="filter-name">${escapeHtml(label)}</span><span class="filter-count">${count.toLocaleString(isEn ? 'en-US' : 'ar-EG')}</span>`;
   });
+  const routeCount = renderMiqatRoutes(q);
+  const showRoutes = routeCount > 0 && (currentFiqhFilter === 'IHRAM_MIQAT' || (currentFiqhFilter === 'ALL' && Boolean(q)));
+  const guide = document.getElementById('fiqh-miqat-guide');
+  if (guide) guide.hidden = !showRoutes;
   const status = document.getElementById('fiqh-search-status');
-  if (status) status.textContent = isEn ? `${allItems.length} matching rulings` : `${allItems.length.toLocaleString('ar-EG')} مسألة مطابقة`;
+  if (status) status.textContent = (isEn ? `${allItems.length} matching rulings` : `${allItems.length.toLocaleString('ar-EG')} مسألة مطابقة`)
+    + (showRoutes ? (isEn ? ` · ${routeCount} route guides` : ` · ${routeCount.toLocaleString('ar-EG')} إرشادات للمسار`) : '');
+  if (allItems.length === 0 && showRoutes) { list.innerHTML = ''; return; }
   if (allItems.length === 0) {
     list.innerHTML = `<div class="category-empty"><h3>${escapeHtml(t('guide.empty'))}</h3><p>${escapeHtml(t('guide.emptyHelp'))}</p><button type="button" class="btn btn-secondary" data-category-reset="fiqh" ${currentFiqhFilter === 'ALL' ? 'hidden' : ''}>${escapeHtml(t('guide.searchAll'))}</button><button type="button" class="btn btn-secondary" data-category-clear="fiqh">${escapeHtml(t('guide.clear'))}</button></div>`;
     return;
@@ -2100,6 +2108,7 @@ function navigateLearningPath(destination: LearningDestination): void {
   const route = LEARNING_DESTINATIONS[destination];
   if (!route) return;
   if (route.tab === 'fiqh') currentFiqhSection = destination === 'quiz' ? 'practice' : 'rulings';
+  if (destination === 'miqat') { currentFiqhFilter = 'IHRAM_MIQAT'; currentFiqhQuery = ''; }
   switchTab(route.tab, true, false);
   const target = 'topic' in route ? openEverydayEssentials(route.topic) : document.querySelector<HTMLElement>(route.selector);
   if (!target) return;
@@ -2131,13 +2140,16 @@ function switchTab(rawTab: string, pushHistory: boolean = true, scrollToTop: boo
   } else if (rawTab === 'kaaba-core') {
     tab = 'haram-atlas';
     atlasFilterOverride = 'KAABA_CORE';
+  } else if (rawTab === 'miqat') {
+    tab = 'fiqh';
+    fiqhFilterOverride = 'IHRAM_MIQAT';
   } else if (rawTab === 'women-fiqh') {
     tab = 'fiqh';
     fiqhFilterOverride = 'WOMEN';
   }
 
   const tabs = ['rituals', 'haram-atlas', 'fiqh', 'wallet', 'abshirou'];
-  if (!tabs.includes(tab)) return;
+  if (!tabs.includes(tab)) tab = DEFAULT_PILGRIM_TAB;
   if (!pushHistory && (tab === 'fiqh' || tab === 'haram-atlas')) {
     const state = readCategoryState(new URL(location.href), tab);
     if (tab === 'haram-atlas') {
@@ -2211,13 +2223,13 @@ window.addEventListener('DOMContentLoaded', () => {
   initStickyHeaders();
   registerServiceWorkerAndNetworkStatus();
 
-  document.body.dataset.activeTab = 'rituals';
+  document.body.dataset.activeTab = DEFAULT_PILGRIM_TAB;
   const sharedParams = readProfileLink(new URL(window.location.href));
   loadProfile(sharedParams);
   loadJourneySteps();
   initRitualWorkspace();
   renderLearningPath(navigateLearningPath);
-  const initialTab = sharedParams.get('tab');
+  const initialTab = initialPilgrimTab(sharedParams, location.hash);
   const badgeToken = sharedParams.get('token');
   history.replaceState(history.state, '', cleanProfileLink(new URL(window.location.href)));
   if (badgeToken) {
@@ -2286,8 +2298,8 @@ window.addEventListener('DOMContentLoaded', () => {
   if (prayerDisclosure && window.innerWidth < 768) {
     prayerDisclosure.open = false;
   }
-  switchTab(initialTab || 'rituals', false);
-  window.addEventListener('popstate', () => switchTab(new URLSearchParams(location.search).get('tab') || 'rituals', false));
+  switchTab(initialTab, false);
+  window.addEventListener('popstate', () => switchTab(new URLSearchParams(location.search).get('tab') || DEFAULT_PILGRIM_TAB, false));
 
   document.querySelectorAll<HTMLButtonElement>('[data-tab-target]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -2337,8 +2349,8 @@ window.addEventListener('DOMContentLoaded', () => {
         tripTitle: profile.tripTitle,
       });
       renderedTabs.clear();
-      ensureTabRendered(document.body.dataset.activeTab || 'rituals');
-      switchTab(document.body.dataset.activeTab || 'rituals', false, false);
+      ensureTabRendered(document.body.dataset.activeTab || DEFAULT_PILGRIM_TAB);
+      switchTab(document.body.dataset.activeTab || DEFAULT_PILGRIM_TAB, false, false);
       showToast(next === 'en' ? '🌐 Switched interface to English' : '🌐 تم التبديل للغة العربية');
     });
   });

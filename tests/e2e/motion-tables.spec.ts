@@ -60,7 +60,7 @@ for (const lang of ['ar', 'en']) for (const theme of ['light', 'dark']) {
     }
     expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()).violations).toEqual([]);
     await page.keyboard.press('Escape');
-    await page.goto('/');
+    await page.goto('/?tab=rituals');
     await page.locator('#btn-my-installments').click();
     for (const width of [320, 390, 600, 768, 1280]) {
       await page.setViewportSize({ width, height: 900 });
@@ -130,7 +130,7 @@ test('table row updates and dialog saves preserve keyboard focus', async ({ page
 });
 
 test('failed copy reports failure and keeps the action focused', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?tab=rituals');
   await page.locator('#btn-my-installments').click();
   await page.evaluate(() => {
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => { throw new Error('Denied'); } } });

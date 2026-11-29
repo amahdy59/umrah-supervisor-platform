@@ -2,7 +2,6 @@ import { ZiyaratGuideCatalog, ZiyaratCity } from '../../guidance/ziyarat-guide.j
 import { HaramainBestPracticesCatalog } from '../../guidance/rituals-and-best-practices.js';
 import { HaramGatesGuide } from '../../guidance/haram-gates-guide.js';
 import { HaramainAtlasCatalog } from '../../guidance/haramain-gates-and-services.js';
-import { MIQAT_ROUTE_GUIDES } from '../../guidance/official-resources.js';
 import { matchesAtlasSearch, normalizeAtlasSearch } from '../../guidance/atlas-search.js';
 import { escapeHtml, showToast } from '../shared.js';
 import { getCurrentLanguage, t } from '../i18n.js';
@@ -13,7 +12,6 @@ import {
   HARAM_ATLAS_EN,
   HARAM_BENEFITS_EN,
   HARAM_GATES_EN,
-  MIQAT_ROUTES_EN,
   ZIYARAT_SITES_EN,
 } from '../guidance-en.js';
 
@@ -84,22 +82,6 @@ export function renderZiyaratAndFieldGuides(searchQuery: string = ''): void {
   if (makkahContainer) {
     makkahContainer.innerHTML = ziyaratCatalog.getSitesByCity(ZiyaratCity.MAKKAH)
       .filter((site) => matchesAtlasSearch(searchQuery, site, ZIYARAT_SITES_EN[site.id])).map(renderCard).join('');
-  }
-
-  const miqatContainer = document.getElementById('miqat-routes-grid');
-  if (miqatContainer) {
-    miqatContainer.innerHTML = MIQAT_ROUTE_GUIDES
-      .filter((route) => matchesAtlasSearch(searchQuery, route, MIQAT_ROUTES_EN[route.id])).map((m) => {
-      const en = MIQAT_ROUTES_EN[m.id];
-      return `
-      <div class="info-box-neutral">
-        <div style="font-weight:800;color:var(--primary-ink);margin-bottom:0.25rem;">${escapeHtml(isEn && en ? en.routeEn : m.routeAr)}</div>
-        <div style="font-size:0.86rem;font-weight:700;color:var(--gold-dark);margin-bottom:0.3rem;">${isEn ? 'Miqat:' : 'الميقات:'} ${escapeHtml(isEn && en ? en.miqatEn : m.miqatNameAr)}</div>
-        <p style="font-size:0.86rem;line-height:1.65;">${escapeHtml(isEn && en ? en.timingEn : m.timingGuidanceAr)}</p>
-        ${renderReferencePillsHtml(m.references, isEn)}
-      </div>
-    `;
-    }).join('');
   }
 
   const fieldContainer = document.getElementById('haramain-field-guides');
@@ -242,7 +224,7 @@ export function renderHaramAtlasSection(filter: string = 'ALL', searchQuery: str
   }
 
   const sectionCount = (id: string): number => document.getElementById(id)?.children.length || 0;
-  const ziyaratCount = ['ziyarat-madinah-grid', 'ziyarat-makkah-grid', 'miqat-routes-grid'].reduce((sum, id) => sum + sectionCount(id), 0);
+  const ziyaratCount = ['ziyarat-madinah-grid', 'ziyarat-makkah-grid'].reduce((sum, id) => sum + sectionCount(id), 0);
   const serviceCount = haramainAtlas.getAllBenefits().filter(benefit => matchesAtlasSearch(q, benefit, HARAM_BENEFITS_EN[benefit.id])).length + sectionCount('haramain-field-guides');
   if (ziyaratWrap) ziyaratWrap.hidden = !showZiyarat || ziyaratCount === 0;
   if (servicesWrap) servicesWrap.hidden = !showServices || serviceCount === 0;
@@ -253,7 +235,7 @@ export function renderHaramAtlasSection(filter: string = 'ALL', searchQuery: str
       if (grid.previousElementSibling instanceof HTMLElement) grid.previousElementSibling.hidden = grid.hidden;
     }
   }
-  for (const id of ['miqat-routes-grid', 'haram-benefits-grid', 'haramain-field-guides']) {
+  for (const id of ['haram-benefits-grid', 'haramain-field-guides']) {
     const grid = document.getElementById(id);
     const card = grid?.closest<HTMLElement>('.atlas-section, .page-section, .card');
     if (card && grid) card.hidden = grid.children.length === 0;

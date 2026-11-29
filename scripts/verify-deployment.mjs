@@ -47,6 +47,8 @@ for (const path of ['/', '/supervisor']) {
       assert(html.includes('id="site-welcome"'), 'Home introduction is missing');
       assert(!html.includes('id="header-trip-subtitle"'), 'Removed trip subtitle is still present');
       assert(html.includes('id="btn-toggle-welcome"'), 'Collapsible introduction is missing');
+      assert(html.includes('id="tab-abshirou" class="tab-view active"'), 'Abshirou is not the default landing section');
+      assert(html.includes('id="fiqh-miqat-guide"'), 'Miqat route guide is missing from Fiqh');
     }
     assert(response.headers.get('referrer-policy') === 'no-referrer', 'Referrer-Policy missing');
     assert(response.headers.get('x-content-type-options') === 'nosniff', 'nosniff header missing');

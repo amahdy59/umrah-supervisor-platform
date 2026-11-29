@@ -396,7 +396,7 @@
   <link rel="stylesheet" href="/src/ui/styles/interactions.css">
   <link rel="stylesheet" href="/src/ui/styles/category-navigation.css">
 </head>
-<body class="pilgrim-companion">
+<body class="pilgrim-companion" data-active-tab="abshirou">
   <a href="#main-content" class="skip-link" data-i18n="nav.skip">تخطي إلى المحتوى الرئيسي</a>
 
   <div id="sticky-header-sentinel" aria-hidden="true" style="height:1px;"></div>
@@ -429,11 +429,11 @@
 
     <nav class="top-primary-nav" aria-label="التنقل الرئيسي">
       <div class="nav-list-inline">
-        <button type="button" class="mode-btn active" data-tab-target="rituals" data-i18n="nav.rituals" aria-current="page">🤲 مناسكي</button>
+        <button type="button" class="mode-btn active" data-tab-target="abshirou" aria-current="page" data-i18n="nav.abshirou">✨ أبشروا</button>
+        <button type="button" class="mode-btn" data-tab-target="rituals" data-i18n="nav.rituals">🤲 مناسكي</button>
         <button type="button" class="mode-btn" data-tab-target="haram-atlas" data-i18n="nav.atlas">⛩️ الحرمين</button>
         <button type="button" class="mode-btn" data-tab-target="fiqh" data-i18n="nav.fiqh">📖 الفقه</button>
         <button type="button" class="mode-btn" data-tab-target="wallet" data-i18n="nav.packing">🧳 حقيبتي</button>
-        <button type="button" class="mode-btn" data-tab-target="abshirou" data-i18n="nav.abshirou">✨ أبشروا</button>
       </div>
     </nav>
   </header>
@@ -480,7 +480,7 @@
     </section>
 
     <!-- TAB 1: MY UMRAH (CLEAN RITUAL WORKSPACE, STAGE FOCUS & PILGRIM PASS) -->
-    <section id="tab-rituals" class="tab-view active">
+    <section id="tab-rituals" class="tab-view" hidden>
       <section id="site-welcome" class="site-welcome" aria-labelledby="welcome-heading" tabindex="-1">
         <div class="site-welcome-copy">
           <p class="welcome-eyebrow" data-i18n="home.eyebrow">رفيقك في رحلة العمرة</p>
@@ -687,14 +687,6 @@
       </section>
 
       <div id="atlas-ziyarat-wrap">
-        <section class="page-section atlas-section">
-          <div class="section-head">
-            <h2 class="card-title" data-i18n="ziyarat.miqatTitle">🧭 دليل الميقات حسب مسار سفرك</h2>
-            <span class="badge badge-warning" data-i18n="ziyarat.miqatBadge">طيران / باص / قطار الحرمين</span>
-          </div>
-          <div id="miqat-routes-grid" class="grid-2" style="margin-bottom:0;"></div>
-        </section>
-
         <section class="page-section">
           <h2 style="color:var(--primary-ink);font-size:1.1rem;font-weight:800;margin-bottom:0.95rem;" data-i18n="ziyarat.madinahHeading">🌴 مزارات المدينة المنورة</h2>
           <div id="ziyarat-madinah-grid" class="grid-2"></div>
@@ -770,6 +762,14 @@
         </div>
 
         </div>
+        <section id="fiqh-miqat-guide" class="page-section" aria-labelledby="miqat-guide-heading" hidden>
+          <div class="section-head">
+            <h2 id="miqat-guide-heading" class="card-title" data-i18n="ziyarat.miqatTitle">🧭 دليل الميقات حسب مسار سفرك</h2>
+            <span class="badge badge-warning" data-i18n="ziyarat.miqatBadge">طيران / باص / قطار الحرمين</span>
+          </div>
+          <div id="miqat-routes-grid" class="grid-2" style="margin-bottom:0;"></div>
+        </section>
+
         <div id="fiqh-rulings-list"></div>
       </section>
 
@@ -965,18 +965,18 @@
     </section>
 
     <!-- Brand & Abshirou Hub Tab -->
-    <section id="tab-abshirou" class="tab-view" hidden>
+    <section id="tab-abshirou" class="tab-view active">
       <div id="abshirou-brand-container"></div>
     </section>
   </main>
 
   <!-- Sticky Mobile Bottom Bar (All 5 pure navigation pillars — Settings & Accessibility stay separated) -->
   <nav class="mobile-bottom-nav" aria-label="التنقل السريع للجوال">
-    <button type="button" class="mobile-nav-btn active" data-tab-target="rituals" aria-current="page"><span aria-hidden="true">🤲</span><span data-i18n="nav.mobile.rituals">مناسكي</span></button>
+    <button type="button" class="mobile-nav-btn active" data-tab-target="abshirou" aria-current="page"><span aria-hidden="true">✨</span><span data-i18n="nav.mobile.abshirou">أبشروا</span></button>
+    <button type="button" class="mobile-nav-btn" data-tab-target="rituals"><span aria-hidden="true">🤲</span><span data-i18n="nav.mobile.rituals">مناسكي</span></button>
     <button type="button" class="mobile-nav-btn" data-tab-target="haram-atlas"><span aria-hidden="true">⛩️</span><span data-i18n="nav.mobile.gates">الحرمين</span></button>
     <button type="button" class="mobile-nav-btn" data-tab-target="fiqh"><span aria-hidden="true">📖</span><span data-i18n="nav.mobile.fiqh">الفقه</span></button>
     <button type="button" class="mobile-nav-btn" data-tab-target="wallet"><span aria-hidden="true">🧳</span><span data-i18n="nav.mobile.packing">حقيبتي</span></button>
-    <button type="button" class="mobile-nav-btn" data-tab-target="abshirou"><span aria-hidden="true">✨</span><span data-i18n="nav.mobile.abshirou">أبشروا</span></button>
   </nav>
 
   <footer id="app-brand-footer">

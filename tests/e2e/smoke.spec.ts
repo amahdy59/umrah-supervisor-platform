@@ -16,7 +16,7 @@ test.describe('Desktop Light: Umrah Platform E2E & WCAG 2 AA', () => {
       }
     });
 
-    await page.goto('/');
+    await page.goto('/?tab=rituals');
     await expect(page.locator('#badge-pilgrim-name')).toBeVisible();
     await expect(page.locator('h1')).toHaveCount(1);
 
@@ -355,7 +355,7 @@ test.describe('Mobile Viewport (390x844): Navigation & WCAG 2 AA', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
   test('Pilgrim mobile bottom bar, More popover, zero horizontal overflow, and Axe scan', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/?tab=rituals');
     await expect(page.locator('.mobile-bottom-nav')).toBeVisible();
     await expect(page.locator('.top-primary-nav')).toBeHidden();
 
@@ -438,7 +438,7 @@ test.describe('Dark Mode: WCAG 2 AA Contrast & Modal Audits', () => {
   test.use({ viewport: { width: 1280, height: 800 }, colorScheme: 'dark' });
 
   test('Pilgrim Companion in Dark Mode (rituals + focus modal) passes Axe WCAG 2 AA', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/?tab=rituals');
     const baseAxe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
     expect(baseAxe.violations).toEqual([]);
 

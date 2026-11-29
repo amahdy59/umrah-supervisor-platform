@@ -2,6 +2,7 @@ import { copy, type LocalizedCopy } from './everyday-essentials.js';
 
 export const LEARNING_DESTINATIONS = {
   packing: { tab: 'wallet', selector: '#packing-status-summary' },
+  miqat: { tab: 'fiqh', selector: '#miqat-guide-heading' },
   quiz: { tab: 'fiqh', selector: '#umrah-readiness-quiz-container' },
   sim: { tab: 'wallet', topic: 'connect' },
   hotel: { tab: 'wallet', topic: 'hotel' },
@@ -22,7 +23,7 @@ export const LEARNING_STAGES: LearningStage[] = [
     outcome: copy('جهّز وثائقك وافهم متى تبدأ الإحرام.', 'Prepare your documents and know when to enter Ihram.'),
     steps: [copy('راجع قائمة الحقيبة حسب احتياجك، وتحقق من شروط سفرك وتصاريحك في القنوات الرسمية.', 'Review your packing checklist and confirm travel and permit requirements through official channels.'), copy('احفظ بيانات الفندق والمشرف، وجرّب فتح الموقع دون إنترنت بعد اكتمال تحميله.', 'Save hotel and supervisor details, then try the site offline after its download completes.'), copy('اقرأ أحكام الميقات وجرّب أسئلة الجاهزية مع قراءة سبب الإجابة ومصدرها.', 'Read the Miqat guidance and try the readiness questions, including each explanation and source.')],
     check: copy('قبل المتابعة: هل تعرف ميقات رحلتك وأين تجد وثائقك دون اتصال؟', 'Before moving on: do you know your route’s Miqat and where to find your documents offline?'),
-    actions: [{ destination: 'packing', label: copy('افتح قائمة الحقيبة', 'Open packing checklist') }, { destination: 'quiz', label: copy('جرّب أسئلة الجاهزية', 'Try readiness questions') }],
+    actions: [{ destination: 'packing', label: copy('افتح قائمة الحقيبة', 'Open packing checklist') }, { destination: 'miqat', label: copy('اعرف ميقات رحلتك', 'Find your route’s Miqat') }, { destination: 'quiz', label: copy('جرّب أسئلة الجاهزية', 'Try readiness questions') }],
   },
   {
     id: 'arrive', title: copy('عند الوصول', 'On arrival'),
